@@ -84,7 +84,7 @@ export function AppShell({
           <aside
             id="app-drawer" ref={asideRef} inert={!open && !isDesktop}
             onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false); }}
-            className={`fixed inset-y-0 left-0 z-40 w-[300px] bg-sidebar transition-transform duration-280 ease-out md:static md:w-[248px] md:shrink-0 md:translate-x-0 md:shadow-none ${open ? 'translate-x-0' : '-translate-x-full'}`}
+            className={`fixed inset-y-0 left-0 z-40 w-[300px] bg-sidebar transition-transform duration-280 ease-out md:static md:w-[272px] md:shrink-0 md:translate-x-0 md:shadow-none ${open ? 'translate-x-0' : '-translate-x-full'}`}
           >
             {sidebar}
           </aside>

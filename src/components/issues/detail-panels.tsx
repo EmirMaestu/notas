@@ -7,7 +7,7 @@ import { useState, useTransition } from 'react';
 import type { TaskEvent, TaskState } from '@/core/events';
 import type { TaskLinks, TaskRef, TaskWithDetails } from '@/core/tasks';
 import type { ActionResult } from '@/lib/action-result';
-import { formatAgo, formatChipDate } from '@/lib/format';
+import { formatAgo } from '@/lib/format';
 import {
   addCommentAction, breakdownAction, createChildrenAction, linkTasksAction, quickAddAction, setTaskStateAction,
   templateFromTaskAction, undoEventAction, unlinkTasksAction,
@@ -21,7 +21,7 @@ import { SegmentedBar, STATE_LABEL, StateIcon } from './status';
 export function FichaHeading({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <h3 className="flex items-baseline gap-3 border-b border-fg pb-1.5">
-      <span className="font-display text-[15px] font-bold uppercase leading-none tracking-[.02em]">{children}</span>
+      <span className="font-display text-[22px] font-bold uppercase leading-none">{children}</span>
       {aside && <span className="patio-meta ml-auto text-muted">{aside}</span>}
     </h3>
   );
@@ -78,7 +78,7 @@ export function StatePill({ task }: { task: TaskWithDetails }) {
 
 // ---------- Hijas ----------
 
-function ChildRow({ task, all, level, today }: { task: TaskWithDetails; all: TaskWithDetails[]; level: number; today: string }) {
+function ChildRow({ task, all, level }: { task: TaskWithDetails; all: TaskWithDetails[]; level: number }) {
   const pathname = usePathname();
   const { run } = useRun();
   const [done, setDone] = useState<boolean | null>(null);
@@ -87,29 +87,30 @@ function ChildRow({ task, all, level, today }: { task: TaskWithDetails; all: Tas
   const blocked = !isDone && task.blockedBy.length > 0;
   return (
     <>
-      <li className="flex min-h-9 items-center gap-2.5 border-b border-line-soft py-1" style={{ paddingLeft: level * 22 }}>
+      <li className="flex h-11 items-center gap-2.5 border-b border-line-soft pr-3.5" style={{ paddingLeft: 14 + level * 22 }}>
         <button
           type="button" role="checkbox" aria-checked={isDone}
           aria-label={isDone ? `Marcar "${task.title}" como pendiente` : `Completar "${task.title}"`}
           onClick={() => { const next = !isDone; setDone(next); run(() => setTaskStateAction(task.id, next ? 'done' : 'todo'), () => setDone(null)); }}
-          className="grid h-5 w-5 place-items-center"
+          className="relative grid h-[18px] w-[18px] shrink-0 place-items-center before:absolute before:-inset-2 before:content-['']"
         >
-          <StateIcon state={isDone ? 'done' : task.state === 'done' ? 'todo' : task.state} size={15} />
+          <StateIcon state={isDone ? 'done' : task.state === 'done' ? 'todo' : task.state} size={16} />
         </button>
-        <Link href={`${pathname}?t=${task.id}`} scroll={false} className="flex min-w-0 flex-1 items-center gap-2 hover:underline">
-          <span className={`truncate text-[13.5px] ${isDone ? 'text-muted line-through' : ''} ${kids.length ? 'font-semibold' : ''}`}>{task.title}</span>
-          {blocked && <Lock size={12} aria-label="Bloqueada" className="shrink-0 text-muted" />}
+        <Link
+          href={`${pathname}?t=${task.id}`} scroll={false}
+          className={`min-w-0 flex-1 truncate text-[14px] hover:underline ${isDone ? 'text-muted line-through' : ''} ${kids.length ? 'font-semibold' : ''}`}
+        >
+          {task.title}
         </Link>
-        {task.dueDate && <span className={`patio-id shrink-0 ${!isDone && task.dueDate < today ? 'font-bold text-danger' : 'text-muted'}`}>{formatChipDate(task.dueDate, today)}</span>}
-        {task.assignee && <Avatar person={task.assignee} size={18} />}
-        <span className="patio-id w-[70px] shrink-0 text-right text-muted">{task.shortId}</span>
+        {blocked && <Lock size={13} aria-label={`Esperando a ${task.blockedBy.map((b) => b.shortId).join(', ')}`} className="shrink-0 text-muted" />}
+        <span className="patio-meta shrink-0 text-muted">{task.shortId}</span>
       </li>
-      {kids.map((k) => <ChildRow key={k.id} task={k} all={all} level={level + 1} today={today} />)}
+      {kids.map((k) => <ChildRow key={k.id} task={k} all={all} level={level + 1} />)}
     </>
   );
 }
 
-export function ChildrenPanel({ task, descendants, today }: { task: TaskWithDetails; descendants: TaskWithDetails[]; today: string }) {
+export function ChildrenPanel({ task, descendants }: { task: TaskWithDetails; descendants: TaskWithDetails[] }) {
   const { run, pending, toast } = useRun();
   const [text, setText] = useState('');
   const [proposal, setProposal] = useState<{ source: 'ia' | 'texto'; titles: string[]; picked: Set<number> } | null>(null);
@@ -136,30 +137,36 @@ export function ChildrenPanel({ task, descendants, today }: { task: TaskWithDeta
     });
   }
 
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   return (
-    <section className="flex flex-col gap-2.5">
-      <FichaHeading aside={counted ? `${done} de ${counted} hechas · ${task.progress ?? 0} %` : undefined}>Hijas</FichaHeading>
+    <section className="flex flex-col gap-3">
+      <div className="flex items-baseline gap-2.5">
+        <h3 className="font-display text-[22px] font-bold uppercase leading-none">Hijas</h3>
+        {counted > 0 && <span className="patio-meta tracking-[.1em] text-muted">{done} de {counted} hechas</span>}
+        <span className="flex-1" />
+        {counted > 0 && <span className="font-display text-[28px] font-bold leading-none">{task.progress ?? 0} %</span>}
+      </div>
       {counted > 0 && (
         <>
-          <SegmentedBar stats={task.childStats} />
-          <p className="patio-meta flex flex-wrap gap-x-3 gap-y-1 text-muted">
-            <span className="flex items-center gap-1"><span className="h-2 w-2 bg-done" />{task.childStats.done} hechas</span>
-            <span className="flex items-center gap-1"><span className="h-2 w-2 bg-amber" />{task.childStats.active} en curso</span>
-            <span className="flex items-center gap-1"><span className="patio-hatch h-2 w-2" />{task.childStats.blocked} bloqueadas</span>
-            <span className="flex items-center gap-1"><span className="h-2 w-2 border border-line" />{task.childStats.todo} por hacer</span>
+          <SegmentedBar stats={task.childStats} height={12} />
+          <p className="patio-meta flex flex-wrap gap-x-4 gap-y-1 tracking-[.08em] text-muted">
+            <span>{plural(task.childStats.done, 'hecha', 'hechas')}</span>
+            <span>{task.childStats.active} en curso</span>
+            <span>{plural(task.childStats.blocked, 'bloqueada', 'bloqueadas')}</span>
+            <span>{task.childStats.todo} por hacer</span>
           </p>
         </>
       )}
-      {direct.length > 0 && (
-        <ul>{direct.map((c) => <ChildRow key={c.id} task={c} all={descendants} level={0} today={today} />)}</ul>
-      )}
-      <form onSubmit={add} className="flex items-center gap-2 border-b border-dashed border-line py-1">
-        <Plus size={15} aria-hidden="true" className="text-muted" />
-        <input
-          value={text} onChange={(e) => setText(e.target.value)} aria-label="Agregar una hija" placeholder="Agregá una hija… (admite fecha, !alta, #etiqueta)"
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-[13.5px] outline-none placeholder:text-muted"
-        />
-      </form>
+      <div className="border border-line bg-surface">
+        {direct.length > 0 && <ul>{direct.map((c) => <ChildRow key={c.id} task={c} all={descendants} level={0} />)}</ul>}
+        <form onSubmit={add} className="flex h-11 items-center gap-2.5 px-3.5 text-muted">
+          <Plus size={15} aria-hidden="true" className="shrink-0" />
+          <input
+            value={text} onChange={(e) => setText(e.target.value)} aria-label="Agregar una hija" placeholder="Agregá una hija"
+            className="min-w-0 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted"
+          />
+        </form>
+      </div>
       {proposal ? (
         <div className="patio-card flex flex-col gap-2 p-3">
           <p className="patio-meta flex items-center gap-1.5">

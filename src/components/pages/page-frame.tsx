@@ -12,8 +12,8 @@ export function PageFrame({
     <section aria-label={title} className="flex h-full min-w-0 flex-col">
       <MobileHeader title={title} subtitle={meta} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={`mx-auto w-full px-3 pb-16 md:px-7 md:pt-[30px] ${wide ? 'max-w-[1280px]' : 'max-w-[860px]'}`}>
-          <div className="mb-7 hidden md:block"><ViewHeader title={title} meta={meta} stats={stats} actions={actions} /></div>
+        <div className={`mx-auto w-full px-3 pb-16 md:px-10 md:pt-11 ${wide ? 'max-w-[1280px]' : 'max-w-[960px]'}`}>
+          <div className="mb-10 hidden md:block"><ViewHeader title={title} meta={meta} stats={stats} actions={actions} /></div>
           {actions && <div className="mb-4 flex justify-end md:hidden">{actions}</div>}
           {children}
         </div>

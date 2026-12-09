@@ -41,7 +41,7 @@ const RECURRENCES: [string, string][] = [
 ];
 /** Input nativo transparente encima de la píldora: conserva el selector del sistema y el teclado. */
 const OVERLAY = 'absolute inset-0 h-full w-full cursor-pointer opacity-0';
-const PROP_LABEL = 'flex h-9 items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-[.12em] text-muted';
+const PROP_LABEL = 'flex h-11 items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[.12em] text-muted';
 
 function openPicker(e: React.MouseEvent<HTMLInputElement>) {
   try {
@@ -312,7 +312,7 @@ export function TaskDetail({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div
-          className={`mx-auto flex w-full flex-col gap-[22px] px-[22px] pb-6 pt-[22px] ${expanded ? 'max-w-[820px] lg:px-10 lg:pt-10' : ''}`}
+          className={`mx-auto flex w-full flex-col gap-9 px-7 pb-8 pt-7 ${expanded ? 'max-w-[820px] lg:px-10 lg:pt-10' : ''}`}
         >
           <StatePill task={task} />
           <div className="flex items-start gap-3.5">
@@ -324,13 +324,13 @@ export function TaskDetail({
               ref={titleRef} rows={1} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Título"
               onBlur={saveTitle}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-              className={`min-w-0 flex-1 resize-none bg-transparent font-display text-[30px] font-bold uppercase leading-[.95] outline-none [field-sizing:content] focus-visible:outline-none ${done ? 'text-muted line-through' : ''}`}
+              className={`min-w-0 flex-1 resize-none bg-transparent font-display text-[36px] font-bold uppercase leading-[.95] outline-none [field-sizing:content] focus-visible:outline-none ${done ? 'text-muted line-through' : ''}`}
             />
           </div>
 
-          <dl className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-y-0.5 border-y border-fg py-2 text-body-sm">
+          <dl className="grid grid-cols-[124px_minmax(0,1fr)] items-center gap-y-1.5 border-y border-fg py-3 text-[14px]">
             <dt className={PROP_LABEL}><Calendar size={15} aria-hidden="true" />Fecha</dt>
-            <dd className="flex min-h-9 flex-wrap items-center gap-1.5">
+            <dd className="flex min-h-11 flex-wrap items-center gap-1.5">
               <label className={`${PILL} ${dateTone}`}>
                 <span aria-hidden="true">{shownDate ? formatDetailDate(shownDate, today) : 'Sin fecha'}</span>
                 <input
@@ -361,7 +361,7 @@ export function TaskDetail({
             </dd>
 
             <dt className={PROP_LABEL}><Repeat size={14} aria-hidden="true" />Repetir</dt>
-            <dd className="flex min-h-9 min-w-0 items-center">
+            <dd className="flex min-h-11 min-w-0 items-center">
               <SelectPill
                 label="Repetir" value={task.recurrence ?? ''} leadingInset="flag" leading={<Repeat size={13} className="text-muted" />}
                 onChange={(v) => save({ recurrence: v || null, ...(v && !task.dueDate ? { dueDate: today } : {}) })}
@@ -372,7 +372,7 @@ export function TaskDetail({
             </dd>
 
             <dt className={PROP_LABEL}><Bell size={15} aria-hidden="true" />Recordatorio</dt>
-            <dd className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <dd className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <SelectPill
                 label="Recordatorio" value={reminder} onChange={changeReminder} disabled={!task.dueDate}
                 leadingInset="flag" leading={<Bell size={13} className={reminder ? 'text-accent' : 'text-muted'} />}
@@ -384,7 +384,7 @@ export function TaskDetail({
             </dd>
 
             <dt className={PROP_LABEL}><Flag size={15} aria-hidden="true" />Prioridad</dt>
-            <dd className="flex min-h-9 items-center">
+            <dd className="flex min-h-11 items-center">
               <PrioritySelect
                 value={priority}
                 onChange={(p) => { setPriority(p); save({ priority: p }, () => setPriority(task.priority)); }}
@@ -392,7 +392,7 @@ export function TaskDetail({
             </dd>
 
             <dt className={PROP_LABEL}><Ruler size={14} aria-hidden="true" />Tamaño</dt>
-            <dd className="flex min-h-9 min-w-0 items-center gap-2">
+            <dd className="flex min-h-11 min-w-0 items-center gap-2">
               <SelectPill
                 label="Tamaño" value={task.estimate ?? ''} leadingInset="flag" leading={<Ruler size={13} className="text-muted" />}
                 onChange={(v) => save({ estimate: (v || null) as Estimate | null })}
@@ -404,7 +404,7 @@ export function TaskDetail({
             </dd>
 
             <dt className={PROP_LABEL}><MilestoneIcon size={14} aria-hidden="true" />Hito</dt>
-            <dd className="flex min-h-9 min-w-0 items-center gap-2">
+            <dd className="flex min-h-11 min-w-0 items-center gap-2">
               <SelectPill
                 label="Hito" value={task.milestoneId ?? ''} leadingInset="flag" leading={<MilestoneIcon size={13} className="text-muted" />}
                 onChange={(v) => save({ milestoneId: v || null })}
@@ -416,7 +416,7 @@ export function TaskDetail({
             </dd>
 
             <dt className={PROP_LABEL}><ListIcon size={15} aria-hidden="true" />Lista</dt>
-            <dd className="flex min-h-9 min-w-0 items-center">
+            <dd className="flex min-h-11 min-w-0 items-center">
               <SelectPill
                 label="Lista" value={listId} onChange={move} leadingInset="dot"
                 leading={<span className="h-2 w-2 rounded-full" style={{ backgroundColor: currentList?.color ?? 'var(--muted)' }} />}
@@ -434,7 +434,7 @@ export function TaskDetail({
             {members.length > 0 && (
               <>
                 <dt className={PROP_LABEL}><User size={15} aria-hidden="true" />Asignada a</dt>
-                <dd className="flex min-h-9 min-w-0 items-center">
+                <dd className="flex min-h-11 min-w-0 items-center">
                   <SelectPill
                     label="Asignada a" value={assigneeId} onChange={assign}
                     leadingInset={assignee ? 'avatar' : 'flag'}
@@ -454,7 +454,7 @@ export function TaskDetail({
           />
 
           {!task.parentId || task.childCount > 0 || detail ? (
-            <ChildrenPanel task={task} descendants={detail?.descendants ?? []} today={today} />
+            <ChildrenPanel task={task} descendants={detail?.descendants ?? []} />
           ) : null}
 
           <SubtaskList task={task} onError={setError} />

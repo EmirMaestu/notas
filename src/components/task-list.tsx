@@ -117,7 +117,7 @@ export function TaskList({
 
   let n = 0;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-11">
       {sections.map((section) => {
         // Las que tienen a su padre en la misma vista se muestran debajo de él.
         const own = new Set(section.tasks.map((t) => t.id));
@@ -132,7 +132,7 @@ export function TaskList({
                 {roots.map((task) => rows(task, 0, section.reasons, null))}
               </ul>
             ) : (
-              <p className="patio-meta border border-dashed border-line px-4 py-5 text-center text-muted">{section.dropLabel ?? 'Soltá una tarea acá'}</p>
+              <p className="patio-meta border border-dashed border-line px-4 py-8 text-center text-muted">{section.dropLabel ?? 'Soltá una tarea acá'}</p>
             )}
           </Section>
         );
@@ -165,9 +165,9 @@ function Section({
       className={over ? 'outline-2 outline-offset-4 outline-dashed outline-fg' : undefined}
     >
       {!section.bare && (
-        <h2 className="flex items-baseline gap-3 px-1 pb-2">
+        <h2 className="flex items-baseline gap-3.5 px-1 pb-3.5">
           <span className="patio-id text-muted">{String(index).padStart(2, '0')}</span>
-          <span className={`font-display text-[18px] font-bold uppercase leading-none tracking-[.01em] ${section.late ? 'text-danger' : ''}`}>
+          <span className={`font-display text-[24px] font-bold uppercase leading-none tracking-[.01em] ${section.late ? 'text-danger' : ''}`}>
             {section.label}
           </span>
           <span className="patio-meta text-muted">{meta}</span>

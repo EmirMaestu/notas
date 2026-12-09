@@ -79,7 +79,7 @@ export function TaskWorkspace({
   const canAdd = context.view !== 'completed' && context.view !== 'assigned' && !inTrash;
   const subtitle = subtitleFor(context, tasks, today, list);
   const board = mode === 'board';
-  const maxWidth = board ? 'md:max-w-none' : 'md:max-w-[860px]';
+  const maxWidth = board ? 'md:max-w-none' : 'md:max-w-[960px]';
   const variant: TaskItemVariant = inTrash ? 'trash' : context.view === 'completed' ? 'completed' : 'default';
   const pendingTasks = tasks.filter((t) => t.status === 'pending');
   const overdueCount = pendingTasks.filter((t) => t.dueDate && t.dueDate < today).length;
@@ -252,19 +252,19 @@ export function TaskWorkspace({
           className={`min-w-0 flex-1 flex-col ${!selected ? 'flex' : expanded ? 'hidden' : 'hidden lg:flex'}`}
         >
           <MobileHeader title={titleNode} subtitle={subtitle} />
-          <div className={`mx-auto hidden w-full shrink-0 px-7 pt-[30px] md:block ${maxWidth}`}>
+          <div className={`mx-auto hidden w-full shrink-0 px-10 pt-11 md:block ${maxWidth}`}>
             <ViewHeader title={titleNode} meta={headerMeta} stats={stats} actions={membersAction ?? trashAction} modes={modes} mode={mode} />
           </div>
-          {toolbar && <div className={`mx-auto w-full shrink-0 px-3 pt-3 md:px-7 md:pt-4 ${maxWidth}`}>{toolbar}</div>}
+          {toolbar && <div className={`mx-auto w-full shrink-0 px-3 pt-3 md:px-10 md:pt-5 ${maxWidth}`}>{toolbar}</div>}
           {canAdd && (
             <div
-              className={`order-last shrink-0 border-t border-line bg-bg px-3 pb-7 pt-2.5 md:order-none md:mx-auto md:w-full md:border-t-0 md:bg-transparent md:px-7 md:pb-0 md:pt-[18px] ${maxWidth}`}
+              className={`order-last shrink-0 border-t border-line bg-bg px-3 pb-7 pt-2.5 md:order-none md:mx-auto md:w-full md:border-t-0 md:bg-transparent md:px-10 md:pb-0 md:pt-7 ${maxWidth}`}
             >
               <QuickAdd context={context} today={today} placeholder={placeholder} destination={destination} />
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className={`mx-auto w-full px-2 pb-16 md:px-7 md:pt-[18px] ${maxWidth}`}>
+            <div className={`mx-auto w-full px-2 pb-16 md:px-10 md:pt-9 ${maxWidth}`}>
               {trashAction && <div className="flex justify-end px-2 pb-1 md:hidden">{trashAction}</div>}
               {board ? (
                 <TaskBoard tasks={tasks} selectedId={selected?.id} today={today} />
@@ -275,7 +275,7 @@ export function TaskWorkspace({
                 />
               )}
               {!board && tasks.length > 0 && (
-                <p aria-hidden="true" className="patio-meta mt-8 hidden flex-wrap gap-x-5 gap-y-1 text-muted md:flex">
+                <p aria-hidden="true" className="patio-meta mt-12 hidden flex-wrap gap-x-5 gap-y-1 text-muted md:flex">
                   <span>↑↓ Mover</span><span>X Completar</span><span>→ Desplegar</span><span>E Editar</span><span>Arrastrá sobre otra para hacerla hija</span><span>⌘K Comandos</span>
                 </p>
               )}
@@ -284,7 +284,7 @@ export function TaskWorkspace({
         </section>
         {selected && (
           <aside
-            className={`flex w-full animate-screen-in flex-col bg-ficha lg:shrink-0 lg:animate-panel-in lg:border-l lg:border-fg lg:transition-[width] lg:duration-[280ms] lg:ease-[cubic-bezier(.2,.8,.2,1)] ${expanded ? 'lg:w-full' : 'lg:w-[clamp(340px,32vw,440px)]'}`}
+            className={`flex w-full animate-screen-in flex-col bg-ficha lg:shrink-0 lg:animate-panel-in lg:border-l lg:border-fg lg:transition-[width] lg:duration-[280ms] lg:ease-[cubic-bezier(.2,.8,.2,1)] ${expanded ? 'lg:w-full' : 'lg:w-[clamp(380px,34vw,500px)]'}`}
           >
             <TaskDetail
               key={selected.id} task={selected} detail={detail} milestones={milestones} lists={lists} folders={folders} members={members} currentUserId={currentUserId}

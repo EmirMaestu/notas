@@ -202,14 +202,14 @@ export function TaskItem({
     <button
       type="button" role="checkbox" aria-checked={done} aria-label={checkboxLabel} onClick={toggle} disabled={busy}
       title={isParent ? `${task.progress ?? 0} % de sus hijas hechas` : task.statesEnabled ? STATE_LABEL[state] : undefined}
-      className="relative grid h-[18px] w-[18px] shrink-0 place-items-center before:absolute before:-inset-2.5 before:content-[''] disabled:cursor-default"
+      className="relative grid h-5 w-5 shrink-0 place-items-center before:absolute before:-inset-2.5 before:content-[''] disabled:cursor-default"
     >
-      {isParent && !done ? <ProgressRing pct={task.progress ?? 0} />
-        : task.statesEnabled ? <StateIcon state={state} />
+      {isParent && !done ? <ProgressRing pct={task.progress ?? 0} size={20} />
+        : task.statesEnabled ? <StateIcon state={state} size={18} />
         : (
           <span
             aria-hidden="true"
-            className={`grid h-4 w-4 place-items-center border-[1.5px] font-mono text-[10px] font-bold ${done ? 'border-done bg-done text-done-fg' : 'border-fg'}`}
+            className={`grid h-[18px] w-[18px] place-items-center border-[1.5px] font-mono text-[11px] font-bold ${done ? 'border-done bg-done text-done-fg' : 'border-fg'}`}
             style={{ borderRadius: 2 }}
           >
             {done ? '✓' : ''}
@@ -241,12 +241,12 @@ export function TaskItem({
             e.stopPropagation();
             void adopt(id);
           }}
-          className={`relative isolate flex min-h-10 items-center gap-2.5 border-b border-line-soft px-4 py-1.5 transition-colors duration-120 has-[a:focus-visible]:shadow-[inset_0_0_0_2px_var(--fg)] ${selected ? 'bg-selected shadow-[inset_3px_0_0_var(--fg)]' : 'hover:bg-hover'} ${flashing ? 'animate-destello' : ''} ${dropTarget ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : ''}`}
+          className={`relative isolate flex min-h-[52px] items-center gap-3.5 border-b border-line-soft px-5 py-2.5 text-[15.5px] transition-colors duration-120 has-[a:focus-visible]:shadow-[inset_0_0_0_2px_var(--fg)] ${selected ? 'bg-selected shadow-[inset_3px_0_0_var(--fg)]' : 'hover:bg-hover'} ${flashing ? 'animate-destello' : ''} ${dropTarget ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : ''}`}
         >
           {level > 0 && (
             <span
               aria-hidden="true" className="shrink-0 self-stretch"
-              style={{ width: 36 * level - 10, background: `linear-gradient(var(--border),var(--border)) ${36 * level - 12}px 0/1px 100% no-repeat` }}
+              style={{ width: 40 * level - 10, background: `linear-gradient(var(--border),var(--border)) ${40 * level - 12}px 0/1px 100% no-repeat` }}
             />
           )}
           {(level === 0 || isParent) && (
@@ -265,9 +265,9 @@ export function TaskItem({
           {statusControl}
           <Link
             ref={linkRef} data-task-link={task.id} href={`${pathname}?t=${task.id}`} scroll={false}
-            className="flex min-w-0 flex-1 items-center gap-2.5 self-stretch @container focus-visible:outline-none"
+            className="flex min-w-0 flex-1 items-center gap-3.5 self-stretch @container focus-visible:outline-none"
           >
-            <span className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
+            <span className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
               <span
                 className={`min-w-[72px] shrink truncate transition-colors duration-120 ${isParent ? 'font-semibold' : ''} ${done || inTrash || blocked ? 'text-muted' : 'text-fg'} ${done ? 'line-through' : ''}`}
               >
@@ -281,7 +281,7 @@ export function TaskItem({
               {blocked && (
                 <span
                   title={`Esperando a ${joinIds(task.blockedBy.map((b) => b.shortId))}`}
-                  className="flex min-w-4 shrink-[4] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[12px] text-muted"
+                  className="flex min-w-4 shrink-[4] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[13px] text-muted"
                 >
                   <Lock size={12} aria-hidden="true" className="shrink-0" />
                   <span className="truncate">Esperando a {joinIds(task.blockedBy.map((b) => b.shortId))}</span>
@@ -304,7 +304,7 @@ export function TaskItem({
                 />
               )}
               {list && (
-                <span className="hidden min-w-0 shrink-[8] items-center gap-[5px] text-[12px] text-muted @[560px]:flex">
+                <span className="hidden min-w-0 shrink-[8] items-center gap-[5px] text-[13px] text-muted @[560px]:flex">
                   <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0" style={{ backgroundColor: list.color ?? 'var(--muted)' }} />
                   <span className="truncate">{list.name}</span>
                 </span>
@@ -323,23 +323,23 @@ export function TaskItem({
             {note && <span className="patio-id shrink-0 text-muted">{note}</span>}
             {showDate && dueShown && (
               <span
-                className={`patio-id w-[76px] shrink-0 text-right ${overdue ? 'font-bold text-danger' : 'text-muted'}`}
+                className={`patio-id w-[84px] shrink-0 text-right ${overdue ? 'font-bold text-danger' : 'text-muted'}`}
                 title={!task.dueDate ? 'Fecha más tardía de sus hijas' : undefined}
               >
                 {overdue && <span className="sr-only">Vencida: </span>}
                 {!task.dueDate && '≤ '}{formatChipDate(dueShown, today)}{task.dueTime ? ` ${task.dueTime}` : ''}
               </span>
             )}
-            <span className="w-[22px] shrink-0"><PriorityGlyph priority={priority} /></span>
-            <span className="flex w-[22px] shrink-0 justify-center">
+            <span className="w-[26px] shrink-0"><PriorityGlyph priority={priority} /></span>
+            <span className="flex w-[26px] shrink-0 justify-center">
               {task.assignee && (
                 <>
-                  <Avatar person={task.assignee} size={22} />
+                  <Avatar person={task.assignee} size={24} />
                   <span className="sr-only">Asignada a {task.assignee.name || task.assignee.email}</span>
                 </>
               )}
             </span>
-            <span className="patio-id hidden w-[84px] shrink-0 whitespace-nowrap text-right text-muted @[480px]:inline">
+            <span className="patio-id hidden w-[92px] shrink-0 whitespace-nowrap text-right text-muted @[480px]:inline">
               [ {task.shortId} ]
             </span>
           </Link>
