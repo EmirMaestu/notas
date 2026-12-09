@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono, Phudu } from 'next/font/google';
+import localFont from 'next/font/local';
 import { cookies } from 'next/headers';
 import { THEME_COOKIE, parseTheme } from '@/lib/theme';
 import './globals.css';
 
 // Tipografías de Patio Apps: Phudu (títulos), Geist (lectura) y Geist Mono (metadatos, IDs, fechas).
-const phudu = Phudu({ variable: '--font-phudu', subsets: ['latin'], weight: ['600', '700', '800'], display: 'swap' });
-const geist = Geist({ variable: '--font-geist', subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' });
-const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' });
+// Van en el repo (OFL, subset latino, variables): el build no depende de Google Fonts, que desde el servidor
+// puede devolver URLs sin extensión y romper next/font/google.
+const phudu = localFont({ src: './fonts/phudu-latin.woff2', variable: '--font-phudu', weight: '600 800', display: 'swap' });
+const geist = localFont({
+  src: './fonts/geist-latin.woff2', variable: '--font-geist', weight: '400 700', display: 'swap',
+  fallback: ['system-ui', 'sans-serif'],
+});
+const geistMono = localFont({
+  src: './fonts/geist-mono-latin.woff2', variable: '--font-geist-mono', weight: '400 700', display: 'swap',
+  fallback: ['ui-monospace', 'monospace'],
+});
 
 // Los íconos (favicon.ico, icon.svg, apple-icon.png) y el manifest salen de los archivos de src/app.
 export const metadata: Metadata = {

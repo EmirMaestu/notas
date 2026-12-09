@@ -14,7 +14,7 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Necesita red: next/font/google descarga Inter durante el build.
+# Las fuentes van en src/app/fonts: el build no necesita red.
 RUN npm run build
 
 FROM ${NODE_IMAGE} AS runner
