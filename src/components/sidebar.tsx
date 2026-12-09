@@ -73,7 +73,7 @@ function safeDecode(value: string): string {
 /** Fila de la barra: el activo es un bloque neón con texto tinta. */
 function navClass(active: boolean, mono = false): string {
   const base = 'flex items-center gap-2.5 px-4 transition-colors duration-120';
-  const size = mono ? 'h-9 font-mono text-[11px] font-medium uppercase tracking-[.1em]' : 'h-[30px] text-[13px]';
+  const size = mono ? 'h-11 font-mono text-[12px] font-medium uppercase tracking-[.1em]' : 'h-9 text-[14.5px]';
   return `${base} ${size} ${active ? 'bg-neon font-bold text-ink' : 'text-cream hover:bg-[rgba(244,243,235,.08)]'}`;
 }
 
@@ -101,7 +101,7 @@ function ListLink({
         </span>
         {/* El dueño y la clave no entran al nombre accesible del link (e2e y lectores: "Compras"). */}
         {!isOwner && owner && <Avatar person={owner} size={18} />}
-        <span aria-hidden="true" className="font-mono text-[10px] font-medium tracking-[.08em] opacity-70">{list.key}</span>
+        <span aria-hidden="true" className="font-mono text-[11px] font-medium tracking-[.08em] opacity-70">{list.key}</span>
       </Link>
       <button
         type="button" onClick={onEdit} aria-label={isOwner ? `Editar ${list.name}` : `Miembros de ${list.name}`}
@@ -227,7 +227,7 @@ export function Sidebar({
       </div>
       <ul className="flex flex-col">
         {pinned.length === 0 && (
-          <li className="px-4 pb-1 text-[12px] text-side-muted">Guardá filtros para tenerlos a mano.</li>
+          <li className="px-4 pb-1 text-[13px] text-side-muted">Guardá filtros para tenerlos a mano.</li>
         )}
         {pinned.map((v) => {
           const href = `/app/views/${v.id}`;
@@ -237,7 +237,7 @@ export function Sidebar({
               <Link href={href} aria-current={active ? 'page' : undefined} className={navClass(active)}>
                 <Pin size={13} aria-hidden="true" className={`w-[18px] shrink-0 ${active ? '' : 'text-side-muted'}`} />
                 <span className="min-w-0 flex-1 truncate">{v.name}</span>
-                <span aria-hidden="true" className={`font-mono text-[11px] ${active ? '' : 'text-side-muted'}`}>{v.count}</span>
+                <span aria-hidden="true" className={`font-mono text-[12px] ${active ? '' : 'text-side-muted'}`}>{v.count}</span>
               </Link>
             </li>
           );
@@ -262,7 +262,7 @@ export function Sidebar({
               <div className="group flex h-[30px] items-center gap-1 pl-4 pr-2 text-side-muted transition-colors duration-120 hover:bg-[rgba(244,243,235,.08)]">
                 <button
                   type="button" onClick={() => setCollapsed((c) => ({ ...c, [folder.id]: !c[folder.id] }))}
-                  aria-expanded={!isCollapsed} className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left text-[13px]"
+                  aria-expanded={!isCollapsed} className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left text-[14.5px]"
                 >
                   <ChevronDown
                     size={13} strokeWidth={2.2} aria-hidden="true"
@@ -321,7 +321,7 @@ export function Sidebar({
                 <li key={t.id}>
                   <Link
                     href={href} aria-current={active ? 'page' : undefined}
-                    className={`inline-flex items-center rounded-full border px-2 py-[5px] font-mono text-[11px] font-medium transition-colors duration-120 ${active ? 'border-neon bg-neon text-ink' : 'border-side-line text-cream hover:border-side-muted'}`}
+                    className={`inline-flex items-center rounded-full border px-2.5 py-[6px] font-mono text-[12px] font-medium transition-colors duration-120 ${active ? 'border-neon bg-neon text-ink' : 'border-side-line text-cream hover:border-side-muted'}`}
                   >
                     <span aria-hidden="true">#</span>{t.name}
                   </Link>
@@ -336,7 +336,7 @@ export function Sidebar({
       <div className="grid h-12 shrink-0 grid-cols-[1fr_44px_44px] items-center border-t border-side-line">
         <div className="flex min-w-0 items-center gap-2.5 px-4" title={user.email}>
           <Avatar person={user} size={24} />
-          <span className="truncate text-[13px]">{name}</span>
+          <span className="truncate text-[14.5px]">{name}</span>
         </div>
         <Link
           href="/app/trash" aria-label="Papelera" title="Papelera" aria-current={pathname === '/app/trash' ? 'page' : undefined}

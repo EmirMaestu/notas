@@ -51,17 +51,17 @@ export function ProgressRing({ pct, size = 18, label }: { pct: number; size?: nu
 }
 
 /** Barra segmentada por estado: hechas, en curso, bloqueadas (rayado) y por hacer. */
-export function SegmentedBar({ stats }: { stats: { done: number; active: number; blocked: number; todo: number } }) {
+export function SegmentedBar({ stats, height = 10 }: { stats: { done: number; active: number; blocked: number; todo: number }; height?: number }) {
   const parts: { key: string; title: string; className: string; n: number }[] = [
     { key: 'done', title: 'Hecha', className: 'bg-done', n: stats.done },
     { key: 'active', title: 'En curso', className: 'bg-amber', n: stats.active },
     { key: 'blocked', title: 'Bloqueada', className: 'patio-hatch', n: stats.blocked },
-    { key: 'todo', title: 'Por hacer', className: 'border border-line bg-transparent', n: stats.todo },
+    { key: 'todo', title: 'Por hacer', className: 'border border-fg/40 bg-transparent', n: stats.todo },
   ];
   const cells = parts.flatMap((p) => Array.from({ length: p.n }, (_, i) => ({ ...p, id: `${p.key}-${i}` })));
   if (cells.length === 0) return null;
   return (
-    <div aria-hidden="true" className="flex h-2.5 gap-0.5">
+    <div aria-hidden="true" className="flex gap-[3px]" style={{ height }}>
       {cells.map((c) => <span key={c.id} title={c.title} className={`flex-1 box-border ${c.className}`} />)}
     </div>
   );

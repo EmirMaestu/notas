@@ -89,13 +89,13 @@ export function QuickAdd({
 
   return (
     <form onSubmit={submit} className="patio-card flex flex-col-reverse md:flex-col">
-      <div className="group/qa flex h-12 items-center gap-2.5 px-3.5 md:h-11">
+      <div className="group/qa flex h-14 items-center gap-3 px-5 md:h-14">
         <Plus aria-hidden="true" className="h-4 w-4 shrink-0 stroke-[2.2] text-fg" />
         <div className="relative min-w-0 flex-1 self-stretch">
           {/* Capa espejo: el mismo texto con lo detectado resaltado, detrás del input transparente. */}
           <div
             ref={mirrorRef} aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre font-mono text-[14px] text-fg"
+            className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre font-mono text-[15px] text-fg"
           >
             <span>
               {parts.map((p, i) => <span key={i} className={p.hit ? 'bg-lime text-ink' : undefined}>{p.text}</span>)}
@@ -112,7 +112,7 @@ export function QuickAdd({
             }}
             aria-label="Nueva tarea" placeholder={isMobile ? 'Agregar tarea…' : placeholder}
             autoComplete="off" enterKeyHint="done"
-            className="relative h-full w-full bg-transparent font-mono text-[14px] text-transparent caret-fg outline-none selection:bg-[color-mix(in_oklab,var(--accent)_22%,transparent)] placeholder:text-muted focus-visible:outline-none"
+            className="relative h-full w-full bg-transparent font-mono text-[15px] text-transparent caret-fg outline-none selection:bg-[color-mix(in_oklab,var(--accent)_22%,transparent)] placeholder:text-muted focus-visible:outline-none"
           />
         </div>
         {pending ? (

@@ -20,12 +20,12 @@ export function ViewHeader({
       <div className="min-w-0">
         <h1
           tabIndex={-1}
-          className="flex min-w-0 items-center gap-3 font-display text-[clamp(44px,6vw,76px)] font-extrabold uppercase leading-[.82] tracking-[-0.01em] outline-none"
+          className="flex min-w-0 items-center gap-3 font-display text-[clamp(52px,7vw,96px)] font-extrabold uppercase leading-[.82] tracking-[-0.01em] outline-none"
         >
           {title}
         </h1>
         {(meta || stats?.length) && (
-          <p className="patio-meta mt-3 flex flex-wrap gap-x-4 gap-y-1 text-muted">
+          <p className="patio-meta mt-4 flex flex-wrap gap-x-4 gap-y-1 text-muted">
             {meta && <span className="text-fg">[ {meta} ]</span>}
             {stats?.map((s) => <span key={s.label} className={s.late ? 'font-bold text-danger' : ''}>{s.label}</span>)}
           </p>
@@ -38,7 +38,7 @@ export function ViewHeader({
             {modes.map((m) => (
               <Link
                 key={m.key} href={m.href} scroll={false} aria-current={m.key === mode ? 'page' : undefined}
-                className={`rounded-full px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[.14em] transition-colors duration-120 ${m.key === mode ? 'bg-neon text-ink' : 'text-bg hover:text-neon'}`}
+                className={`rounded-full px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[.14em] transition-colors duration-120 ${m.key === mode ? 'bg-neon text-ink' : 'text-bg hover:text-neon'}`}
               >
                 {m.label}
               </Link>
