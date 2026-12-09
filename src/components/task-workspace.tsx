@@ -7,8 +7,11 @@ import { useCallback, useEffect, useState, useTransition } from 'react';
 import type { Folder, ListWithRole } from '@/core/lists';
 import type { ListMember } from '@/core/members';
 import type { TaskWithDetails } from '@/core/tasks';
-import { emptyTrashAction, type QuickAddContext } from '@/app/app/actions';
-import { formatLongDate, formatWeekRange, pendingLabel } from '@/lib/format';
+import type { MilestoneWithProgress } from '@/core/saved-views';
+import { emptyTrashAction, planTodayAction, type QuickAddContext } from '@/app/app/actions';
+import { formatWeekRange, groupTasksByCompletedDay, groupTasksByDate, pendingLabel } from '@/lib/format';
+import type { DetailData, Suggestion } from './task-page';
+import { TaskBoard } from './task-board';
 import { useShell } from './app-shell';
 import { Avatar } from './avatar';
 import { ConfirmDialog } from './confirm-dialog';
@@ -17,16 +20,26 @@ import { ListDialog } from './list-dialog';
 import { MobileHeader } from './mobile-header';
 import { QuickAdd } from './quick-add';
 import { TaskDetail } from './task-detail';
-import { TaskList, type TaskGrouping } from './task-list';
+import { TaskList, type TaskSection } from './task-list';
 import type { TaskItemVariant } from './task-item';
 import { useToast } from './toast';
-import { ViewHeader } from './view-header';
+import { ViewHeader, type ModeOption } from './view-header';
 import { SAVE_ERROR, WorkspaceProvider, isEditableTarget } from './workspace-context';
+
+export type WorkspaceMode = 'plan' | 'all' | 'list' | 'board';
+
+const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
+
+/** «MIÉRCOLES 09/12». */
+function posterDate(iso: string): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  return `${DAYS[d.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+}
 
 function subtitleFor(context: QuickAddContext, tasks: TaskWithDetails[], today: string, list?: ListWithRole): string {
   const pending = pendingLabel(tasks.filter((t) => t.status === 'pending').length);
   switch (context.view) {
-    case 'today': return `${formatLongDate(today)} · ${pending}`;
+    case 'today': return `${posterDate(today)} · ${pending}`;
     case 'next7': return formatWeekRange(today);
     case 'inbox': return `Tareas sin lista · ${pending}`;
     case 'assigned': return `En listas compartidas · ${pending}`;
@@ -42,9 +55,12 @@ function focusQuickAdd() {
 }
 
 export function TaskWorkspace({
-  title, tasks, selected, lists, members, context, today, now, timezone, currentUserId, list, listMembers, folders,
+  title, tasks, childTasks, suggestions, flash, mode, detail, milestones, toolbar,
+  selected, lists, members, context, today, now, timezone, currentUserId, list, listMembers, folders,
 }: {
   title: string; tasks: TaskWithDetails[]; selected: TaskWithDetails | null;
+  childTasks: TaskWithDetails[]; suggestions: Suggestion[]; flash: string[]; mode?: WorkspaceMode;
+  detail: DetailData | null; milestones: MilestoneWithProgress[]; toolbar?: React.ReactNode;
   lists: ListWithRole[]; members: ListMember[]; context: QuickAddContext; today: string; now: string; timezone: string;
   currentUserId: string; list?: ListWithRole; listMembers: ListMember[]; folders: Folder[];
 }) {
@@ -62,10 +78,60 @@ export function TaskWorkspace({
   // En "Asignadas a mí" una tarea nueva no quedaría asignada y no se vería: no se ofrece agregar.
   const canAdd = context.view !== 'completed' && context.view !== 'assigned' && !inTrash;
   const subtitle = subtitleFor(context, tasks, today, list);
-  const maxWidth = selected ? 'md:max-w-[720px]' : 'md:max-w-[760px]';
+  const board = mode === 'board';
+  const maxWidth = board ? 'md:max-w-none' : 'md:max-w-[860px]';
   const variant: TaskItemVariant = inTrash ? 'trash' : context.view === 'completed' ? 'completed' : 'default';
-  const grouping: TaskGrouping =
-    context.view === 'today' || context.view === 'next7' ? 'date' : context.view === 'completed' ? 'completed' : 'none';
+  const pendingTasks = tasks.filter((t) => t.status === 'pending');
+  const overdueCount = pendingTasks.filter((t) => t.dueDate && t.dueDate < today).length;
+  const blockedCount = pendingTasks.filter((t) => t.blockedBy.length > 0).length;
+
+  async function plan(id: string, planned: boolean) {
+    try {
+      const result = await planTodayAction(id, planned);
+      if (!result.ok) toast({ tone: 'error', message: result.error });
+      else if (planned) toast({ tone: 'ai', message: 'Agregada al plan de hoy', action: { label: 'Deshacer', onClick: () => void planTodayAction(id, false) } });
+    } catch {
+      toast({ tone: 'error', message: SAVE_ERROR });
+    }
+  }
+
+  const sections: TaskSection[] = (() => {
+    if (mode === 'plan') {
+      const reasons = new Map(tasks.filter((t) => t.dueDate && t.dueDate < today).map((t) => [t.id, { label: 'Vencida', late: true }]));
+      return [
+        { key: 'plan', label: 'Plan de hoy', tasks, reasons, onDropTask: (id) => void plan(id, true), dropLabel: 'Arrastrá tareas de abajo para armar el día' },
+        ...(suggestions.length ? [{
+          key: 'sugeridas', label: 'Sugeridas', meta: '', hint: 'Arrastrá al plan', tasks: suggestions.map((x) => x.task),
+          reasons: new Map(suggestions.map((x) => [x.task.id, { label: x.reason, late: x.late }])),
+          onDropTask: (id: string) => void plan(id, false),
+        } satisfies TaskSection] : []),
+      ];
+    }
+    if (context.view === 'today' || context.view === 'next7') {
+      return groupTasksByDate(tasks, today).map((g) => ({ key: g.key, label: g.label, tasks: g.tasks, late: g.key === 'overdue' }));
+    }
+    if (context.view === 'completed') {
+      return groupTasksByCompletedDay(tasks, today, timezone).map((g) => ({ key: g.key, label: g.label, tasks: g.tasks }));
+    }
+    return [{ key: 'all', label: title, tasks, bare: true }];
+  })();
+
+  const base = context.view ? `/app/${context.view}` : context.listId ? `/app/list/${context.listId}` : undefined;
+  const modes: ModeOption[] | undefined =
+    context.view === 'today' ? [{ key: 'plan', label: 'Plan', href: '/app/today' }, { key: 'all', label: 'Todo', href: '/app/today?m=all' }]
+    : context.listId && base ? [{ key: 'list', label: 'Lista', href: base }, { key: 'board', label: 'Tablero', href: `${base}?m=board` }]
+    : undefined;
+  const stats = inTrash || context.view === 'completed' ? undefined : [
+    { label: pendingLabel(pendingTasks.length) },
+    ...(overdueCount ? [{ label: `${overdueCount} ${overdueCount === 1 ? 'vencida' : 'vencidas'}`, late: true }] : []),
+    ...(blockedCount ? [{ label: `${blockedCount} ${blockedCount === 1 ? 'bloqueada' : 'bloqueadas'}` }] : []),
+  ];
+  const headerMeta = context.view === 'today' ? posterDate(today)
+    : context.view === 'next7' ? formatWeekRange(today)
+    : list ? `${list.key}${list.shared ? ' · Compartida' : ''}`
+    : context.view === 'trash' ? 'Se eliminan solas a los 30 días'
+    : context.view === 'completed' ? 'Las más recientes primero'
+    : context.tag ? 'Etiqueta' : undefined;
 
   // N enfoca el agregado rápido (fuera de campos de texto y sin diálogos abiertos).
   useEffect(() => {
@@ -137,7 +203,7 @@ export function TaskWorkspace({
 
   const titleNode = (
     <>
-      {list?.color && <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: list.color }} />}
+      {list?.color && <span aria-hidden="true" className="h-[0.42em] w-[0.42em] shrink-0" style={{ backgroundColor: list.color }} />}
       <span className="truncate">{title}</span>
     </>
   );
@@ -145,7 +211,7 @@ export function TaskWorkspace({
   const trashAction = inTrash && tasks.length > 0 ? (
     <button
       type="button" onClick={() => setConfirmEmpty(true)}
-      className="inline-flex h-8 items-center rounded-nav border border-line bg-surface px-3 text-[13px] font-semibold text-danger transition-colors duration-120 hover:bg-danger-bg"
+      className="inline-flex h-8 items-center rounded-full border border-danger bg-surface px-3.5 font-mono text-[11px] font-bold uppercase tracking-[.1em] text-danger transition-colors duration-120 hover:bg-danger-bg"
     >
       Vaciar papelera
     </button>
@@ -170,7 +236,7 @@ export function TaskWorkspace({
       </div>
       <button
         type="button" onClick={() => setListDialog(true)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-nav border border-line bg-surface px-3 text-[13px] font-semibold transition-colors duration-120 hover:bg-hover"
+        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-fg bg-surface px-3.5 font-mono text-[11px] font-bold uppercase tracking-[.1em] transition-colors duration-120 hover:bg-hover"
       >
         <Users size={14} aria-hidden="true" />
         Miembros
@@ -179,7 +245,7 @@ export function TaskWorkspace({
   ) : undefined;
 
   return (
-    <WorkspaceProvider tasks={tasks} selectedId={selected?.id}>
+    <WorkspaceProvider tasks={tasks} selectedId={selected?.id} flash={flash}>
       <div className="flex h-full">
         <section
           aria-label={title}
@@ -187,8 +253,9 @@ export function TaskWorkspace({
         >
           <MobileHeader title={titleNode} subtitle={subtitle} />
           <div className={`mx-auto hidden w-full shrink-0 px-7 pt-[30px] md:block ${maxWidth}`}>
-            <ViewHeader title={titleNode} subtitle={subtitle} actions={membersAction ?? trashAction} />
+            <ViewHeader title={titleNode} meta={headerMeta} stats={stats} actions={membersAction ?? trashAction} modes={modes} mode={mode} />
           </div>
+          {toolbar && <div className={`mx-auto w-full shrink-0 px-3 pt-3 md:px-7 md:pt-4 ${maxWidth}`}>{toolbar}</div>}
           {canAdd && (
             <div
               className={`order-last shrink-0 border-t border-line bg-bg px-3 pb-7 pt-2.5 md:order-none md:mx-auto md:w-full md:border-t-0 md:bg-transparent md:px-7 md:pb-0 md:pt-[18px] ${maxWidth}`}
@@ -199,19 +266,28 @@ export function TaskWorkspace({
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className={`mx-auto w-full px-2 pb-16 md:px-7 md:pt-[18px] ${maxWidth}`}>
               {trashAction && <div className="flex justify-end px-2 pb-1 md:hidden">{trashAction}</div>}
-              <TaskList
-                tasks={tasks} selectedId={selected?.id} grouping={grouping} today={today} now={now} timezone={timezone}
-                lists={lists} folders={folders} showListName={!context.listId && context.view !== 'inbox'} variant={variant} empty={empty}
-              />
+              {board ? (
+                <TaskBoard tasks={tasks} selectedId={selected?.id} today={today} />
+              ) : (
+                <TaskList
+                  sections={sections} childTasks={childTasks} selectedId={selected?.id} today={today} now={now} timezone={timezone}
+                  lists={lists} folders={folders} showListName={!context.listId && context.view !== 'inbox'} variant={variant} empty={empty}
+                />
+              )}
+              {!board && tasks.length > 0 && (
+                <p aria-hidden="true" className="patio-meta mt-8 hidden flex-wrap gap-x-5 gap-y-1 text-muted md:flex">
+                  <span>↑↓ Mover</span><span>X Completar</span><span>→ Desplegar</span><span>E Editar</span><span>Arrastrá sobre otra para hacerla hija</span><span>⌘K Comandos</span>
+                </p>
+              )}
             </div>
           </div>
         </section>
         {selected && (
           <aside
-            className={`flex w-full animate-screen-in flex-col bg-surface lg:shrink-0 lg:animate-panel-in lg:border-l lg:border-line lg:transition-[width] lg:duration-[280ms] lg:ease-[cubic-bezier(.2,.8,.2,1)] ${expanded ? 'lg:w-full' : 'lg:w-[400px]'}`}
+            className={`flex w-full animate-screen-in flex-col bg-ficha lg:shrink-0 lg:animate-panel-in lg:border-l lg:border-fg lg:transition-[width] lg:duration-[280ms] lg:ease-[cubic-bezier(.2,.8,.2,1)] ${expanded ? 'lg:w-full' : 'lg:w-[clamp(340px,32vw,440px)]'}`}
           >
             <TaskDetail
-              key={selected.id} task={selected} lists={lists} folders={folders} members={members} currentUserId={currentUserId}
+              key={selected.id} task={selected} detail={detail} milestones={milestones} lists={lists} folders={folders} members={members} currentUserId={currentUserId}
               today={today} now={now} timezone={timezone} expanded={expanded} onToggleExpanded={toggleExpanded}
             />
           </aside>

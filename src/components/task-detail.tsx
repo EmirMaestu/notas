@@ -1,8 +1,10 @@
 'use client';
 
 import {
-  ArrowLeft, Bell, Calendar, Clock, Flag, List as ListIcon, Maximize2, Minimize2, RotateCcw, Sparkles, Trash2, User, X,
+  ArrowLeft, Bell, Calendar, Clock, Copy, Flag, List as ListIcon, Maximize2, Milestone as MilestoneIcon, Minimize2, Repeat,
+  Ruler, RotateCcw, Sparkles, Trash2, TriangleAlert, User, X,
 } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { isValidIsoDate, isValidTime } from '@/core/dates';
@@ -10,6 +12,10 @@ import type { Folder, ListWithRole } from '@/core/lists';
 import type { ListMember } from '@/core/members';
 import { reminderLabel, reminderOptionsFor, type ReminderOption } from '@/core/reminder-options';
 import type { TaskWithDetails, UpdateTaskInput } from '@/core/tasks';
+import { ESTIMATES, type Estimate } from '@/core/events';
+import type { MilestoneWithProgress } from '@/core/saved-views';
+import type { DetailData } from './task-page';
+import { ActivityPanel, ChildrenPanel, LinksPanel, StatePill } from './issues/detail-panels';
 import type { ActionResult } from '@/lib/action-result';
 import { groupListsByFolder, listDisplayName } from '@/lib/list-groups';
 import { createdViaClient, formatAgo, formatDetailDate, formatShortDate, localTime, trashNote } from '@/lib/format';
@@ -24,12 +30,18 @@ import { SelectPill } from './select-pill';
 import { SubtaskList } from './subtask-list';
 import { TagEditor } from './tag-editor';
 import { btn } from './ui';
+import { useToast } from './toast';
 import { useWorkspace } from './workspace-context';
 
-const PILL = 'relative inline-flex h-[30px] items-center gap-[5px] rounded-pill border border-line px-2.5 text-[13.5px] font-semibold tabular-nums transition-[background-color,border-color,box-shadow] duration-120 hover:bg-hover has-[:focus-visible]:border-accent has-[:focus-visible]:shadow-[0_0_0_3px_var(--selected)]';
+const PILL = 'relative inline-flex h-[30px] items-center gap-[5px] rounded-pill border border-fg bg-surface px-2.5 text-[13px] font-semibold tabular-nums transition-[background-color,box-shadow] duration-120 hover:bg-hover has-[:focus-visible]:shadow-[3px_3px_0_var(--shadow-color)]';
+
+const RECURRENCES: [string, string][] = [
+  ['', 'No se repite'], ['daily', 'Todos los días'], ['weekdays', 'Días hábiles'], ['weekly', 'Cada semana'],
+  ['weekly:2', 'Cada 2 semanas'], ['monthly', 'Cada mes'], ['yearly', 'Cada año'],
+];
 /** Input nativo transparente encima de la píldora: conserva el selector del sistema y el teclado. */
 const OVERLAY = 'absolute inset-0 h-full w-full cursor-pointer opacity-0';
-const PROP_LABEL = 'flex h-9 items-center gap-2 text-muted';
+const PROP_LABEL = 'flex h-9 items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-[.12em] text-muted';
 
 function openPicker(e: React.MouseEvent<HTMLInputElement>) {
   try {
@@ -67,9 +79,9 @@ function useAutoGrow(ref: React.RefObject<HTMLTextAreaElement | null>, value: st
 }
 
 export function TaskDetail({
-  task, lists, folders, members, currentUserId, today, now, timezone, expanded = false, onToggleExpanded,
+  task, detail, milestones, lists, folders, members, currentUserId, today, now, timezone, expanded = false, onToggleExpanded,
 }: {
-  task: TaskWithDetails; lists: ListWithRole[]; folders: Folder[]; members: ListMember[]; currentUserId: string;
+  task: TaskWithDetails; detail: DetailData | null; milestones: MilestoneWithProgress[]; lists: ListWithRole[]; folders: Folder[]; members: ListMember[]; currentUserId: string;
   today: string; now: string; timezone: string;
   /** Panel a pantalla completa (solo en escritorio): ocupa el lugar de la lista de tareas. */
   expanded?: boolean; onToggleExpanded?: () => void;
@@ -78,6 +90,7 @@ export function TaskDetail({
   const pathname = usePathname();
   const { closeDetail, trash, hide, consumeEditTitle } = useWorkspace();
   const { user } = useShell();
+  const toast = useToast();
   const { value: title, setValue: setTitle, baseline: titleBase } = useSyncedField(task.title);
   const { value: description, setValue: setDescription, baseline: descriptionBase } = useSyncedField(task.description);
   const [date, setDate] = useState(task.dueDate ?? '');
@@ -203,27 +216,39 @@ export function TaskDetail({
   const currentListName = currentList ? listDisplayName(currentList, foldersById) : '';
   const aiClient = createdViaClient(task.createdVia);
   const createdWhen = `el ${formatShortDate(task.createdAt, timezone)} a las ${localTime(task.createdAt, timezone)}`;
+  const ancestors = detail?.ancestors ?? [];
   const header = (
-    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line pl-2.5 pr-3">
+    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-fg pl-2.5 pr-3">
       <button type="button" onClick={closeDetail} aria-label="Cerrar detalle" className={`${btn.icon} h-9 w-9`}>
         <ArrowLeft size={20} aria-hidden="true" className="text-fg lg:hidden" />
         <X size={18} aria-hidden="true" className="hidden lg:block" />
       </button>
-      {currentList && (
-        <span className="inline-flex min-w-0 items-center gap-[5px] text-meta text-muted">
-          <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ backgroundColor: currentList.color ?? 'var(--muted)' }} />
-          <span className="truncate">{currentListName}</span>
-        </span>
-      )}
-      <span className="flex-1" />
+      <nav aria-label="Ubicación" className="patio-meta flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden whitespace-nowrap text-muted">
+        {currentList && (
+          <>
+            <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0" style={{ backgroundColor: currentList.color ?? 'var(--muted)' }} />
+            <Link href={`/app/list/${currentList.id}`} className="truncate hover:text-fg">{currentListName}</Link>
+          </>
+        )}
+        {ancestors.map((a) => (
+          <span key={a.id} className="flex min-w-0 items-center gap-1.5">
+            <span aria-hidden="true">›</span>
+            <Link href={`${pathname}?t=${a.id}`} scroll={false} title={a.title} className="truncate hover:text-fg">{a.title}</Link>
+          </span>
+        ))}
+      </nav>
+      <button
+        type="button" title="Copiar ID"
+        onClick={() => { void navigator.clipboard?.writeText(task.shortId); toast({ tone: 'ai', message: `${task.shortId} copiado` }); }}
+        className="patio-id inline-flex h-7 shrink-0 items-center gap-1 px-1.5 text-fg hover:bg-hover"
+      >
+        [ {task.shortId} ]<Copy size={11} aria-hidden="true" className="text-muted" />
+        <span className="sr-only">Copiar ID</span>
+      </button>
       {aiClient && (
-        <span
-          title={`Creada por ${aiClient} ${createdWhen}`}
-          className="inline-flex h-6 min-w-0 items-center gap-[5px] rounded-tag bg-selected px-2 text-[11.5px] font-semibold text-accent"
-        >
-          <Sparkles size={12} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
-          <span className="max-w-[160px] truncate">Creada por {aiClient}</span>
-          <span className="sr-only">, {createdWhen}</span>
+        <span title={`Creada por ${aiClient} ${createdWhen}`} className="inline-flex h-6 shrink-0 items-center gap-[4px] bg-neon px-1.5 font-mono text-[9px] font-bold text-ink">
+          <Sparkles size={10} aria-hidden="true" />IA
+          <span className="sr-only">: creada por {aiClient}, {createdWhen}</span>
         </span>
       )}
       {onToggleExpanded && (
@@ -289,6 +314,7 @@ export function TaskDetail({
         <div
           className={`mx-auto flex w-full flex-col gap-[22px] px-[22px] pb-6 pt-[22px] ${expanded ? 'max-w-[820px] lg:px-10 lg:pt-10' : ''}`}
         >
+          <StatePill task={task} />
           <div className="flex items-start gap-3.5">
             <PriorityCheckbox
               size="lg" checked={done} priority={priority} onChange={() => run(() => toggleTaskAction(task.id, !done))}
@@ -298,11 +324,11 @@ export function TaskDetail({
               ref={titleRef} rows={1} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Título"
               onBlur={saveTitle}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-              className={`min-w-0 flex-1 resize-none bg-transparent text-title outline-none [field-sizing:content] focus-visible:outline-none ${done ? 'text-muted line-through' : ''}`}
+              className={`min-w-0 flex-1 resize-none bg-transparent font-display text-[30px] font-bold uppercase leading-[.95] outline-none [field-sizing:content] focus-visible:outline-none ${done ? 'text-muted line-through' : ''}`}
             />
           </div>
 
-          <dl className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-y-1 text-body-sm">
+          <dl className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-y-0.5 border-y border-fg py-2 text-body-sm">
             <dt className={PROP_LABEL}><Calendar size={15} aria-hidden="true" />Fecha</dt>
             <dd className="flex min-h-9 flex-wrap items-center gap-1.5">
               <label className={`${PILL} ${dateTone}`}>
@@ -324,6 +350,25 @@ export function TaskDetail({
                   />
                 </label>
               )}
+              {task.dueDate && task.childLatestDue && task.childLatestDue > task.dueDate && (
+                <span className="flex w-full items-center gap-1 text-[12px] text-st-prog">
+                  <TriangleAlert size={12} aria-hidden="true" />Una hija vence el {formatDetailDate(task.childLatestDue, today).toLowerCase()}
+                </span>
+              )}
+              {!task.dueDate && task.childLatestDue && (
+                <span className="patio-meta w-full text-muted">Sus hijas terminan {formatDetailDate(task.childLatestDue, today).toLowerCase()}</span>
+              )}
+            </dd>
+
+            <dt className={PROP_LABEL}><Repeat size={14} aria-hidden="true" />Repetir</dt>
+            <dd className="flex min-h-9 min-w-0 items-center">
+              <SelectPill
+                label="Repetir" value={task.recurrence ?? ''} leadingInset="flag" leading={<Repeat size={13} className="text-muted" />}
+                onChange={(v) => save({ recurrence: v || null, ...(v && !task.dueDate ? { dueDate: today } : {}) })}
+              >
+                {RECURRENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {task.recurrence && !RECURRENCES.some(([v]) => v === task.recurrence) && <option value={task.recurrence}>{task.recurrence}</option>}
+              </SelectPill>
             </dd>
 
             <dt className={PROP_LABEL}><Bell size={15} aria-hidden="true" />Recordatorio</dt>
@@ -344,6 +389,30 @@ export function TaskDetail({
                 value={priority}
                 onChange={(p) => { setPriority(p); save({ priority: p }, () => setPriority(task.priority)); }}
               />
+            </dd>
+
+            <dt className={PROP_LABEL}><Ruler size={14} aria-hidden="true" />Tamaño</dt>
+            <dd className="flex min-h-9 min-w-0 items-center gap-2">
+              <SelectPill
+                label="Tamaño" value={task.estimate ?? ''} leadingInset="flag" leading={<Ruler size={13} className="text-muted" />}
+                onChange={(v) => save({ estimate: (v || null) as Estimate | null })}
+              >
+                <option value="">Sin estimar</option>
+                {ESTIMATES.map((e) => <option key={e} value={e}>{e}</option>)}
+              </SelectPill>
+              {task.parentId && <span className="patio-meta text-muted">Pesa en el padre</span>}
+            </dd>
+
+            <dt className={PROP_LABEL}><MilestoneIcon size={14} aria-hidden="true" />Hito</dt>
+            <dd className="flex min-h-9 min-w-0 items-center gap-2">
+              <SelectPill
+                label="Hito" value={task.milestoneId ?? ''} leadingInset="flag" leading={<MilestoneIcon size={13} className="text-muted" />}
+                onChange={(v) => save({ milestoneId: v || null })}
+              >
+                <option value="">Sin hito</option>
+                {milestones.map((m) => <option key={m.id} value={m.id}>{m.name}{m.dueDate ? ` · ${m.dueDate.slice(8, 10)}/${m.dueDate.slice(5, 7)}` : ''}</option>)}
+              </SelectPill>
+              {milestones.length === 0 && <Link href="/app/milestones" className="patio-meta text-muted underline-offset-2 hover:underline">Crear hito</Link>}
             </dd>
 
             <dt className={PROP_LABEL}><ListIcon size={15} aria-hidden="true" />Lista</dt>
@@ -384,16 +453,25 @@ export function TaskDetail({
             placeholder="Agregar una descripción… (admite Markdown)" minHeight={expanded ? '40vh' : undefined}
           />
 
+          {!task.parentId || task.childCount > 0 || detail ? (
+            <ChildrenPanel task={task} descendants={detail?.descendants ?? []} today={today} />
+          ) : null}
+
           <SubtaskList task={task} onError={setError} />
+
+          {detail && <LinksPanel task={task} links={detail.links} />}
 
           <TagEditor tags={task.tags} otherTags={task.otherTags} onChange={(tags, onFail) => save({ tags }, onFail)} />
 
           {errorBox}
+
+          {detail && <ActivityPanel task={task} events={detail.events} now={now} timezone={timezone} />}
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-3">
-        <span className="text-meta text-muted" aria-live="polite">
+      <div aria-hidden="true" className="patio-barcode mx-4" />
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-fg px-4 py-3">
+        <span className="patio-meta text-muted" aria-live="polite">
           {saving ? 'Guardando…' : `Modificada ${formatAgo(task.updatedAt, new Date(now), timezone)}`}
         </span>
         <button type="button" onClick={() => trash(task)} className={`${btn.ghostDanger} h-[34px] px-3 text-[13px]`}>

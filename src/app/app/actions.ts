@@ -14,11 +14,16 @@ import { countPushSubscriptions, deletePushSubscription, hasPushSubscription, sa
 import { parseQuickAdd } from '@/core/quick-add';
 import { aiClientOf, markNoticesRead, type TaskState } from '@/core/events';
 import {
-  addComment, addSubtask, completeTask, createTask, deleteSubtask, deleteTask, emptyTrash, getTask, linkTasks, moveTask,
+  addComment, addSubtask, completeTask, createTask, deleteSubtask, deleteTask, emptyTrash, getTask, linkTasks, listDescendants, moveTask,
   promoteSubtask, restoreTask, searchTasks, setParent, setTaskState, uncompleteTask, unlinkTasks, updateSubtask, updateTask,
   type LinkInputKind, type TaskView, type UpdateTaskInput,
 } from '@/core/tasks';
-import { inboxNotices, taskEvents } from '@/db/schema';
+import { inboxNotices, taskEvents, type TemplateItem } from '@/db/schema';
+import { proposeBreakdown } from '@/core/breakdown';
+import {
+  createMilestone, createSavedView, createTemplate, deleteMilestone, deleteSavedView, deleteTemplate, instantiateTemplate,
+  templateFromTask, updateMilestone, updateSavedView, type SavedFilters,
+} from '@/core/saved-views';
 import { and, eq } from 'drizzle-orm';
 import { updateUserTimezone, type PublicUser } from '@/core/users';
 import { getDb } from '@/db';
@@ -347,4 +352,67 @@ export async function undoEventAction(eventId: string) {
     else if (event.kind === 'state') await setTaskState(db, user.id, task.id, event.payload.from as TaskState);
     else throw new ValidationError('Este cambio no se puede deshacer');
   });
+}
+
+// ---------- Desglosar, vistas guardadas, hitos y plantillas ----------
+
+/** Propone hijas para una tarea (con Claude si el servidor tiene credenciales; si no, desde el texto). */
+export async function breakdownAction(taskId: string) {
+  return act(async (db, user) => {
+    const task = await getTask(db, user.id, String(taskId));
+    const siblings = (await listDescendants(db, user.id, [task.id])).filter((t) => t.parentId === task.id).map((t) => t.title);
+    return proposeBreakdown(task, siblings);
+  });
+}
+
+/** Crea varias hijas de una vez (las propuestas que se aceptaron). */
+export async function createChildrenAction(taskId: string, titles: string[]) {
+  return act(async (db, user) => {
+    if (!Array.isArray(titles) || titles.length === 0 || titles.length > 20) throw new ValidationError('Elegí entre 1 y 20 hijas');
+    for (const title of titles) await createTask(db, user.id, { title: String(title), parentId: String(taskId) }, { via: 'web' });
+  });
+}
+
+export async function saveViewAction(input: { id?: string; name: string; filters: SavedFilters; pinned?: boolean }) {
+  return act(async (db, user) => {
+    if (input.id) {
+      await updateSavedView(db, user.id, String(input.id), input);
+      return { id: String(input.id) };
+    }
+    return { id: (await createSavedView(db, user.id, input)).id };
+  });
+}
+
+export async function deleteViewAction(id: string) {
+  return act(async (db, user) => { await deleteSavedView(db, user.id, String(id)); });
+}
+
+export async function saveMilestoneAction(input: { id?: string; name: string; dueDate?: string | null; description?: string }) {
+  return act(async (db, user) => {
+    if (input.id) {
+      await updateMilestone(db, user.id, String(input.id), input);
+      return { id: String(input.id) };
+    }
+    return { id: (await createMilestone(db, user.id, input)).id };
+  });
+}
+
+export async function deleteMilestoneAction(id: string) {
+  return act(async (db, user) => { await deleteMilestone(db, user.id, String(id)); });
+}
+
+export async function applyTemplateAction(templateId: string, input: { title?: string; listId?: string; dueDate?: string | null }) {
+  return act(async (db, user) => ({ id: await instantiateTemplate(db, user.id, String(templateId), input, { via: 'web' }) }));
+}
+
+export async function saveTemplateAction(input: { name: string; items: TemplateItem[] }) {
+  return act(async (db, user) => ({ id: (await createTemplate(db, user.id, input)).id }));
+}
+
+export async function templateFromTaskAction(taskId: string) {
+  return act(async (db, user) => ({ id: (await templateFromTask(db, user.id, String(taskId))).id }));
+}
+
+export async function deleteTemplateAction(id: string) {
+  return act(async (db, user) => { await deleteTemplate(db, user.id, String(id)); });
 }

@@ -3,7 +3,7 @@ import { inboxNotices, milestones, savedViews, taskTemplates, tasks, users, type
 import type { DB } from '@/db/types';
 import { NotFoundError, ValidationError, isUuid } from './errors';
 import { TASK_STATES, type TaskState } from './events';
-import type { ListTasksFilter } from './tasks';
+import { createTask, getTask, listDescendants, type ListTasksFilter } from './tasks';
 
 // ---------- Vistas guardadas ----------
 
@@ -90,6 +90,7 @@ export function toTaskFilter(f: SavedFilters, today: string, addDays: (d: string
   const out: ListTasksFilter = {
     states: f.states, assignee: f.assignee, listId: f.listId, tag: f.tag, ready: f.ready, blocked: f.blocked,
     minPriority: f.minPriority, limit: 200,
+    includeCompleted: f.states?.some((s) => s === 'done' || s === 'canceled') || undefined,
   };
   if (f.due === 'overdue') out.dueBefore = addDays(today, -1);
   if (f.due === 'today') out.dueBefore = today;
@@ -207,4 +208,37 @@ export async function createTemplate(db: DB, userId: string, input: { name: stri
 export async function deleteTemplate(db: DB, userId: string, id: string): Promise<void> {
   const t = await getTemplate(db, userId, id);
   await db.delete(taskTemplates).where(eq(taskTemplates.id, t.id));
+}
+
+/** Crea un padre con las hijas de la plantilla (y sus nietas). Devuelve el id del padre. */
+export async function instantiateTemplate(
+  db: DB, userId: string, templateId: string,
+  input: { title?: string; listId?: string; dueDate?: string | null }, opts: { via?: string | null } = {},
+): Promise<string> {
+  const template = await getTemplate(db, userId, templateId);
+  const parent = await createTask(db, userId, {
+    title: input.title?.trim() || template.name, listId: input.listId, dueDate: input.dueDate ?? null,
+  }, opts);
+  async function addChildren(parentId: string, items: TemplateItem[]) {
+    for (const item of items) {
+      const child = await createTask(db, userId, { title: item.title, parentId }, opts);
+      if (item.children?.length) await addChildren(child.id, item.children);
+    }
+  }
+  await addChildren(parent.id, template.items);
+  return parent.id;
+}
+
+/** Guarda el árbol de hijas de una tarea como plantilla. */
+export async function templateFromTask(db: DB, userId: string, taskRef: string, name?: string): Promise<Template> {
+  const task = await getTask(db, userId, taskRef);
+  const all = await listDescendants(db, userId, [task.id]);
+  const build = (pid: string, depth: number): TemplateItem[] => all.filter((t) => t.parentId === pid)
+    .map((t) => {
+      const children = depth < 2 ? build(t.id, depth + 1) : [];
+      return children.length ? { title: t.title, children } : { title: t.title };
+    });
+  const items = build(task.id, 1);
+  if (items.length === 0) throw new ValidationError('La tarea no tiene hijas para guardar como plantilla');
+  return createTemplate(db, userId, { name: name?.trim() || task.title, items });
 }

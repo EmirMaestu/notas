@@ -1,11 +1,11 @@
 'use client';
 
-import { Check, Plus, X } from 'lucide-react';
+import { ArrowUpRight, Check, Plus, X } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
 import type { Subtask, TaskWithDetails } from '@/core/tasks';
 import type { ActionResult } from '@/lib/action-result';
 import { useSyncedField } from '@/lib/synced-field';
-import { addSubtaskAction, deleteSubtaskAction, updateSubtaskAction } from '@/app/app/actions';
+import { addSubtaskAction, deleteSubtaskAction, promoteSubtaskAction, updateSubtaskAction } from '@/app/app/actions';
 import { sectionLabel } from './ui';
 
 type Run = (fn: () => Promise<ActionResult<unknown>>, onFail?: () => void) => void;
@@ -26,7 +26,7 @@ function SubtaskRow({ subtask, index, run }: { subtask: Subtask; index: number; 
   }
 
   return (
-    <li className="group flex min-h-[38px] items-center gap-3 rounded-pill px-1 transition-colors duration-120 focus-within:bg-hover hover:bg-hover">
+    <li className="group flex min-h-[38px] items-center gap-3 px-1 transition-colors duration-120 focus-within:bg-hover hover:bg-hover">
       <span className="relative flex h-4 w-4 shrink-0">
         <input
           type="checkbox" checked={done} aria-label={`Completar subtarea "${subtask.title}"`}
@@ -35,11 +35,11 @@ function SubtaskRow({ subtask, index, run }: { subtask: Subtask; index: number; 
             setDone(next);
             run(() => updateSubtaskAction(subtask.id, { done: next }), () => setDone(subtask.done));
           }}
-          className="peer h-4 w-4 cursor-pointer appearance-none rounded-full border-[1.5px] border-p-none transition-colors duration-200 checked:border-muted checked:bg-muted"
+          className="peer h-4 w-4 cursor-pointer appearance-none rounded-[2px] border-[1.5px] border-fg transition-colors duration-200 checked:border-done checked:bg-done"
         />
         <Check
           size={10} strokeWidth={3.5} aria-hidden="true"
-          className="pointer-events-none absolute left-[3px] top-[3px] hidden text-surface peer-checked:block"
+          className="pointer-events-none absolute left-[3px] top-[3px] hidden text-done-fg peer-checked:block"
         />
       </span>
       <input
@@ -47,6 +47,13 @@ function SubtaskRow({ subtask, index, run }: { subtask: Subtask; index: number; 
         onBlur={saveTitle} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         className={`min-w-0 flex-1 bg-transparent text-body-sm outline-none focus-visible:outline-none ${done ? 'text-muted line-through' : 'text-fg'}`}
       />
+      <button
+        type="button" onClick={() => run(() => promoteSubtaskAction(subtask.id))} aria-label={`Convertir "${subtask.title}" en tarea hija`}
+        title="Convertir en tarea hija"
+        className="flex h-6 w-6 shrink-0 items-center justify-center text-muted hover:text-fg md:opacity-0 md:focus-visible:opacity-100 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
+      >
+        <ArrowUpRight size={14} aria-hidden="true" />
+      </button>
       <button
         type="button" onClick={() => run(() => deleteSubtaskAction(subtask.id))} aria-label={`Borrar subtarea "${subtask.title}"`}
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-chip text-muted hover:text-fg md:opacity-0 md:focus-visible:opacity-100 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
@@ -72,15 +79,15 @@ export function SubtaskList({ task, onError }: { task: TaskWithDetails; onError:
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2.5">
-        <h3 className={sectionLabel}>Subtareas</h3>
+        <h3 className={sectionLabel}>Checklist</h3>
         {total > 0 && (
           <>
             <span className="text-meta font-semibold tabular-nums text-muted">{doneCount}/{total}</span>
             <span
               role="progressbar" aria-label="Subtareas completadas" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount}
-              className="h-1 flex-1 overflow-hidden rounded-sm bg-hover"
+              className="h-1.5 flex-1 overflow-hidden border border-line"
             >
-              <span className="block h-full rounded-sm bg-accent transition-[width] duration-250" style={{ width: `${(doneCount / total) * 100}%` }} />
+              <span className="block h-full bg-done transition-[width] duration-250" style={{ width: `${(doneCount / total) * 100}%` }} />
             </span>
           </>
         )}
