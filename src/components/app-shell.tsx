@@ -80,7 +80,10 @@ export function AppShell({
   return (
     <ShellContext.Provider value={shell}>
       <ToastProvider>
-        <div className="patio-grain relative flex h-dvh overflow-hidden bg-bg">
+        {/* relative: es el bloque contenedor de los position:absolute de adentro (los sr-only de cada fila), que si no
+            se ubican contra el documento, lo estiran y hacen scrollear la página entera dejando un hueco abajo.
+            overflow-clip (no hidden): el marco no es un contenedor de scroll, así que nada puede desplazarlo. */}
+        <div className="patio-grain relative flex h-dvh overflow-clip bg-bg">
           <aside
             id="app-drawer" ref={asideRef} inert={!open && !isDesktop}
             onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false); }}
