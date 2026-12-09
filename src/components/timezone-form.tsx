@@ -1,9 +1,8 @@
 'use client';
 
-import { ChevronDown, Globe } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { updateTimezoneAction } from '@/app/app/actions';
-import { field } from './ui';
+import { pill } from './ui';
 
 /** `zones` se calcula en el servidor para evitar diferencias de hidratación entre ICU del servidor y del navegador. */
 export function TimezoneForm({ current, zones }: { current: string; zones: string[] }) {
@@ -27,18 +26,17 @@ export function TimezoneForm({ current, zones }: { current: string; zones: strin
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="relative flex items-center">
-        <Globe size={15} aria-hidden="true" className="pointer-events-none absolute left-3 text-muted" />
+    <div className="flex flex-wrap items-center gap-3">
+      <span className={pill}>
+        <span className="truncate">{value}</span><span aria-hidden="true" className="text-[10px]">▾</span>
         <select
           value={value} onChange={(e) => change(e.target.value)} aria-label="Zona horaria"
-          className={`${field} h-10 cursor-pointer appearance-none bg-surface pl-[35px] pr-9`}
+          className="absolute inset-0 cursor-pointer appearance-none opacity-0"
         >
           {zones.map((z) => <option key={z} value={z}>{z}</option>)}
         </select>
-        <ChevronDown size={14} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-2.5 text-muted" />
       </span>
-      <span role="status" className={`min-h-[17px] text-meta ${message?.ok === false ? 'text-danger' : 'text-muted'}`}>
+      <span role="status" className={`meta-10 ${message?.ok === false ? 'text-danger' : 'text-muted'}`}>
         {pending ? 'Guardando…' : message?.text}
       </span>
     </div>

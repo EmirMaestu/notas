@@ -1,46 +1,39 @@
 'use client';
 
-import { ChevronDown, ChevronRight, ListChecks, Lock, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { TaskWithDetails } from '@/core/tasks';
-import { createdViaClient, formatChipDate, localTime, trashNote } from '@/lib/format';
-import { restoreTaskAction, setParentAction, toggleTaskAction, updateTaskAction } from '@/app/app/actions';
+import { createdViaClient, formatRowDate, localTime, stepsOf, trashNote } from '@/lib/format';
+import { planTodayAction, restoreTaskAction, setParentAction, toggleTaskAction, updateTaskAction } from '@/app/app/actions';
 import { Avatar } from './avatar';
-import { PriorityGlyph, ProgressRing, StateIcon, STATE_LABEL } from './issues/status';
+import { GLYPH_LABEL, PriorityGlyph, StateGlyph, glyphOf } from './issues/status';
 import { useToast } from './toast';
 import { SAVE_ERROR, useWorkspace } from './workspace-context';
 
 export type TaskItemVariant = 'default' | 'completed' | 'trash';
 
-/** Margen para deshacer un clic en el checkbox antes de mandarlo al servidor. */
-const UNDO_WINDOW_MS = 600;
+/** Margen para deshacer un clic en el círculo antes de mandarlo al servidor (y lo que dura el tachado). */
+const UNDO_WINDOW_MS = 650;
 /** Atajos 1–4 sobre la fila: 1 = alta, 2 = media, 3 = baja, 4 = sin prioridad. */
 const KEY_PRIORITY: Record<string, number> = { 1: 5, 2: 3, 3: 1, 4: 0 };
 /** Tipo MIME de lo que se arrastra (el id de la tarea). */
 export const DRAG_TYPE = 'application/x-notas-task';
 
-function joinIds(ids: string[]): string {
-  return ids.length <= 1 ? ids.join('') : `${ids.slice(0, -1).join(', ')} y ${ids.at(-1)}`;
-}
+/** Qué va en la columna de 128 px: la lista (vistas mixtas) o los pasos (dentro de una lista). */
+export type RowMeta = { kind: 'list'; name: string; color: string | null } | { kind: 'steps' } | { kind: 'none' };
 
-export function TaskItem({
-  task, selected, today, now, timezone, list, variant, isNew, level = 0, open, onToggleOpen, reason, parentDue,
+function TaskItemImpl({
+  task, selected, today, now, timezone, meta, variant, index, compact = false, currentUserId,
 }: {
   task: TaskWithDetails; selected: boolean; today: string; now: string; timezone: string;
-  /** Lista de la tarea (solo en vistas mixtas: el ID ya la dice, esto suma el color). */
-  list?: { name: string; color: string | null };
-  variant: TaskItemVariant; isNew: boolean;
-  /** Nivel en el árbol (0 = primer nivel). */
-  level?: number;
-  /** Desplegada (solo padres). */
-  open?: boolean;
-  onToggleOpen?: () => void;
-  /** Por qué se sugiere: «VENCIDA», «LISTA PARA ARRANCAR»… */
-  reason?: { label: string; late?: boolean };
-  /** Fecha del padre: si la hija vence después, se avisa. */
-  parentDue?: string | null;
+  meta: RowMeta; variant: TaskItemVariant;
+  /** Posición en la vista: escalona la entrada. */
+  index: number;
+  /** Con el detalle abierto: sin columna de lista ni «espera a». */
+  compact?: boolean;
+  currentUserId: string;
 }) {
   const pathname = usePathname();
   const toast = useToast();
@@ -49,17 +42,16 @@ export function TaskItem({
   const [localPriority, setLocalPriority] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [dropTarget, setDropTarget] = useState(false);
+  const [popKey, setPopKey] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingDone = useRef<boolean | null>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
 
   const done = localDone ?? task.status === 'completed';
   const priority = localPriority ?? task.priority;
-  // Las hijas completadas se quedan a la vista (tachadas) dentro del padre; las de primer nivel salen.
-  const leaving = hidden.has(task.id) && !(level > 0 && localDone === true);
+  const leaving = hidden.has(task.id);
   const inTrash = variant === 'trash';
-  const isParent = task.childCount > 0;
-  const blocked = !done && task.blockedBy.length > 0;
+  const glyph = done ? (task.state === 'canceled' ? 'canceled' : 'done') : glyphOf({ ...task, state: task.state === 'done' ? 'todo' : task.state });
   const aiClient = createdViaClient(task.createdVia);
 
   useEffect(() => setLocalPriority(null), [task.priority]);
@@ -74,7 +66,7 @@ export function TaskItem({
   async function commit(next: boolean) {
     timer.current = null;
     pendingDone.current = null;
-    if (level === 0) hide(task.id);
+    hide(task.id);
     setBusy(true);
     let error: string | null = null;
     try {
@@ -91,12 +83,13 @@ export function TaskItem({
         tone: 'error', message: error,
         action: { label: 'Reintentar', onClick: () => { setLocalDone(next); void commit(next); } },
       });
-    } else if (next && level === 0) {
-      toast({ tone: 'trash', message: `${task.shortId} completada`, action: { label: 'Deshacer', onClick: () => void toggleTaskAction(task.id, false) } });
+    } else if (next) {
+      toast({ tone: 'trash', message: `${task.shortId} hecha`, action: { label: 'Deshacer', onClick: () => void toggleTaskAction(task.id, false) } });
     }
   }
 
   function toggle() {
+    setPopKey((k) => k + 1);
     if (timer.current) {
       // Segundo clic dentro del margen: se deshace sin tocar el servidor.
       clearTimeout(timer.current);
@@ -141,12 +134,23 @@ export function TaskItem({
     }
   }
 
+  async function bringToToday() {
+    const planned = task.plannedFor !== today;
+    try {
+      const result = await planTodayAction(task.id, planned);
+      if (!result.ok) toast({ tone: 'error', message: result.error });
+      else toast({ tone: 'ai', message: planned ? `${task.shortId} va para hoy` : `${task.shortId} sale de hoy` });
+    } catch {
+      toast({ tone: 'error', message: SAVE_ERROR });
+    }
+  }
+
   async function adopt(childId: string) {
     if (childId === task.id) return;
     try {
       const result = await setParentAction(childId, task.id);
       if (!result.ok) toast({ tone: 'error', message: result.error });
-      else toast({ tone: 'ai', message: `Ahora es hija de ${task.shortId}` });
+      else toast({ tone: 'ai', message: `Ahora es un paso de ${task.shortId}` });
     } catch {
       toast({ tone: 'error', message: SAVE_ERROR });
     }
@@ -160,11 +164,6 @@ export function TaskItem({
       links[links.indexOf(linkRef.current!) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus();
       return;
     }
-    if (isParent && onToggleOpen && ((e.key === 'ArrowRight' && !open) || (e.key === 'ArrowLeft' && open))) {
-      e.preventDefault();
-      onToggleOpen();
-      return;
-    }
     if (inTrash) return;
     if (e.key === ' ' || e.key === 'x' || e.key === 'X') {
       e.preventDefault();
@@ -175,6 +174,9 @@ export function TaskItem({
     } else if (e.key === 'e' || e.key === 'E') {
       e.preventDefault();
       openTask(task.id, { editTitle: true });
+    } else if (e.key === 'h' || e.key === 'H') {
+      e.preventDefault();
+      void bringToToday();
     } else if (Object.hasOwn(KEY_PRIORITY, e.key)) {
       e.preventDefault();
       void changePriority(KEY_PRIORITY[e.key]);
@@ -182,48 +184,23 @@ export function TaskItem({
   }
 
   const overdue = !done && task.dueDate !== null && task.dueDate < today;
-  const subtasksDone = task.subtasks.filter((s) => s.done).length;
+  const steps = stepsOf(task);
   const allTags = [...task.tags, ...task.otherTags];
   const note = inTrash && task.deletedAt ? trashNote(task.deletedAt, new Date(now))
     : variant === 'completed' && task.completedAt ? localTime(task.completedAt, timezone)
     : null;
-  const showDate = variant === 'default' && (task.dueDate !== null || (isParent && task.childLatestDue !== null));
-  const dueShown = task.dueDate ?? task.childLatestDue;
-  const lateChild = isParent && task.dueDate && task.childLatestDue && task.childLatestDue > task.dueDate;
-  const lateVsParent = Boolean(parentDue && task.dueDate && task.dueDate > parentDue);
+  const waiting = !done && task.blockedBy.length > 0 ? task.blockedBy[0] : null;
+  const otherAssignee = task.assignee && task.assignee.id !== currentUserId ? task.assignee : null;
   const flashing = flashIds.has(task.id);
-  const state = done ? (task.state === 'canceled' ? 'canceled' : 'done') : task.state === 'done' || task.state === 'canceled' ? 'todo' : task.state;
   const checkboxLabel = done ? `Marcar "${task.title}" como pendiente` : `Completar "${task.title}"`;
-
-  // Control de estado: anillo en los padres, ícono de estado en listas con estados, cuadrado en las simples.
-  const statusControl = inTrash ? (
-    <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded-full border-[1.5px] border-dashed border-muted" />
-  ) : (
-    <button
-      type="button" role="checkbox" aria-checked={done} aria-label={checkboxLabel} onClick={toggle} disabled={busy}
-      title={isParent ? `${task.progress ?? 0} % de sus hijas hechas` : task.statesEnabled ? STATE_LABEL[state] : undefined}
-      className="relative grid h-5 w-5 shrink-0 place-items-center before:absolute before:-inset-2.5 before:content-[''] disabled:cursor-default"
-    >
-      {isParent && !done ? <ProgressRing pct={task.progress ?? 0} size={20} />
-        : task.statesEnabled ? <StateIcon state={state} size={18} />
-        : (
-          <span
-            aria-hidden="true"
-            className={`grid h-[18px] w-[18px] place-items-center border-[1.5px] font-mono text-[11px] font-bold ${done ? 'border-done bg-done text-done-fg' : 'border-fg'}`}
-            style={{ borderRadius: 2 }}
-          >
-            {done ? '✓' : ''}
-          </span>
-        )}
-    </button>
-  );
+  const metaText = meta.kind === 'steps' ? (steps.total ? `Pasos ${steps.done}/${steps.total}` : '') : meta.kind === 'list' ? meta.name : '';
 
   return (
     <li
       data-task-row={task.id} onKeyDown={onKeyDown} inert={leaving} aria-hidden={leaving || undefined}
-      className={`grid transition-[grid-template-rows,opacity] duration-280 ease-out ${leaving ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'} ${isNew ? 'animate-fade-in' : ''}`}
+      className={`grid transition-[grid-template-rows,opacity] duration-[380ms] ease-[cubic-bezier(.76,0,.24,1)] ${leaving ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
     >
-      <div className={`min-h-0 ${leaving ? 'overflow-hidden' : ''}`}>
+      <div className="min-h-0 overflow-hidden">
         <div
           draggable={!inTrash}
           onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, task.id); e.dataTransfer.effectAllowed = 'move'; }}
@@ -241,114 +218,70 @@ export function TaskItem({
             e.stopPropagation();
             void adopt(id);
           }}
-          className={`relative isolate flex min-h-[52px] items-center gap-3.5 border-b border-line-soft px-5 py-2.5 text-[15.5px] transition-colors duration-120 has-[a:focus-visible]:shadow-[inset_0_0_0_2px_var(--fg)] ${selected ? 'bg-selected shadow-[inset_3px_0_0_var(--fg)]' : 'hover:bg-hover'} ${flashing ? 'animate-destello' : ''} ${dropTarget ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : ''}`}
+          className={`stagger group/row relative flex h-[var(--row,44px)] items-center gap-3 border-b border-line-soft px-2.5 text-[14px] transition-colors duration-150 has-[a:focus-visible]:shadow-[inset_0_0_0_2px_var(--fg)] max-md:h-auto max-md:min-h-14 max-md:py-2 ${selected ? 'bg-hover shadow-[inset_3px_0_0_var(--fg)]' : 'hover:bg-hover'} ${flashing ? 'animate-destello' : ''} ${localDone ? 'animate-done-flash' : ''} ${dropTarget ? 'shadow-[inset_0_0_0_2px_var(--fg)]' : ''}`}
+          style={{ '--i': index } as React.CSSProperties}
         >
-          {level > 0 && (
-            <span
-              aria-hidden="true" className="shrink-0 self-stretch"
-              style={{ width: 40 * level - 10, background: `linear-gradient(var(--border),var(--border)) ${40 * level - 12}px 0/1px 100% no-repeat` }}
-            />
+          {inTrash ? (
+            <span aria-hidden="true" className="st shrink-0 border-dashed opacity-60" />
+          ) : (
+            <button
+              type="button" role="checkbox" aria-checked={done} aria-label={checkboxLabel} onClick={toggle} disabled={busy}
+              title={GLYPH_LABEL[glyph]}
+              className="relative grid h-5 w-5 shrink-0 place-items-center transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] before:absolute before:-inset-2.5 before:content-[''] hover:scale-110 disabled:cursor-default max-md:h-6 max-md:w-6"
+            >
+              <span key={popKey} className={popKey ? 'animate-pop' : ''}><StateGlyph glyph={glyph} size={16} /></span>
+            </button>
           )}
-          {(level === 0 || isParent) && (
-            <span className="flex w-4 shrink-0 justify-center text-muted">
-              {isParent && onToggleOpen && (
-                <button
-                  type="button" onClick={onToggleOpen} aria-expanded={Boolean(open)}
-                  aria-label={open ? `Plegar hijas de ${task.shortId}` : `Desplegar hijas de ${task.shortId}`}
-                  className="grid h-6 w-6 place-items-center hover:text-fg"
-                >
-                  {open ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
-                </button>
-              )}
-            </span>
-          )}
-          {statusControl}
           <Link
             ref={linkRef} data-task-link={task.id} href={`${pathname}?t=${task.id}`} scroll={false}
-            className="flex min-w-0 flex-1 items-center gap-3.5 self-stretch @container focus-visible:outline-none"
+            className="flex min-w-0 flex-1 items-center gap-3 self-stretch focus-visible:outline-none max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1"
           >
-            <span className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
+            <span className={`min-w-0 flex-1 truncate leading-[1.25] max-md:basis-full ${done || inTrash ? 'text-muted' : 'text-fg'}`}>
+              <span data-done={done || undefined} className="strike-wipe">{task.title}</span>
+            </span>
+            {waiting && !compact && (
               <span
-                className={`min-w-[72px] shrink truncate transition-colors duration-120 ${isParent ? 'font-semibold' : ''} ${done || inTrash || blocked ? 'text-muted' : 'text-fg'} ${done ? 'line-through' : ''}`}
+                title={`Espera a ${task.blockedBy.map((b) => `${b.shortId} ${b.title}`).join(', ')}`}
+                className="hidden shrink-0 border border-dashed border-danger px-1.5 py-1 font-mono text-[10px] font-medium uppercase leading-none tracking-[.08em] text-danger sm:inline"
               >
-                {task.title}
-              </span>
-              {isParent && !done && (
-                <span className="patio-id shrink-0 text-muted">
-                  {task.progress ?? 0} %<span className="sr-only"> de sus hijas hechas</span>
-                </span>
-              )}
-              {blocked && (
-                <span
-                  title={`Esperando a ${joinIds(task.blockedBy.map((b) => b.shortId))}`}
-                  className="flex min-w-4 shrink-[4] items-center gap-[5px] overflow-hidden whitespace-nowrap text-[13px] text-muted"
-                >
-                  <Lock size={12} aria-hidden="true" className="shrink-0" />
-                  <span className="truncate">Esperando a {joinIds(task.blockedBy.map((b) => b.shortId))}</span>
-                </span>
-              )}
-              {aiClient && (
-                <span title={`Creada por ${aiClient}`} className="flex shrink-0 items-center gap-[3px] bg-neon px-[5px] py-[3px] font-mono text-[9px] font-bold leading-none tracking-[.08em] text-ink">
-                  <Sparkles size={9} aria-hidden="true" />IA<span className="sr-only">: creada por IA</span>
-                </span>
-              )}
-              {reason && (
-                <span className={`patio-meta hidden min-w-0 shrink-[6] truncate tracking-[.1em] @[520px]:inline ${reason.late ? 'text-danger' : 'text-accent'}`}>
-                  [ {reason.label} ]
-                </span>
-              )}
-              {(lateChild || lateVsParent) && (
-                <TriangleAlert
-                  size={13} className="shrink-0 text-st-prog"
-                  aria-label={lateChild ? 'Una hija vence después que el padre' : 'Vence después que el padre'}
-                />
-              )}
-              {list && (
-                <span className="hidden min-w-0 shrink-[8] items-center gap-[5px] text-[13px] text-muted @[560px]:flex">
-                  <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0" style={{ backgroundColor: list.color ?? 'var(--muted)' }} />
-                  <span className="truncate">{list.name}</span>
-                </span>
-              )}
-            </span>
-            {task.subtasks.length > 0 && (
-              <span className="patio-id hidden shrink-0 items-center gap-1 text-muted @[620px]:flex">
-                <ListChecks size={13} aria-hidden="true" />
-                {subtasksDone}/{task.subtasks.length}
-                <span className="sr-only"> subtareas</span>
+                Espera a {waiting.shortId}
+                <span className="sr-only">: {waiting.title}</span>
               </span>
             )}
-            {allTags.length > 0 && (
-              <span className="patio-id hidden shrink-0 text-muted @[620px]:inline">{allTags.map((t) => `#${t}`).join(' ')}</span>
-            )}
-            {note && <span className="patio-id shrink-0 text-muted">{note}</span>}
-            {showDate && dueShown && (
-              <span
-                className={`patio-id w-[84px] shrink-0 text-right ${overdue ? 'font-bold text-danger' : 'text-muted'}`}
-                title={!task.dueDate ? 'Fecha más tardía de sus hijas' : undefined}
-              >
-                {overdue && <span className="sr-only">Vencida: </span>}
-                {!task.dueDate && '≤ '}{formatChipDate(dueShown, today)}{task.dueTime ? ` ${task.dueTime}` : ''}
+            {/* Al pasar el mouse (o con el foco): etiquetas, clave e IA. */}
+            <span className="hidden shrink-0 items-center gap-2 font-mono text-[11px] text-muted opacity-0 transition-opacity duration-200 group-hover/row:opacity-100 group-focus-within/row:opacity-100 md:flex">
+              {allTags.slice(0, 3).map((t) => <span key={t}>#{t}</span>)}
+              <span>{task.shortId}</span>
+              {aiClient && <span title={`Creada por ${aiClient}`} className="bg-neon px-1 py-0.5 text-[9px] font-bold text-ink">IA</span>}
+            </span>
+            {otherAssignee && (
+              <span className="shrink-0">
+                <Avatar person={otherAssignee} size={20} />
+                <span className="sr-only">Asignada a {otherAssignee.name || otherAssignee.email}</span>
               </span>
             )}
-            <span className="w-[26px] shrink-0"><PriorityGlyph priority={priority} /></span>
-            <span className="flex w-[26px] shrink-0 justify-center">
-              {task.assignee && (
-                <>
-                  <Avatar person={task.assignee} size={24} />
-                  <span className="sr-only">Asignada a {task.assignee.name || task.assignee.email}</span>
-                </>
-              )}
+            {!compact && meta.kind !== 'none' && (
+              <span className={`flex w-[128px] shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-[12px] max-md:w-auto max-md:max-w-[60%] max-md:font-mono max-md:text-[10px] ${overdue ? 'text-muted max-md:text-danger' : 'text-muted'}`}>
+                {meta.kind === 'list' && <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 max-md:hidden" style={{ backgroundColor: meta.color ?? 'var(--muted)' }} />}
+                <span className="truncate">{metaText}</span>
+                {(note ?? task.dueDate) && <span aria-hidden="true" className="md:hidden">·</span>}
+              </span>
+            )}
+            <span
+              className={`w-[58px] shrink-0 text-right font-mono text-[11px] font-medium max-md:-ml-1 max-md:w-auto max-md:text-left max-md:text-[10px] ${overdue ? 'text-danger' : 'text-muted'}`}
+            >
+              {note ?? (task.dueDate ? formatRowDate(task.dueDate, today) : '')}
+              {overdue && <span className="sr-only"> (vencida)</span>}
             </span>
-            <span className="patio-id hidden w-[92px] shrink-0 whitespace-nowrap text-right text-muted @[480px]:inline">
-              [ {task.shortId} ]
-            </span>
+            <span className="w-6 shrink-0 text-right max-md:hidden"><PriorityGlyph priority={priority} /></span>
           </Link>
+          <span className="shrink-0 md:hidden"><PriorityGlyph priority={priority} /></span>
           {inTrash && (
             <button
               type="button" onClick={() => void restore()} disabled={busy} aria-label={`Restaurar "${task.title}"`}
-              className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full border border-fg bg-surface px-3 text-[12px] font-semibold text-fg transition-colors duration-120 hover:bg-hover disabled:opacity-50"
+              className="patio-btn patio-btn-ghost h-[30px] shrink-0 gap-1.5 px-3"
             >
-              <RotateCcw size={13} strokeWidth={2.2} aria-hidden="true" />
+              <RotateCcw size={12} strokeWidth={2.4} aria-hidden="true" />
               Restaurar
             </button>
           )}
@@ -357,3 +290,6 @@ export function TaskItem({
     </li>
   );
 }
+
+/** Fila de tarea en columnas: estado, título, (lista o pasos), fecha y prioridad, siempre en el mismo lugar. */
+export const TaskItem = memo(TaskItemImpl);

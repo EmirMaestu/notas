@@ -35,7 +35,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       {/* Abajo a la izquierda del contenido; en celular, encima del agregado rápido. */}
-      <div className="pointer-events-none fixed inset-x-4 bottom-[96px] z-[60] flex md:bottom-6 md:left-[272px] md:right-auto">
+      <div className="pointer-events-none fixed inset-x-4 bottom-[96px] z-[60] flex md:bottom-6 md:left-[240px] md:right-auto">
         {toast && <Toast key={toast.id} toast={toast} onDone={dismiss} />}
       </div>
     </ToastContext.Provider>
@@ -66,7 +66,7 @@ function Toast({ toast, onDone }: { toast: ToastState; onDone: () => void }) {
       role={toast.tone === 'error' ? 'alert' : 'status'}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
-      className="pointer-events-auto relative flex min-h-12 max-w-full animate-toast-in items-center gap-3 overflow-hidden rounded-card bg-toast-bg py-1.5 pl-4 pr-2 text-[13.5px] font-medium text-toast-fg shadow-pop"
+      className="pointer-events-auto relative flex min-h-12 max-w-full animate-toast-in items-center gap-3 overflow-hidden rounded-full bg-toast-bg py-1.5 pl-5 pr-2 shadow-[4px_4px_0_var(--neon)] text-[13.5px] font-medium text-toast-fg"
     >
       <Icon size={16} strokeWidth={2.2} aria-hidden="true" className={`shrink-0 ${iconClass}`} />
       <span className="min-w-0 line-clamp-2">{toast.message}</span>

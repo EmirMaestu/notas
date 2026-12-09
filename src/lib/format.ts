@@ -171,3 +171,27 @@ export function groupTasksByCompletedDay<T extends { completedAt: Date | null }>
 export function createdViaClient(createdVia: string | null): string | null {
   return createdVia?.startsWith('mcp:') ? createdVia.slice(4) : null;
 }
+
+/** Fecha de la columna de la fila: «HOY», «AYER», «MAÑANA», «LUN 07» en la semana, o «07/12». */
+export function formatRowDate(dueDate: string, today: string): string {
+  const diff = daysBetween(today, dueDate);
+  if (diff === 0) return 'HOY';
+  if (diff === -1) return 'AYER';
+  if (diff === 1) return 'MAÑANA';
+  if (Math.abs(diff) < 7) return `${SHORT_DAYS[dayOfWeek(dueDate)].toUpperCase().slice(0, 3)} ${dueDate.slice(8, 10)}`;
+  if (dueDate.slice(0, 4) !== today.slice(0, 4)) return `${dayMonth(dueDate)}/${dueDate.slice(2, 4)}`;
+  return dayMonth(dueDate);
+}
+
+/** «miércoles 09/12» para el encabezado de Hoy. */
+export function formatHeaderDay(iso: string): string {
+  return `${LONG_DAYS[dayOfWeek(iso)].toLowerCase()} ${dayMonth(iso)}`;
+}
+
+/** Pasos de una tarea: checklist + hijas. */
+export function stepsOf(task: { subtasks: { done: boolean }[]; childCount: number; childStats: { done: number } }): { done: number; total: number } {
+  return {
+    done: task.subtasks.filter((s) => s.done).length + task.childStats.done,
+    total: task.subtasks.length + task.childCount,
+  };
+}

@@ -1,13 +1,13 @@
 'use client';
 
-import { Bell, Sparkles, Undo2 } from 'lucide-react';
+import { Sparkles, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useTransition } from 'react';
 import { STATE_LABELS, type TaskState } from '@/core/events';
 import { formatAgo } from '@/lib/format';
 import { markNoticesReadAction, undoNoticeAction } from '@/app/app/actions';
 import { Avatar } from '../avatar';
-import { EmptyState } from '../empty-state';
+import { EmptyLine } from '../empty-state';
 import { useToast } from '../toast';
 
 export interface NoticeItem {
@@ -41,7 +41,7 @@ export function NoticeList({ notices, now, timezone }: { notices: NoticeItem[]; 
   }, [unreadKey]);
 
   if (notices.length === 0) {
-    return <EmptyState icon={Bell} title="Sin novedades" body="Cuando te asignen algo, te mencionen o una IA toque tus tareas, aparece acá." />;
+    return <EmptyLine>Sin novedades · acá aparece lo que te asignen, te mencionen o haga una IA</EmptyLine>;
   }
   return (
     <ol className="flex flex-col border-t border-fg">

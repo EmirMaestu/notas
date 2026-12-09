@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react';
 import { cookies } from 'next/headers';
 import { logoutAction } from '@/app/(auth)/actions';
 import { listApiTokens } from '@/core/api-tokens';
@@ -10,8 +9,8 @@ import { getDb } from '@/db';
 import { AiConnection } from '@/components/ai-connection';
 import { Avatar } from '@/components/avatar';
 import { LogoutButton } from '@/components/logout-button';
-import { MobileHeader } from '@/components/mobile-header';
 import { NotificationPrefsForm } from '@/components/notification-prefs-form';
+import { PageFrame } from '@/components/pages/page-frame';
 import { PushDevice } from '@/components/push-device';
 import { ThemeForm } from '@/components/theme-form';
 import { TimezoneForm } from '@/components/timezone-form';
@@ -21,15 +20,17 @@ import { formatAgo, formatShortDate } from '@/lib/format';
 import { vapidPublicKey } from '@/lib/push';
 import { THEME_COOKIE, parseTheme } from '@/lib/theme';
 
-function SectionLabel({ title, help, ai = false }: { title: string; help?: string; ai?: boolean }) {
+/** Fila de Ajustes: etiqueta Phudu a la izquierda (200 px) y el control a la derecha, separadas por una línea. */
+function Row({ title, children, top = false, index }: { title: string; children: React.ReactNode; top?: boolean; index: number }) {
   return (
-    <div className="mt-5 first:mt-0 md:mt-0">
-      <h2 className="flex items-center gap-[7px] font-bold">
-        {ai && <Sparkles size={15} strokeWidth={2.2} aria-hidden="true" className="text-accent" />}
-        {title}
-      </h2>
-      {help && <p className="mt-1 text-caption text-pretty text-muted">{help}</p>}
-    </div>
+    <section
+      aria-labelledby={`ajustes-${index}`}
+      className={`stagger grid min-h-[60px] grid-cols-1 gap-x-6 gap-y-2 border-b border-line py-3.5 md:grid-cols-[200px_minmax(0,1fr)] ${top ? 'items-start' : 'items-center'}`}
+      style={{ '--i': index } as React.CSSProperties}
+    >
+      <h2 id={`ajustes-${index}`} className={`font-display text-[16px] font-bold uppercase leading-none ${top ? 'md:pt-1.5' : ''}`}>{title}</h2>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
 
@@ -48,39 +49,37 @@ export default async function SettingsPage() {
   const lastUse = (d: Date | null) => (d ? formatAgo(d, now, user.timezone) : 'nunca');
 
   return (
-    <div className="relative h-full overflow-y-auto">
-      <MobileHeader title="Configuración" />
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-7 px-4 pb-10 md:px-7 md:pt-[30px]">
-        <h1 className="hidden text-display md:block">Configuración</h1>
-        <div className="grid grid-cols-1 items-start gap-x-6 gap-y-3 md:grid-cols-[180px_minmax(0,1fr)] md:gap-y-6">
-          <SectionLabel title="Cuenta" />
-          <div className="flex items-center gap-3 rounded-card border border-line bg-surface p-4">
-            <Avatar person={user} size={36} />
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{user.name || user.email}</p>
-              {user.name && <p className="truncate text-caption text-muted">{user.email}</p>}
+    <PageFrame title="Ajustes">
+      <div className="-mt-1 border-t border-fg">
+        <Row title="Cuenta" index={0}>
+          <div className="flex flex-wrap items-center gap-3">
+            <Avatar person={user} size={24} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px]">{user.name || user.email}</p>
+              {user.name && <p className="meta-10 truncate normal-case tracking-normal text-muted">{user.email}</p>}
             </div>
+            <form action={logoutAction}>
+              <LogoutButton />
+            </form>
           </div>
+        </Row>
 
-          <SectionLabel title="Zona horaria" help="Define qué es «hoy» para tus vistas y para la IA." />
-          <TimezoneForm current={user.timezone} zones={zones} />
-
-          <SectionLabel title="Tema" help="Por defecto sigue la configuración del sistema." />
+        <Row title="Tema" index={1}>
           <ThemeForm current={theme} />
+        </Row>
 
-          <SectionLabel
-            title="Notificaciones"
-            help="Recordatorios de tus tareas, resumen del día y avisos cuando te asignan algo."
-          />
-          <div className="flex min-w-0 flex-col gap-3">
+        <Row title="Zona horaria" index={2}>
+          <TimezoneForm current={user.timezone} zones={zones} />
+        </Row>
+
+        <Row title="Avisos" index={3} top>
+          <div className="flex flex-col">
             <PushDevice publicKey={vapidPublicKey()} devices={devices} />
             <NotificationPrefsForm initial={notificationPrefsOf(user)} />
           </div>
+        </Row>
 
-          <SectionLabel
-            ai title="Conexión con IA"
-            help="Claude, ChatGPT u otra IA compatible con MCP pueden crear, completar y mover tus tareas."
-          />
+        <Row title="Conexión con IA" index={4} top>
           <AiConnection
             mcpUrl={mcpResourceUrl()}
             tokens={tokens.map((t) => ({
@@ -92,13 +91,8 @@ export default async function SettingsPage() {
               detail: `${c.connectedAt ? `Conectada el ${day(c.connectedAt)} · último uso` : 'Último uso'} ${lastUse(c.lastUsedAt)}`,
             }))}
           />
-
-          <div className="hidden md:block" />
-          <form action={logoutAction} className="mt-5 md:mt-0">
-            <LogoutButton />
-          </form>
-        </div>
+        </Row>
       </div>
-    </div>
+    </PageFrame>
   );
 }

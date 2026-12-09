@@ -1,11 +1,9 @@
 'use client';
 
-import { Bell, BellOff, BellRing, Send } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
 import {
   checkPushSubscriptionAction, deletePushSubscriptionAction, savePushSubscriptionAction, sendTestNotificationAction,
 } from '@/app/app/actions';
-import { btn } from './ui';
 
 type Support = 'checking' | 'unsupported' | 'ios-install' | 'denied' | 'ready';
 
@@ -148,55 +146,45 @@ export function PushDevice({ publicKey, devices: initialDevices }: { publicKey: 
     });
   }
 
-  const status = !publicKey
+  const short = !publicKey ? 'no configurados'
+    : support === 'checking' ? 'revisando…'
+    : support === 'ready' ? (subscribed ? 'activados' : 'desactivados')
+    : support === 'denied' ? 'bloqueados' : 'no disponibles';
+  const help = !publicKey
     ? 'Las notificaciones no están configuradas en este servidor: faltan las claves VAPID.'
-    : support === 'checking' ? 'Revisando este navegador…'
     : support === 'ios-install' ? 'En iPhone y iPad, primero agregá Notas a la pantalla de inicio (Compartir → «Agregar a inicio») y abrila desde ese ícono.'
     : support === 'unsupported' ? 'Este navegador no admite notificaciones push.'
     : support === 'denied' ? 'Bloqueaste las notificaciones de Notas en este navegador: habilitalas en la configuración del sitio y volvé a intentar.'
-    : subscribed ? 'Activadas en este dispositivo.'
-    : 'Desactivadas en este dispositivo.';
+    : null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
-      <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-pill bg-selected text-accent">
-          {subscribed ? <BellRing size={17} /> : <Bell size={17} />}
-        </span>
-        <div className="min-w-0">
-          <p className="font-semibold">Este dispositivo</p>
-          <p className="text-caption text-pretty text-muted">{status}</p>
-          {devices > 0 && (
-            <p className="mt-1 text-meta text-muted">
-              Activadas en {devices === 1 ? '1 dispositivo' : `${devices} dispositivos`} en total.
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-1 pb-2">
+      <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="min-w-0 flex-1 text-[15px]">
+          Este dispositivo: <span className={subscribed ? 'font-semibold' : ''}>{short}</span>
+          {devices > 0 && <span className="meta-10 ml-2 text-muted">[ {devices === 1 ? '1 dispositivo' : `${devices} dispositivos`} ]</span>}
+        </p>
+        <button
+          type="button" onClick={sendTest} disabled={!publicKey || devices === 0 || pending} aria-label="Enviar prueba"
+          className="patio-btn patio-btn-ghost h-8 px-3.5"
+        >
+          Probar
+        </button>
         {subscribed ? (
-          <button type="button" onClick={disable} disabled={pending} className={`${btn.secondary} h-9 px-3 text-[13px]`}>
-            <BellOff size={14} aria-hidden="true" />
-            Desactivar en este dispositivo
+          <button type="button" onClick={disable} disabled={pending} aria-label="Desactivar en este dispositivo" className="patio-btn h-8 px-4">
+            Desactivar
           </button>
         ) : (
           <button
-            type="button" onClick={enable} disabled={!publicKey || support !== 'ready' || pending}
-            className={`${btn.primary} h-9 px-3.5 text-[13px]`}
+            type="button" onClick={enable} disabled={!publicKey || support !== 'ready' || pending} aria-label="Activar en este dispositivo"
+            className="patio-btn patio-btn-solid h-8 px-4"
           >
-            <Bell size={14} aria-hidden="true" />
-            Activar en este dispositivo
+            Activar
           </button>
         )}
-        <button
-          type="button" onClick={sendTest} disabled={!publicKey || devices === 0 || pending}
-          className={`${btn.secondary} h-9 px-3 text-[13px]`}
-        >
-          <Send size={14} aria-hidden="true" />
-          Enviar prueba
-        </button>
       </div>
-      <span role="status" className={`min-h-[17px] text-meta ${message?.ok === false ? 'text-danger' : 'text-muted'}`}>
+      {help && <p className="max-w-[52ch] text-[13px] text-pretty text-muted">{help}</p>}
+      <span role="status" className={`meta-10 ${message?.ok === false ? 'text-danger' : 'text-muted'} ${pending || message ? '' : 'hidden'}`}>
         {pending ? 'Un momento…' : message?.text}
       </span>
     </div>

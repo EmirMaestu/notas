@@ -13,7 +13,8 @@ test('registro, tarea con agregado rápido, detalle, completar y papelera', asyn
   await page.getByLabel('Nueva tarea').fill('Comprar pan !alta #super');
   await page.getByLabel('Nueva tarea').press('Enter');
   await expect(page.getByRole('link', { name: /Comprar pan/ })).toBeVisible();
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'super', exact: true })).toBeVisible();
+  // La etiqueta aparece en la fila (al pasar por encima) y en ⌘K.
+  await expect(page.getByRole('link', { name: /Comprar pan.*#super/ })).toBeVisible();
 
   await page.getByRole('link', { name: /Comprar pan/ }).click();
   await page.getByLabel('Nueva subtarea').fill('Integral');
@@ -25,7 +26,8 @@ test('registro, tarea con agregado rápido, detalle, completar y papelera', asyn
   await expect(page.getByRole('status').filter({ hasText: 'Tarea enviada a la papelera' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Comprar pan/ })).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Papelera' }).click();
+  // Papelera, Completadas y etiquetas se abren desde ⌘K (la barra lateral solo tiene las 4 vistas).
+  await page.goto('/app/trash');
   await page.getByRole('link', { name: /Comprar pan/ }).click();
   await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
   await expect(page.getByRole('link', { name: /Comprar pan/ })).toHaveCount(0);
@@ -35,7 +37,7 @@ test('registro, tarea con agregado rápido, detalle, completar y papelera', asyn
   await expect(page.getByRole('checkbox', { name: /^Marcar ".*" como pendiente/ })).toBeVisible();
   // Pasado el margen de 600 ms para deshacer se guarda y la fila sale de Hoy: recién ahí se navega.
   await expect(page.getByRole('link', { name: /Comprar pan/ })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Completadas' }).click();
+  await page.goto('/app/completed');
   await expect(page.getByRole('link', { name: /Comprar pan/ })).toBeVisible();
 
   await page.getByRole('link', { name: 'Configuración' }).click();

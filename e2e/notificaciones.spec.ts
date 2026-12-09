@@ -18,6 +18,9 @@ test('notificaciones: /sw.js, recordatorio en el detalle y preferencias en Confi
   await page.getByLabel('Nueva tarea').fill('Pagar la luz');
   await page.getByLabel('Nueva tarea').press('Enter');
   await page.getByRole('link', { name: /Pagar la luz/ }).click();
+  // El recordatorio está en «+ Más» hasta que tiene valor.
+  await page.getByRole('button', { name: '+ Más' }).click();
+  await page.getByRole('menuitem', { name: 'Recordatorio' }).click();
   const reminder = page.getByLabel('Recordatorio', { exact: true });
   await expect(reminder).toBeEnabled();
   await reminder.selectOption({ label: 'El día anterior a las 09:00' });
@@ -27,7 +30,7 @@ test('notificaciones: /sw.js, recordatorio en el detalle y preferencias en Confi
   }).toPass();
 
   await page.getByRole('link', { name: 'Configuración' }).click();
-  await expect(page.getByRole('heading', { name: 'Notificaciones' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Avisos' })).toBeVisible();
   await expect(page.getByText(/no están configuradas en este servidor/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Activar en este dispositivo' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Enviar prueba' })).toBeDisabled();

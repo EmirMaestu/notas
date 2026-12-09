@@ -1,13 +1,14 @@
 'use client';
 
-import { ArrowRight, CornerDownRight, Link2, Search } from 'lucide-react';
+import { CornerDownRight, Link2 } from 'lucide-react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import type { TaskState } from '@/core/events';
 import {
-  linkTasksAction, searchTasksAction, setParentAction, setTaskStateAction, toggleTaskAction,
+  linkTasksAction, searchTasksAction, setParentAction, setTaskStateAction, templateFromTaskAction, toggleTaskAction,
 } from '@/app/app/actions';
+import { setThemeAction } from '@/app/theme-actions';
 import { STATE_LABEL, StateIcon } from './issues/status';
 import { useToast } from './toast';
 
@@ -27,6 +28,13 @@ interface Item {
   run: () => void;
 }
 
+export interface PaletteExtras {
+  tags: string[];
+  views: { id: string; name: string }[];
+  assigned: number;
+  notices: number;
+}
+
 interface Found {
   id: string;
   shortId: string;
@@ -34,22 +42,37 @@ interface Found {
   state: TaskState;
 }
 
-const VIEWS = [
-  ['/app/inbox', 'Bandeja'], ['/app/today', 'Hoy'], ['/app/next7', 'Próximos 7 días'], ['/app/assigned', 'Asignadas a mí'],
-  ['/app/notices', 'Novedades'], ['/app/completed', 'Completadas'], ['/app/timeline', 'Línea de tiempo'],
-  ['/app/calendar', 'Calendario'], ['/app/milestones', 'Hitos'], ['/app/review', 'Revisión semanal'],
-  ['/app/views/new', 'Nueva vista guardada'], ['/app/templates', 'Plantillas'], ['/app/trash', 'Papelera'],
-  ['/app/settings', 'Configuración'],
-] as const;
+/** Lo que salió de la barra lateral vive acá. Las cuatro vistas aparecen al buscar. */
+const GO_TO: [string, string, keyof Pick<PaletteExtras, 'assigned' | 'notices'> | null, boolean][] = [
+  ['/app/assigned', 'Asignadas a mí', 'assigned', true], ['/app/completed', 'Completadas', null, true],
+  ['/app/notices', 'Novedades', 'notices', true], ['#views', 'Vistas guardadas', null, true],
+  ['/app/next7', 'Próximos 7 días', null, false],
+  ['/app/milestones', 'Hitos', null, false], ['/app/templates', 'Plantillas', null, false],
+  ['/app/trash', 'Papelera', null, true], ['/app/settings', 'Ajustes', null, true],
+  ['/app/inbox', 'Bandeja', null, false], ['/app/today', 'Hoy', null, false], ['/app/plan', 'Plan', null, false],
+  ['/app/review', 'Revisión', null, false], ['/app/calendar', 'Calendario (Plan · semana)', null, false],
+  ['/app/timeline', 'Línea de tiempo (Plan)', null, false],
+];
 
-type Mode = { kind: 'root' } | { kind: 'link'; linkKind: 'blocks' | 'blocked_by' | 'relates' } | { kind: 'parent' };
+function toggleTheme(): 'light' | 'dark' {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const next = dark ? 'light' : 'dark';
+  root.dataset.theme = next;
+  void setThemeAction(next);
+  return next;
+}
+
+type Mode = { kind: 'root' } | { kind: 'views' } | { kind: 'link'; linkKind: 'blocks' | 'blocked_by' | 'relates' } | { kind: 'parent' };
 
 function normalize(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
 /** Paleta de comandos (Ctrl/⌘ K): buscar tareas por título o ID, saltar a vistas y listas, y acciones sobre la tarea abierta. */
-export function CommandPalette({ lists, open, onClose }: { lists: PaletteList[]; open: boolean; onClose: () => void }) {
+export function CommandPalette({
+  lists, extras, open, onClose,
+}: { lists: PaletteList[]; extras: PaletteExtras; open: boolean; onClose: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -104,6 +127,15 @@ export function CommandPalette({ lists, open, onClose }: { lists: PaletteList[];
     const q = normalize(query.trim());
     const match = (s: string) => !q || normalize(s).includes(q);
     const out: Item[] = [];
+    if (mode.kind === 'views') {
+      for (const v of extras.views) {
+        if (match(v.name)) out.push({ id: `view-${v.id}`, group: 'Vistas guardadas', label: v.name, run: () => { onClose(); router.push(`/app/views/${v.id}`); } });
+      }
+      if (match('Nueva vista guardada')) {
+        out.push({ id: 'new-view', group: 'Vistas guardadas', label: '+ Nueva vista guardada', run: () => { onClose(); router.push('/app/views/new'); } });
+      }
+      return out;
+    }
     if (mode.kind !== 'root') {
       for (const t of found.filter((f) => f.id !== selectedTask)) {
         out.push({
@@ -142,6 +174,12 @@ export function CommandPalette({ lists, open, onClose }: { lists: PaletteList[];
           });
         }
       }
+      if (match('Guardar como plantilla') || match('plantilla')) {
+        out.push({
+          id: 'template', group: 'Tarea abierta', label: 'Guardar como plantilla',
+          run: () => act(() => templateFromTaskAction(selectedTask), 'Guardada como plantilla'),
+        });
+      }
       if (match('completar')) {
         out.push({
           id: 'complete', group: 'Tarea abierta', label: 'Completar', icon: <StateIcon state="done" size={14} />,
@@ -155,10 +193,41 @@ export function CommandPalette({ lists, open, onClose }: { lists: PaletteList[];
         run: () => { onClose(); router.push(`${pathname.startsWith('/app/') ? pathname : '/app/today'}?t=${t.id}`, { scroll: false }); },
       });
     }
-    for (const [href, label] of VIEWS) {
-      if (match(label)) out.push({ id: href, group: 'Ir a', label, icon: <ArrowRight size={14} />, run: () => { onClose(); router.push(href); } });
+    for (const [href, label, count, always] of GO_TO) {
+      if (q ? match(label) : always) {
+        const n = count ? extras[count] : 0;
+        const run = href === '#views'
+          ? () => { setMode({ kind: 'views' }); setQuery(''); setActive(0); inputRef.current?.focus(); }
+          : () => { onClose(); router.push(href); };
+        out.push({ id: href, group: 'Ir a', label, hint: n ? String(n) : href === '#views' && extras.views.length ? String(extras.views.length) : undefined, run });
+      }
     }
-    for (const l of lists) {
+    for (const v of extras.views) {
+      if (q ? match(v.name) || match('vista') : false) {
+        out.push({ id: `view-${v.id}`, group: 'Vistas guardadas', label: v.name, run: () => { onClose(); router.push(`/app/views/${v.id}`); } });
+      }
+    }
+    const actions: [string, string, string | undefined, () => void][] = [
+      ['new-task', 'Nueva tarea', 'N', () => {
+        onClose();
+        const input = document.getElementById('quick-add-input');
+        if (input) setTimeout(() => input.focus(), 0);
+        else router.push('/app/inbox');
+      }],
+      ['new-list', 'Nueva lista', undefined, () => { onClose(); window.dispatchEvent(new Event('notas:new-list')); }],
+      ['new-milestone', 'Nuevo hito', undefined, () => { onClose(); router.push('/app/milestones'); }],
+      ['new-view', 'Nueva vista guardada', undefined, () => { onClose(); router.push('/app/views/new'); }],
+      ['theme', 'Cambiar tema', undefined, () => {
+        const next = toggleTheme();
+        onClose();
+        toast({ tone: 'ai', message: next === 'dark' ? 'Tema oscuro' : 'Tema claro' });
+      }],
+    ];
+    for (const [id, label, hint, run] of actions) {
+      if (!q && id === 'new-view') continue; // aparece al buscar y dentro de «Vistas guardadas»
+      if (match(label) || (q && match('crear'))) out.push({ id, group: 'Acciones', label, hint, run });
+    }
+    for (const l of q ? lists : []) {
       if (match(l.name) || match(l.key)) {
         out.push({
           id: `list-${l.id}`, group: 'Listas', label: l.name, hint: l.key,
@@ -167,9 +236,16 @@ export function CommandPalette({ lists, open, onClose }: { lists: PaletteList[];
         });
       }
     }
+    if (q) {
+      for (const tag of extras.tags) {
+        if (match(tag) || match(`#${tag}`)) {
+          out.push({ id: `tag-${tag}`, group: 'Etiquetas', label: `#${tag}`, run: () => { onClose(); router.push(`/app/tag/${encodeURIComponent(tag)}`); } });
+        }
+      }
+    }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, found, mode, selectedTask, lists, pathname]);
+  }, [query, found, mode, selectedTask, lists, pathname, extras]);
 
   useEffect(() => { setActive(0); }, [query, mode]);
   useEffect(() => {
@@ -190,50 +266,72 @@ export function CommandPalette({ lists, open, onClose }: { lists: PaletteList[];
   }
 
   let lastGroup = '';
+  const showTags = !query.trim() && mode.kind === 'root' && extras.tags.length > 0;
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-start justify-center bg-scrim px-3 pt-[12vh]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Paleta de comandos" className="patio-card flex w-full max-w-[620px] flex-col overflow-hidden" onKeyDown={onKeyDown}>
-        <div className="flex h-12 items-center gap-2.5 border-b border-line px-3.5">
-          <Search size={16} aria-hidden="true" className="text-muted" />
+    <div
+      className="fixed inset-0 z-[70] flex animate-fade-in items-start justify-center bg-scrim px-3 pt-[12vh]"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        role="dialog" aria-modal="true" aria-label="Paleta de comandos" onKeyDown={onKeyDown}
+        className="flex w-full max-w-[600px] origin-top animate-pop-in flex-col overflow-hidden border border-fg bg-surface shadow-[5px_5px_0_var(--shadow-color)]"
+      >
+        <div className="flex h-[52px] shrink-0 items-center gap-3 border-b border-fg px-4">
           {mode.kind !== 'root' && (
-            <span className="patio-meta shrink-0 bg-neon px-1.5 py-1 text-ink">{mode.kind === 'parent' ? 'Padre' : 'Vincular'}</span>
+            <span className="shrink-0 animate-sticker bg-neon px-1.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[.1em] text-ink">
+              {mode.kind === 'parent' ? 'Padre' : 'Vincular'}
+            </span>
           )}
           <input
             ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar comandos o tareas"
             role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={items[active] ? `pal-${active}` : undefined}
-            placeholder={mode.kind === 'root' ? 'Buscá tareas por título o ID (TRAB-42), vistas o acciones…' : 'Buscá la tarea por título o ID…'}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[14px] outline-none placeholder:text-muted focus-visible:outline-none"
+            placeholder={mode.kind === 'root' ? 'Buscar tareas, listas, #etiquetas o comandos…' : mode.kind === 'views' ? 'Filtrá tus vistas guardadas…' : 'Buscá la tarea por título o ID…'}
+            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted focus-visible:outline-none"
           />
-          <kbd className="patio-meta border border-line px-1.5 py-1 text-muted">Esc</kbd>
+          <kbd className="border border-line px-[5px] py-[3px] font-mono text-[10px] font-medium text-muted">ESC</kbd>
         </div>
-        <ul id="palette-list" ref={listRef} role="listbox" className="relative max-h-[52vh] overflow-y-auto py-1">
+        <ul id="palette-list" ref={listRef} role="listbox" className="relative max-h-[56vh] overflow-y-auto pb-1">
           {items.length === 0 && (
-            <li className="px-4 py-6 text-center text-[13px] text-muted">
-              {query.trim().length < 2 ? 'Escribí al menos 2 letras para buscar tareas.' : 'Nada por acá.'}
+            <li className="meta-10 px-4 py-7 text-center text-muted">
+              {query.trim().length < 2 ? 'Escribí al menos 2 letras para buscar tareas' : 'Nada por acá'}
             </li>
           )}
           {items.map((item, i) => {
             const header = item.group !== lastGroup ? item.group : null;
             lastGroup = item.group;
+            const on = i === active;
             return (
-              <li key={item.id} role="presentation">
-                {header && <div className="patio-meta px-4 pb-1.5 pt-3 text-muted">[ {header} ]</div>}
+              <li key={item.id} role="presentation" className="stagger" style={{ '--i': Math.min(i, 10) } as React.CSSProperties}>
+                {header && <div className="meta-10 px-4 pb-1 pt-3 text-muted">[ {header} ]</div>}
                 <div
-                  id={`pal-${i}`} data-idx={i} role="option" aria-selected={i === active}
+                  id={`pal-${i}`} data-idx={i} role="option" aria-selected={on}
                   onMouseEnter={() => setActive(i)} onClick={() => item.run()}
-                  className={`flex h-10 cursor-pointer items-center gap-2.5 px-4 text-[14px] ${i === active ? 'bg-selected shadow-[inset_3px_0_0_var(--fg)]' : ''}`}
+                  className={`flex h-9 cursor-pointer items-center gap-2.5 px-4 text-[14px] transition-colors duration-100 ${on ? 'bg-neon text-ink' : ''}`}
                 >
-                  <span className="flex w-4 justify-center text-muted">{item.icon}</span>
+                  {item.icon && <span className={`flex w-4 justify-center ${on ? '' : 'text-muted'}`}>{item.icon}</span>}
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.hint && <span className="patio-id text-muted">[ {item.hint} ]</span>}
+                  {item.hint && <span className="font-mono text-[10px] font-medium tracking-[.1em]">{item.hint}</span>}
                 </div>
               </li>
             );
           })}
+          {showTags && (
+            <li role="presentation">
+              <div className="meta-10 px-4 pb-1.5 pt-3 text-muted">[ Etiquetas ]</div>
+              <div className="flex flex-wrap gap-1.5 px-4 pb-3 pt-1">
+                {extras.tags.map((tag, i) => (
+                  <button
+                    key={tag} type="button" onClick={() => { onClose(); router.push(`/app/tag/${encodeURIComponent(tag)}`); }}
+                    className="patio-btn patio-btn-ghost stagger px-[9px] py-1.5 font-mono text-[11px] font-medium normal-case tracking-normal"
+                    style={{ '--i': i } as React.CSSProperties}
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            </li>
+          )}
         </ul>
-        <div className="patio-meta flex gap-4 border-t border-line px-4 py-2.5 text-muted">
-          <span>↑↓ Mover</span><span>↵ Elegir</span><span>Esc Cerrar</span>
-        </div>
       </div>
     </div>,
     document.body,

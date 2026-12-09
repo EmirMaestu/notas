@@ -5,13 +5,19 @@ import { Suspense, createContext, useCallback, useContext, useEffect, useMemo, u
 import type { PublicUser } from '@/core/users';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { AutoRefresh } from './auto-refresh';
-import { CommandPalette, type PaletteList } from './command-palette';
+import dynamic from 'next/dynamic';
+import type { PaletteExtras, PaletteList } from './command-palette';
 import { ToastProvider } from './toast';
+
+/** ⌘K se carga aparte (no pesa en la primera carga) y se precarga cuando el navegador está libre. */
+const loadPalette = () => import('./command-palette').then((m) => m.CommandPalette);
+const CommandPalette = dynamic(loadPalette, { ssr: false });
 
 interface ShellContextValue {
   user: PublicUser;
   drawerOpen: boolean;
   openDrawer: () => void;
+  closeDrawer: () => void;
 }
 
 const ShellContext = createContext<ShellContextValue | null>(null);
@@ -25,10 +31,11 @@ export function useShell(): ShellContextValue {
 
 /** Layout responsive: barra lateral fija en escritorio, cajón deslizable de 300 px en celular. */
 export function AppShell({
-  user, sidebar, lists = [], children,
-}: { user: PublicUser; sidebar: React.ReactNode; lists?: PaletteList[]; children: React.ReactNode }) {
+  user, sidebar, lists = [], extras, children,
+}: { user: PublicUser; sidebar: React.ReactNode; lists?: PaletteList[]; extras: PaletteExtras; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [palette, setPalette] = useState(false);
+  const paletteUsed = usePaletteWarmup(palette);
 
   // Ctrl/⌘ K abre la paleta de comandos desde cualquier lado; la barra lateral la abre con un evento.
   useEffect(() => {
@@ -75,7 +82,7 @@ export function AppShell({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, closeDrawer]);
 
-  const shell = useMemo(() => ({ user, drawerOpen: open, openDrawer }), [user, open, openDrawer]);
+  const shell = useMemo(() => ({ user, drawerOpen: open, openDrawer, closeDrawer }), [user, open, openDrawer, closeDrawer]);
 
   return (
     <ShellContext.Provider value={shell}>
@@ -87,7 +94,7 @@ export function AppShell({
           <aside
             id="app-drawer" ref={asideRef} inert={!open && !isDesktop}
             onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false); }}
-            className={`fixed inset-y-0 left-0 z-40 w-[300px] bg-sidebar transition-transform duration-280 ease-out md:static md:w-[272px] md:shrink-0 md:translate-x-0 md:shadow-none ${open ? 'translate-x-0' : '-translate-x-full'}`}
+            className={`fixed inset-y-0 left-0 z-40 w-full max-w-[360px] bg-sidebar transition-[clip-path] duration-[420ms] ease-[cubic-bezier(.76,0,.24,1)] md:static md:w-[216px] md:shrink-0 md:![clip-path:none] md:transition-none ${open ? '[clip-path:inset(0_0_0_0)]' : '[clip-path:inset(0_100%_0_0)]'}`}
           >
             {sidebar}
           </aside>
@@ -96,9 +103,20 @@ export function AppShell({
         </div>
         <AutoRefresh />
         <Suspense fallback={null}>
-          <CommandPalette lists={lists} open={palette} onClose={() => setPalette(false)} />
+          {paletteUsed && <CommandPalette lists={lists} extras={extras} open={palette} onClose={() => setPalette(false)} />}
         </Suspense>
       </ToastProvider>
     </ShellContext.Provider>
   );
+}
+
+/** Precarga ⌘K en un momento libre; se monta recién la primera vez que se abre. */
+function usePaletteWarmup(open: boolean): boolean {
+  const [used, setUsed] = useState(false);
+  useEffect(() => { if (open) setUsed(true); }, [open]);
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
+    idle(() => { void loadPalette(); });
+  }, []);
+  return used || open;
 }

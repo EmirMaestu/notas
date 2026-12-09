@@ -26,3 +26,7 @@ export const field =
 
 /** Rótulo de sección dentro de paneles: mono, mayúsculas, tracking amplio. */
 export const sectionLabel = 'font-mono text-[10px] font-medium uppercase tracking-[.12em] text-muted';
+
+/** Píldora de Ajustes (select, hora): borde tinta, sube 1 px al pasar. Lleva el control nativo encima o adentro. */
+export const pill =
+  'relative inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-fg pl-3.5 pr-3 text-[13px] transition-[transform,background-color] duration-200 ease-[cubic-bezier(.3,1.4,.5,1)] hover:-translate-y-px hover:bg-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg';

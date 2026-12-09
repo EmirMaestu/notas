@@ -371,8 +371,22 @@ async function hydrate(db: DB, viewerId: string, rows: Task[]): Promise<TaskWith
     }
     return max;
   };
+  // Índices por tarea: con muchas filas, filtrar el arreglo entero por cada una es cuadrático.
+  const subsByTask = new Map<string, typeof subs>();
+  for (const sub of subs) {
+    const arr = subsByTask.get(sub.taskId);
+    if (arr) arr.push(sub);
+    else subsByTask.set(sub.taskId, [sub]);
+  }
+  const tagsByTask = new Map<string, typeof tagRows>();
+  for (const t of tagRows) {
+    const arr = tagsByTask.get(t.taskId);
+    if (arr) arr.push(t);
+    else tagsByTask.set(t.taskId, [t]);
+  }
+  const peopleById = new Map(people.map((p) => [p.id, p]));
   return rows.map((row) => {
-    const onTask = tagRows.filter((t) => t.taskId === row.id);
+    const onTask = tagsByTask.get(row.id) ?? [];
     const own = onTask.filter((t) => t.ownerId === viewerId).map((t) => t.name);
     const others = onTask.filter((t) => t.ownerId !== viewerId && !own.includes(t.name)).map((t) => t.name);
     const list = listById.get(row.listId);
@@ -388,10 +402,10 @@ async function hydrate(db: DB, viewerId: string, rows: Task[]): Promise<TaskWith
     const counted = kids.filter((k) => k.state !== 'canceled').length;
     return {
       ...row,
-      subtasks: subs.filter((s) => s.taskId === row.id),
+      subtasks: subsByTask.get(row.id) ?? [],
       tags: own,
       otherTags: [...new Set(others)],
-      assignee: people.find((p) => p.id === row.assigneeId) ?? null,
+      assignee: (row.assigneeId && peopleById.get(row.assigneeId)) || null,
       reminder: reminders.get(row.id) ?? null,
       shortId: `${list?.key ?? 'NOTA'}-${row.number}`,
       statesEnabled: list?.statesEnabled ?? true,
@@ -1287,6 +1301,18 @@ export async function countTasks(
     .from(tasks)
     .where(and(...(await filterConditions(db, userId, filter))));
   return Number(row.n);
+}
+
+/** Tareas abiertas (de primer nivel) por lista, para los contadores de la barra lateral. Una sola consulta. */
+export async function countOpenByList(db: DB, userId: string): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ listId: tasks.listId, n: sql<number>`count(*)` })
+    .from(tasks)
+    .where(and(
+      inArray(tasks.listId, accessibleListIds(db, userId)), isNull(tasks.deletedAt), eq(tasks.status, 'pending'), isNull(tasks.parentId),
+    ))
+    .groupBy(tasks.listId);
+  return Object.fromEntries(rows.map((r) => [r.listId, Number(r.n)]));
 }
 
 export async function searchTasks(

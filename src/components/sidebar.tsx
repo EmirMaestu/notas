@@ -1,16 +1,13 @@
 'use client';
 
-import {
-  CalendarDays, ChartNoAxesGantt, ChevronDown, Folder as FolderIcon, ListRestart, Milestone, Pencil, Pin, Plus, Settings,
-  Trash2, Users,
-} from 'lucide-react';
+import { Pencil, Trash2, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import type { Folder, ListOwner, ListWithRole } from '@/core/lists';
-import type { Tag } from '@/core/tags';
 import type { PublicUser } from '@/core/users';
 import { deleteFolderAction, renameFolderAction } from '@/app/app/actions';
+import { useShell } from './app-shell';
 import { Avatar } from './avatar';
 import { ConfirmDialog } from './confirm-dialog';
 import { ListDialog } from './list-dialog';
@@ -24,109 +21,133 @@ export function openCommandPalette() {
 export interface SidebarCounts {
   inbox: number;
   today: number;
-  next7: number;
-  assigned: number;
-  notices: number;
+  review: number;
 }
 
-export interface PinnedView {
-  id: string;
-  name: string;
-  count: number;
-}
-
-interface SmartView {
-  href: string;
-  label: string;
-  count?: keyof SidebarCounts;
-}
-
-const SMART_VIEWS: SmartView[] = [
+/** Las cuatro vistas. El resto (Completadas, Novedades, Papelera, Asignadas…) vive en ⌘K. */
+const VIEWS: { href: string; label: string; count?: keyof SidebarCounts; match?: string[] }[] = [
   { href: '/app/inbox', label: 'Bandeja', count: 'inbox' },
   { href: '/app/today', label: 'Hoy', count: 'today' },
-  { href: '/app/next7', label: 'Próximos 7 días', count: 'next7' },
-  { href: '/app/assigned', label: 'Asignadas a mí', count: 'assigned' },
-  { href: '/app/notices', label: 'Novedades', count: 'notices' },
-  { href: '/app/completed', label: 'Completadas' },
+  { href: '/app/plan', label: 'Plan', match: ['/app/timeline', '/app/calendar', '/app/milestones'] },
+  { href: '/app/review', label: 'Revisión', count: 'review' },
 ];
 
-const PLAN_VIEWS = [
-  { href: '/app/timeline', label: 'Línea de tiempo', icon: ChartNoAxesGantt },
-  { href: '/app/calendar', label: 'Calendario', icon: CalendarDays },
-  { href: '/app/milestones', label: 'Hitos', icon: Milestone },
-  { href: '/app/review', label: 'Revisión semanal', icon: ListRestart },
-];
+const FOLDERS_KEY = 'notas:carpetas-plegadas';
+const CREAM = 'text-cream';
+const HOVER = 'hover:bg-[rgba(244,243,235,.07)]';
+const REVEAL = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100';
 
-/** Rótulo de sección en mono, entre corchetes. */
-const SECTION = 'patio-meta px-4 pb-2 pt-4 text-side-muted';
-const REVEAL = 'md:opacity-0 md:focus-visible:opacity-100 md:group-focus-within:opacity-100 md:group-hover:opacity-100';
-
-// Una URL mal formada (p. ej. /app/tag/%ZZ) no debe romper la barra lateral.
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
+function countLabel(n: number): string {
+  return n > 99 ? '99+' : String(n);
 }
 
-/** Fila de la barra: el activo es un bloque neón con texto tinta. */
-function navClass(active: boolean, mono = false): string {
-  const base = 'flex items-center gap-2.5 px-4 transition-colors duration-120';
-  const size = mono ? 'h-11 font-mono text-[12px] font-medium uppercase tracking-[.1em]' : 'h-9 text-[14.5px]';
-  return `${base} ${size} ${active ? 'bg-neon font-bold text-ink' : 'text-cream hover:bg-[rgba(244,243,235,.08)]'}`;
-}
-
-function ListLink({
-  list, pathname, owner, onEdit,
-}: { list: ListWithRole; pathname: string; owner?: ListOwner; onEdit: () => void }) {
+function ListRow({
+  list, active, count, owner, nested, onEdit, index,
+}: {
+  list: ListWithRole; active: boolean; count: number; owner?: ListOwner; nested: boolean; onEdit: () => void; index: number;
+}) {
   const href = `/app/list/${list.id}`;
-  const active = pathname === href;
   const isOwner = list.role === 'owner';
   return (
-    <li className="group relative">
-      <Link href={href} aria-current={active ? 'page' : undefined} className={navClass(active)}>
+    <li className="group relative stagger" style={{ '--i': index } as React.CSSProperties}>
+      <Link
+        href={href} aria-current={active ? 'page' : undefined} data-nav={href}
+        className={`flex h-[30px] items-center gap-2 pr-4 text-[13px] transition-colors duration-150 max-md:h-11 max-md:text-[14px] ${nested ? 'pl-[30px]' : 'pl-4'} ${active ? 'font-semibold text-ink' : `${CREAM} ${HOVER}`}`}
+      >
         <span
-          aria-hidden="true" className="mx-[5px] h-2 w-2 shrink-0"
+          aria-hidden="true" className="h-2 w-2 shrink-0 transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] group-hover:rotate-45"
           style={{ backgroundColor: list.color ?? 'var(--side-muted)', outline: active ? '1px solid var(--ink)' : 'none' }}
         />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="truncate">{list.name}</span>
-          {isOwner && list.shared && (
-            <>
-              <Users size={12} className={`shrink-0 ${active ? '' : 'text-side-muted'}`} aria-hidden="true" />
-              <span className="sr-only">(compartida)</span>
-            </>
-          )}
+        <span className="min-w-0 flex-1 truncate">
+          {list.name}
+          {list.shared && <span aria-hidden="true"> ⚇</span>}
+          {list.shared && <span className="sr-only"> (compartida)</span>}
         </span>
-        {/* El dueño y la clave no entran al nombre accesible del link (e2e y lectores: "Compras"). */}
-        {!isOwner && owner && <Avatar person={owner} size={18} />}
-        <span aria-hidden="true" className="font-mono text-[11px] font-medium tracking-[.08em] opacity-70">{list.key}</span>
+        {!isOwner && owner && <span aria-hidden="true"><Avatar person={owner} size={18} /></span>}
+        <span aria-hidden="true" className="font-mono text-[10px] opacity-80 transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0">
+          {count > 0 ? countLabel(count) : ''}
+        </span>
       </Link>
       <button
         type="button" onClick={onEdit} aria-label={isOwner ? `Editar ${list.name}` : `Miembros de ${list.name}`}
-        className={`absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center bg-ink text-side-muted hover:text-cream ${REVEAL}`}
+        className={`absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center transition-opacity duration-150 ${active ? 'text-ink' : 'text-side-muted hover:text-cream'} ${REVEAL}`}
       >
-        {isOwner ? <Pencil size={13} aria-hidden="true" /> : <Users size={13} aria-hidden="true" />}
+        {isOwner ? <Pencil size={12} aria-hidden="true" /> : <Users size={12} aria-hidden="true" />}
       </button>
     </li>
   );
 }
 
 export function Sidebar({
-  user, lists, folders, tags, owners, counts, pinned = [],
+  user, lists, folders, owners, counts, listCounts,
 }: {
-  user: PublicUser; lists: ListWithRole[]; folders: Folder[]; tags: Tag[];
-  owners: Record<string, ListOwner>; counts: SidebarCounts; pinned?: PinnedView[];
+  user: PublicUser; lists: ListWithRole[]; folders: Folder[]; owners: Record<string, ListOwner>;
+  counts: SidebarCounts; listCounts: Record<string, number>;
 }) {
+  const { closeDrawer } = useShell();
   const pathname = usePathname();
   const toast = useToast();
   const [dialog, setDialog] = useState<{ list?: ListWithRole } | null>(null);
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [pending, startTransition] = useTransition();
-  const ownLists = lists.filter((l) => !l.isInbox && l.role === 'owner');
-  const sharedWithMe = lists.filter((l) => l.role === 'member');
+  const navRef = useRef<HTMLElement>(null);
+  const [indicator, setIndicator] = useState<{ y: number; h: number } | null>(null);
+  const [indicatorReady, setIndicatorReady] = useState(false);
+
+  // «Nueva lista» desde ⌘K.
+  useEffect(() => {
+    const onNew = () => setDialog({});
+    window.addEventListener('notas:new-list', onNew);
+    return () => window.removeEventListener('notas:new-list', onNew);
+  }, []);
+
+  const visible = lists.filter((l) => !l.isInbox);
+  const known = new Set(folders.map((f) => f.id));
+  const loose = visible.filter((l) => l.role === 'member' || !l.folderId || !known.has(l.folderId));
+  const activeListId = pathname.startsWith('/app/list/') ? pathname.split('/')[3] : null;
+
+  // Carpetas plegadas: lo que el usuario eligió (guardado); si no, abierta solo la que tiene la lista activa.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(FOLDERS_KEY);
+      if (raw) { setCollapsed(JSON.parse(raw) as Record<string, boolean>); return; }
+    } catch { /* modo privado */ }
+    const activeFolder = visible.find((l) => l.id === activeListId)?.folderId;
+    setCollapsed(Object.fromEntries(folders.map((f) => [f.id, folders.length > 2 && f.id !== activeFolder])));
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function toggleFolder(id: string) {
+    setCollapsed((c) => {
+      const next = { ...c, [id]: !c[id] };
+      try { localStorage.setItem(FOLDERS_KEY, JSON.stringify(next)); } catch { /* modo privado */ }
+      return next;
+    });
+  }
+
+  // El bloque neón del activo se desliza de un ítem al otro.
+  const activeHref = VIEWS.find((v) => pathname === v.href || v.match?.includes(pathname))?.href
+    ?? (activeListId ? `/app/list/${activeListId}` : null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const el = activeHref ? nav?.querySelector<HTMLElement>(`[data-nav="${activeHref}"]`) : null;
+    if (!nav || !el || el.offsetParent === null) { setIndicator(null); return; }
+    const measure = () => {
+      const a = el.getBoundingClientRect();
+      const b = nav.getBoundingClientRect();
+      setIndicator({ y: a.top - b.top + nav.scrollTop, h: a.height });
+    };
+    measure();
+    // Las carpetas se despliegan con transición: se vuelve a medir al terminar.
+    const t = setTimeout(measure, 320);
+    return () => clearTimeout(t);
+  }, [activeHref, collapsed]);
+  useEffect(() => {
+    if (!indicator || indicatorReady) return;
+    const id = requestAnimationFrame(() => setIndicatorReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [indicator, indicatorReady]);
 
   function renameFolder(folder: Folder) {
     const name = prompt('Nuevo nombre de la carpeta', folder.name);
@@ -158,42 +179,60 @@ export function Sidebar({
   }
 
   const name = user.name || user.email;
+  const settingsActive = pathname === '/app/settings';
+  let row = 0;
 
   return (
     <nav
-      className="relative flex h-full flex-col overflow-y-auto border-r border-side-line bg-sidebar text-cream" aria-label="Navegación principal"
+      ref={navRef}
+      className="relative isolate flex h-full flex-col overflow-y-auto overscroll-contain border-r border-side-line bg-sidebar text-cream"
+      aria-label="Navegación principal"
     >
-      <div className="grid h-14 shrink-0 grid-cols-[1fr_56px] border-b border-side-line">
-        <Link href="/app/today" className="flex flex-col justify-center gap-[5px] bg-cream px-4 text-ink">
-          <span className="font-display text-[24px] font-extrabold leading-[.8]">NOTAS</span>
-          <span className="patio-meta text-[9px]">[ Patio Apps · 01 ]</span>
-        </Link>
-        <button
-          type="button" onClick={openCommandPalette} title="Paleta de comandos (⌘K)" aria-label="Abrir paleta de comandos"
-          className="grid place-items-center bg-neon font-mono text-[11px] font-semibold text-ink transition-[filter] duration-120 hover:brightness-95"
+      {indicator && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 -z-10 bg-neon ${indicatorReady ? 'transition-[transform,height] duration-[460ms] ease-[cubic-bezier(.3,1.2,.5,1)]' : ''}`}
+          style={{ transform: `translateY(${indicator.y}px)`, height: indicator.h }}
+        />
+      )}
+      <div className="flex h-12 shrink-0 items-stretch">
+        <Link
+          href="/app/today"
+          className="group flex flex-1 flex-col justify-center gap-[3px] bg-cream px-3.5 text-ink"
         >
-          ⌘K
+          <span className="font-display text-[18px] font-extrabold uppercase leading-none transition-[letter-spacing] duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] group-hover:tracking-[.04em]">Notas</span>
+          <span className="font-mono text-[8px] font-medium leading-none tracking-[.14em]">[ PATIO APPS · 01 ]</span>
+        </Link>
+        <button type="button" onClick={closeDrawer} aria-label="Cerrar menú" className="grid w-12 place-items-center bg-cream text-ink md:hidden">
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
 
-      <ul className="flex flex-col border-b border-side-line">
-        {SMART_VIEWS.map(({ href, label, count }, i) => {
-          const active = pathname === href;
+      <button
+        type="button" onClick={openCommandPalette} aria-label="Buscar o ir a… (⌘K)"
+        className="group mx-3 mb-2 mt-3 flex h-[34px] shrink-0 items-center justify-between border border-[rgba(244,243,235,.3)] px-2.5 text-left text-[12.5px] text-side-muted transition-colors duration-150 hover:border-cream hover:text-cream max-md:h-12 max-md:text-[14px]"
+      >
+        <span>Buscar o ir a…</span>
+        <kbd className="bg-neon px-[5px] py-1 font-mono text-[10px] font-bold leading-none text-ink transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] group-hover:-rotate-6 max-md:hidden">⌘K</kbd>
+      </button>
+
+      <ul className="flex shrink-0 flex-col">
+        {VIEWS.map(({ href, label, count, match }) => {
+          const active = pathname === href || Boolean(match?.includes(pathname));
           const n = count ? counts[count] : 0;
           return (
             <li key={href}>
               <Link
-                href={href} aria-current={active ? 'page' : undefined} aria-describedby={n > 0 ? `count-${count}` : undefined}
-                className={navClass(active, true)}
+                href={href} data-nav={href} aria-current={active ? 'page' : undefined}
+                aria-describedby={n > 0 ? `count-${count}` : undefined}
+                className={`flex h-9 items-center justify-between px-4 font-mono text-[11px] font-medium uppercase leading-none tracking-[.12em] transition-colors duration-150 max-md:h-12 max-md:text-[12px] ${active ? 'font-bold text-ink' : `${CREAM} ${HOVER}`}`}
               >
-                <span aria-hidden="true" className="w-[18px] opacity-70">{String(i + 1).padStart(2, '0')}</span>
-                <span className="min-w-0 flex-1 truncate">{label}</span>
-                {n > 0 && <span aria-hidden="true" className="tabular-nums">{n > 99 ? '99+' : n}</span>}
+                <span>{label}</span>
+                {n > 0 && <span aria-hidden="true" className="tabular-nums">{countLabel(n)}</span>}
               </Link>
-              {/* Descripción (no nombre): va FUERA del link para que el link se llame "Hoy" y el lector agregue "2 pendientes". */}
               {n > 0 && (
                 <span id={`count-${count}`} className="sr-only">
-                  {n} {count === 'notices' ? (n === 1 ? 'novedad sin leer' : 'novedades sin leer') : n === 1 ? 'pendiente' : 'pendientes'}
+                  {n} {count === 'review' ? (n === 1 ? 'para revisar' : 'para revisar') : n === 1 ? 'pendiente' : 'pendientes'}
                 </span>
               )}
             </li>
@@ -201,156 +240,90 @@ export function Sidebar({
         })}
       </ul>
 
-      <h2 className={SECTION}>[ Planificar ]</h2>
-      <ul className="flex flex-col">
-        {PLAN_VIEWS.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
-          return (
-            <li key={href}>
-              <Link href={href} aria-current={active ? 'page' : undefined} className={navClass(active)}>
-                <Icon size={14} aria-hidden="true" className="w-[18px] shrink-0" />
-                <span className="truncate">{label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="flex items-center justify-between pr-3">
-        <h2 className={SECTION}>[ Vistas fijadas ]</h2>
-        <Link
-          href="/app/views/new" aria-label="Nueva vista guardada"
-          className="mt-2 flex h-6 w-6 items-center justify-center text-side-muted transition-colors duration-120 hover:text-cream"
-        >
-          <Plus size={13} aria-hidden="true" />
-        </Link>
-      </div>
-      <ul className="flex flex-col">
-        {pinned.length === 0 && (
-          <li className="px-4 pb-1 text-[13px] text-side-muted">Guardá filtros para tenerlos a mano.</li>
-        )}
-        {pinned.map((v) => {
-          const href = `/app/views/${v.id}`;
-          const active = pathname === href;
-          return (
-            <li key={v.id}>
-              <Link href={href} aria-current={active ? 'page' : undefined} className={navClass(active)}>
-                <Pin size={13} aria-hidden="true" className={`w-[18px] shrink-0 ${active ? '' : 'text-side-muted'}`} />
-                <span className="min-w-0 flex-1 truncate">{v.name}</span>
-                <span aria-hidden="true" className={`font-mono text-[12px] ${active ? '' : 'text-side-muted'}`}>{v.count}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="flex items-center justify-between pr-3">
-        <h2 className={SECTION}>[ Listas ]</h2>
+      <div className="mt-3.5 flex shrink-0 items-center justify-between border-t border-side-line py-2 pl-4 pr-2">
+        <h2 className="font-mono text-[10px] font-medium uppercase leading-none tracking-[.12em] text-side-muted">[ Listas ]</h2>
         <button
           type="button" onClick={() => setDialog({})} aria-label="Nueva lista"
-          className="mt-2 flex h-6 w-6 items-center justify-center text-side-muted transition-colors duration-120 hover:text-cream"
+          className="grid h-6 w-6 place-items-center font-mono text-[13px] text-side-muted transition-[color,transform] duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] hover:rotate-90 hover:text-neon"
         >
-          <Plus size={13} aria-hidden="true" />
+          +
         </button>
       </div>
-      <div className="flex flex-col">
+
+      <div className="flex shrink-0 flex-col pb-3">
         {folders.map((folder) => {
-          const inFolder = ownLists.filter((l) => l.folderId === folder.id);
-          const isCollapsed = collapsed[folder.id];
+          const inFolder = visible.filter((l) => l.role === 'owner' && l.folderId === folder.id);
+          const isCollapsed = Boolean(collapsed[folder.id]);
+          const total = inFolder.reduce((acc, l) => acc + (listCounts[l.id] ?? 0), 0);
+          const hasActive = inFolder.some((l) => l.id === activeListId);
           return (
             <div key={folder.id} className="flex flex-col">
-              <div className="group flex h-[30px] items-center gap-1 pl-4 pr-2 text-side-muted transition-colors duration-120 hover:bg-[rgba(244,243,235,.08)]">
+              <div className={`group relative flex h-[30px] items-center pr-2 text-side-muted transition-colors duration-150 max-md:h-11 ${HOVER}`}>
                 <button
-                  type="button" onClick={() => setCollapsed((c) => ({ ...c, [folder.id]: !c[folder.id] }))}
-                  aria-expanded={!isCollapsed} className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left text-[14.5px]"
+                  type="button" onClick={() => toggleFolder(folder.id)} aria-expanded={!isCollapsed}
+                  className="flex min-w-0 flex-1 items-center gap-[5px] self-stretch pl-8 text-left text-[13px] font-semibold max-md:text-[14px]"
                 >
-                  <ChevronDown
-                    size={13} strokeWidth={2.2} aria-hidden="true"
-                    className={`shrink-0 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-                  />
-                  <FolderIcon size={13} aria-hidden="true" className="shrink-0" />
-                  <span className="truncate text-cream">{folder.name}</span>
+                  <span aria-hidden="true" className={`inline-block text-[11px] leading-none transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] ${isCollapsed ? '' : 'rotate-90'}`}>▸</span>
+                  <span className={`truncate ${hasActive && isCollapsed ? 'text-cream' : ''}`}>{folder.name}</span>
                 </button>
-                <button
-                  type="button" onClick={() => renameFolder(folder)} aria-label={`Renombrar ${folder.name}`}
-                  className={`flex h-6 w-6 items-center justify-center hover:text-cream ${REVEAL}`}
-                >
-                  <Pencil size={13} aria-hidden="true" />
-                </button>
-                <button
-                  type="button" onClick={() => setFolderToDelete(folder)} aria-label={`Borrar ${folder.name}`}
-                  className={`flex h-6 w-6 items-center justify-center hover:text-orange ${REVEAL}`}
-                >
-                  <Trash2 size={13} aria-hidden="true" />
-                </button>
+                <span className="relative grid h-6 min-w-6 place-items-center">
+                  <span aria-hidden="true" className="font-mono text-[10px] opacity-80 transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0">
+                    {total > 0 ? countLabel(total) : ''}
+                  </span>
+                </span>
+                <span className="absolute right-2 flex">
+                  <button
+                    type="button" onClick={() => renameFolder(folder)} aria-label={`Renombrar ${folder.name}`}
+                    className={`grid h-6 w-6 place-items-center hover:text-cream ${REVEAL}`}
+                  >
+                    <Pencil size={12} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button" onClick={() => setFolderToDelete(folder)} aria-label={`Borrar ${folder.name}`}
+                    className={`grid h-6 w-6 place-items-center hover:text-orange ${REVEAL}`}
+                  >
+                    <Trash2 size={12} aria-hidden="true" />
+                  </button>
+                </span>
               </div>
-              {!isCollapsed && inFolder.length > 0 && (
-                <ul className="flex flex-col pl-4">
-                  {inFolder.map((l) => <ListLink key={l.id} list={l} pathname={pathname} onEdit={() => setDialog({ list: l })} />)}
+              <div
+                className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.76,0,.24,1)] ${isCollapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'}`}
+                inert={isCollapsed}
+              >
+                {/* Se remonta al abrir: las listas vuelven a entrar escalonadas (y Chrome repinta el texto). */}
+                <ul key={String(isCollapsed)} className="min-h-0 overflow-hidden">
+                  {inFolder.map((l) => (
+                    <ListRow
+                      key={l.id} list={l} active={l.id === activeListId} count={listCounts[l.id] ?? 0} nested
+                      onEdit={() => setDialog({ list: l })} index={row++}
+                    />
+                  ))}
                 </ul>
-              )}
+              </div>
             </div>
           );
         })}
-        <ul className="flex flex-col">
-          {ownLists.filter((l) => !l.folderId).map((l) => (
-            <ListLink key={l.id} list={l} pathname={pathname} onEdit={() => setDialog({ list: l })} />
+        <ul id="sidebar-shared" className="flex flex-col">
+          {loose.map((l) => (
+            <ListRow
+              key={l.id} list={l} active={l.id === activeListId} count={listCounts[l.id] ?? 0} owner={owners[l.id]} nested={false}
+              onEdit={() => setDialog({ list: l })} index={row++}
+            />
           ))}
         </ul>
       </div>
 
-      {sharedWithMe.length > 0 && (
-        <div id="sidebar-shared">
-          <h2 className={SECTION}>[ Compartidas conmigo ]</h2>
-          <ul className="flex flex-col">
-            {sharedWithMe.map((l) => (
-              <ListLink key={l.id} list={l} pathname={pathname} owner={owners[l.id]} onEdit={() => setDialog({ list: l })} />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {tags.length > 0 && (
-        <>
-          <h2 className={SECTION}>[ Etiquetas ]</h2>
-          <ul className="flex flex-wrap gap-1.5 px-4">
-            {tags.map((t) => {
-              const href = `/app/tag/${encodeURIComponent(t.name)}`;
-              const active = pathname === href || safeDecode(pathname) === `/app/tag/${t.name}`;
-              return (
-                <li key={t.id}>
-                  <Link
-                    href={href} aria-current={active ? 'page' : undefined}
-                    className={`inline-flex items-center rounded-full border px-2.5 py-[6px] font-mono text-[12px] font-medium transition-colors duration-120 ${active ? 'border-neon bg-neon text-ink' : 'border-side-line text-cream hover:border-side-muted'}`}
-                  >
-                    <span aria-hidden="true">#</span>{t.name}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-
-      <div className="min-h-4 flex-1" />
-      <div className="grid h-12 shrink-0 grid-cols-[1fr_44px_44px] items-center border-t border-side-line">
-        <div className="flex min-w-0 items-center gap-2.5 px-4" title={user.email}>
-          <Avatar person={user} size={24} />
-          <span className="truncate text-[14.5px]">{name}</span>
-        </div>
-        <Link
-          href="/app/trash" aria-label="Papelera" title="Papelera" aria-current={pathname === '/app/trash' ? 'page' : undefined}
-          className={`grid h-full place-items-center border-l border-side-line transition-colors duration-120 ${pathname === '/app/trash' ? 'bg-neon text-ink' : 'text-side-muted hover:text-cream'}`}
-        >
-          <Trash2 size={15} aria-hidden="true" />
-        </Link>
-        <Link
-          href="/app/settings" aria-label="Configuración" title="Configuración" aria-current={pathname === '/app/settings' ? 'page' : undefined}
-          className={`grid h-full place-items-center border-l border-side-line transition-colors duration-120 ${pathname === '/app/settings' ? 'bg-neon text-ink' : 'text-side-muted hover:text-cream'}`}
-        >
-          <Settings size={15} aria-hidden="true" />
-        </Link>
-      </div>
+      <div className="min-h-2 flex-1" />
+      <Link
+        href="/app/settings" aria-current={settingsActive ? 'page' : undefined} title={user.email} aria-label="Configuración"
+        className="group sticky bottom-0 flex h-[46px] shrink-0 items-center gap-2 border-t border-side-line bg-sidebar px-3.5 text-[13px] font-medium max-md:h-[52px]"
+      >
+        <Avatar person={user} size={22} />
+        <span className="min-w-0 flex-1 truncate">{name}</span>
+        <span className={`font-mono text-[10px] font-medium uppercase tracking-[.12em] transition-colors duration-150 ${settingsActive ? 'text-neon' : 'text-side-muted group-hover:text-cream'}`}>
+          Ajustes
+        </span>
+      </Link>
 
       {dialog && (
         <ListDialog

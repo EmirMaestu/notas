@@ -1,51 +1,63 @@
-import Link from 'next/link';
+import { Segmented, type SegmentItem } from './segmented';
 
 export interface ModeOption { key: string; label: string; href: string }
 
-/** Encabezado de una vista en escritorio, tipo afiche: título Phudu, metadatos mono y selector de modo. */
+/**
+ * Encabezado único de todas las vistas: título Phudu que entra con cortina, el control de vista arriba a la derecha
+ * y una línea mono con la fecha o la ubicación entre corchetes y las cifras.
+ */
 export function ViewHeader({
-  title, meta, stats, actions, modes, mode,
+  title, meta, metaShort, stats, actions, modes, mode, modesLabel = 'Modo de la vista',
 }: {
   title: React.ReactNode;
-  /** «[ MIÉRCOLES 09/12 ]» o similar. */
+  /** «miércoles 09/12», «io › impe»… (va entre corchetes). */
   meta?: string;
-  /** Cifras en mono («7 PENDIENTES», «1 VENCIDA»). La que tenga `late` va en rojo. */
-  stats?: { label: string; late?: boolean }[];
+  /** Versión corta para el celular («mié 09/12»). */
+  metaShort?: string;
+  /** «1 en curso», «2 de ayer»… La que tenga `late` va en rojo. `short` la reemplaza en el celular ('' la oculta). */
+  stats?: { label: string; late?: boolean; short?: string }[];
   actions?: React.ReactNode;
   modes?: ModeOption[];
   mode?: string;
+  modesLabel?: string;
 }) {
+  const shown = stats?.filter((s) => s.label) ?? [];
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
+    <header className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1
           tabIndex={-1}
-          className="flex min-w-0 items-center gap-3 font-display text-[clamp(52px,7vw,96px)] font-extrabold uppercase leading-[.82] tracking-[-0.01em] outline-none"
+          className="flex min-w-0 items-center gap-3 overflow-hidden py-[.06em] font-display text-[clamp(44px,5.2vw,60px)] font-extrabold uppercase leading-[.85] outline-none"
         >
-          {title}
+          <span key={typeof title === 'string' ? title : undefined} className="flex min-w-0 animate-title items-center gap-3">{title}</span>
         </h1>
-        {(meta || stats?.length) && (
-          <p className="patio-meta mt-4 flex flex-wrap gap-x-4 gap-y-1 text-muted">
-            {meta && <span className="text-fg">[ {meta} ]</span>}
-            {stats?.map((s) => <span key={s.label} className={s.late ? 'font-bold text-danger' : ''}>{s.label}</span>)}
-          </p>
+        {(actions || modes) && (
+          <div className="flex shrink-0 animate-fade-in items-center gap-2">
+            {actions}
+            {modes && (
+              <Segmented
+                label={modesLabel} value={mode ?? modes[0].key}
+                items={modes.map((m): SegmentItem => ({ key: m.key, label: m.label, href: m.href }))}
+              />
+            )}
+          </div>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-2.5">
-        {actions}
-        {modes && (
-          <nav aria-label="Modo de la vista" className="flex rounded-full border border-fg bg-fg p-[3px]">
-            {modes.map((m) => (
-              <Link
-                key={m.key} href={m.href} scroll={false} aria-current={m.key === mode ? 'page' : undefined}
-                className={`rounded-full px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[.14em] transition-colors duration-120 ${m.key === mode ? 'bg-neon text-ink' : 'text-bg hover:text-neon'}`}
-              >
-                {m.label}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </div>
-    </div>
+      {(meta || shown.length > 0) && (
+        <p className="meta-10 flex flex-wrap items-baseline gap-x-1 gap-y-1 text-muted">
+          {meta && (
+            <span className="mr-3">
+              [ {metaShort ? <><span className="max-md:hidden">{meta}</span><span className="md:hidden">{metaShort}</span></> : meta} ]
+            </span>
+          )}
+          {shown.map((s, i) => (
+            <span key={s.label} className={`${s.late ? 'font-bold text-danger' : ''} ${s.short === '' ? 'max-md:hidden' : ''}`}>
+              {i > 0 && <span aria-hidden="true" className="text-muted"> · </span>}
+              {s.short ? <><span className="max-md:hidden">{s.label}</span><span className="md:hidden">{s.short}</span></> : s.label}
+            </span>
+          ))}
+        </p>
+      )}
+    </header>
   );
 }

@@ -1,62 +1,81 @@
-import Link from 'next/link';
 import { addDays, todayIn } from '@/core/dates';
 import { listMilestones } from '@/core/saved-views';
 import { listTasks, type TaskWithDetails } from '@/core/tasks';
 import { getDb } from '@/db';
 import { requireUser } from '@/lib/auth';
+import { getLists } from '@/lib/data';
 import { PageFrame } from '@/components/pages/page-frame';
-import { ReviewSection, type ReviewTask } from '@/components/pages/review';
+import { ReviewClose, ReviewSteps, ReviewTabs, type ReviewStep, type ReviewTask } from '@/components/pages/review';
 
-const pick = (t: TaskWithDetails): ReviewTask => ({
-  id: t.id, shortId: t.shortId, title: t.title, dueDate: t.dueDate, state: t.state, priority: t.priority,
-  blockedBy: t.blockedBy.map((b) => b.shortId), progress: t.childCount ? t.progress : null,
-});
+/** Semana ISO del día (para «[ semana 50 ]»). */
+function isoWeek(iso: string): number {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 3);
+  const jan4 = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  return 1 + Math.round(((d.getTime() - jan4.getTime()) / 864e5 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
+}
 
-/** Revisión semanal: lo vencido, lo trabado, lo que está en curso, lo importante sin fecha y los hitos cercanos. */
-export default async function ReviewPage() {
+/**
+ * Revisión semanal: un paso por pantalla (vencidas, bloqueadas, en curso, importantes sin fecha y cierre).
+ * Los pasos vacíos se marcan solos y no ocupan lugar.
+ */
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   const user = await requireUser();
   const db = await getDb();
   const today = todayIn(user.timezone);
   const weekAgo = Date.now() - 7 * 864e5;
-  const [overdue, blocked, active, undated, done, milestones] = await Promise.all([
-    listTasks(db, user.id, { dueBefore: addDays(today, -1), limit: 100 }),
-    listTasks(db, user.id, { blocked: true, limit: 100 }),
-    listTasks(db, user.id, { states: ['in_progress', 'in_review'], limit: 100 }),
-    listTasks(db, user.id, { noDue: true, minPriority: 3, limit: 100 }),
+  const [overdue, blocked, active, undated, done, milestones, lists] = await Promise.all([
+    listTasks(db, user.id, { dueBefore: addDays(today, -1), limit: 200 }),
+    listTasks(db, user.id, { blocked: true, limit: 200 }),
+    listTasks(db, user.id, { states: ['in_progress', 'in_review'], limit: 200 }),
+    listTasks(db, user.id, { noDue: true, minPriority: 3, limit: 200 }),
     listTasks(db, user.id, { view: 'completed', limit: 300 }),
     listMilestones(db, user.id),
+    getLists(user.id),
   ]);
+  const listName = new Map(lists.map((l) => [l.id, l.name]));
+  const pick = (t: TaskWithDetails): ReviewTask => ({
+    id: t.id, shortId: t.shortId, title: t.title, dueDate: t.dueDate, priority: t.priority,
+    list: listName.get(t.listId) ?? '', waitingOn: t.blockedBy.map((b) => b.shortId),
+  });
+  const byPriority = (a: TaskWithDetails, b: TaskWithDetails) => b.priority - a.priority || a.title.localeCompare(b.title);
+
+  const steps: ReviewStep[] = [
+    { key: 'vencidas', label: 'Vencidas', heading: 'Vencidas: reprogramalas o cerralas', tasks: overdue.map(pick) },
+    { key: 'bloqueadas', label: 'Bloqueadas', heading: 'Bloqueadas: ¿sigue en pie lo que esperan?', tasks: blocked.sort(byPriority).map(pick) },
+    { key: 'en-curso', label: 'En curso', heading: 'En curso: ¿avanzaron esta semana?', tasks: active.sort(byPriority).map(pick) },
+    { key: 'sin-fecha', label: 'Sin fecha', heading: 'Importantes sin fecha: dales un día', tasks: undated.sort(byPriority).map(pick) },
+  ];
+  const firstPending = steps.findIndex((s) => s.tasks.length > 0);
+  const requested = Number.parseInt((await searchParams).s ?? '', 10);
+  const current = requested >= 1 && requested <= 5 ? requested : firstPending === -1 ? 5 : firstPending + 1;
   const doneWeek = done.filter((t) => t.completedAt && t.completedAt.getTime() >= weekAgo).length;
-  const soon = milestones.filter((m) => m.dueDate && m.dueDate <= addDays(today, 14) && m.progress < 100);
+  const soon = milestones
+    .filter((m) => m.dueDate && m.dueDate <= addDays(today, 14) && m.progress < 100)
+    .map((m) => ({ id: m.id, name: m.name, dueDate: m.dueDate!, progress: m.progress }));
+
+  // El siguiente paso con algo para revisar (los vacíos se saltean).
+  const nextIndex = steps.findIndex((s, i) => i + 1 > current && s.tasks.length > 0);
+  const next = nextIndex === -1 ? 5 : nextIndex + 1;
+  const step = current <= 4 ? steps[current - 1] : null;
+
   return (
     <PageFrame
-      title="Revisión" meta="Semanal · cerrá la semana en 10 minutos"
-      stats={[{ label: `${doneWeek} hechas en 7 días` }, ...(overdue.length ? [{ label: `${overdue.length} vencidas`, late: true }] : []), { label: `${blocked.length} bloqueadas` }]}
+      title="Revisión" meta={`semana ${isoWeek(today)}`}
+      stats={[{ label: `paso ${current} de 5` }, { label: `${doneWeek} hecha${doneWeek === 1 ? '' : 's'} en 7 días` }]}
     >
-      <div className="flex flex-col gap-8">
-        <ReviewSection index={1} title="Vencidas" hint="Reprogramá, pasalas a hoy o completalas" tasks={overdue.map(pick)} today={today} late />
-        <ReviewSection index={2} title="Bloqueadas" hint="¿Sigue en pie lo que esperan?" tasks={blocked.map(pick)} today={today} />
-        <ReviewSection index={3} title="En curso" hint="¿Avanzaron esta semana?" tasks={active.map(pick)} today={today} />
-        <ReviewSection index={4} title="Importantes sin fecha" hint="Dales un día" tasks={undated.map(pick)} today={today} />
-        <section>
-          <h2 className="flex items-baseline gap-3 px-1 pb-2">
-            <span className="patio-id text-muted">05</span>
-            <span className="font-display text-[18px] font-bold uppercase leading-none">Hitos de las próximas 2 semanas</span>
-          </h2>
-          {soon.length === 0 ? <p className="patio-meta border border-dashed border-line px-4 py-5 text-center text-muted">Nada a la vista</p> : (
-            <ul className="flex flex-col border-t border-line">
-              {soon.map((m) => (
-                <li key={m.id} className="flex items-center gap-3 border-b border-line px-2 py-2.5">
-                  <span className="h-2.5 w-2.5 rotate-45 border border-fg bg-amber" aria-hidden="true" />
-                  <Link href="/app/milestones" className="min-w-0 flex-1 truncate font-semibold hover:underline">{m.name}</Link>
-                  <span className={`patio-id ${m.dueDate! < today ? 'font-bold text-danger' : 'text-muted'}`}>{m.dueDate!.slice(8, 10)}/{m.dueDate!.slice(5, 7)}</span>
-                  <span className="patio-id w-12 text-right">{m.progress}%</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+      <ReviewTabs steps={steps} current={current} />
+      {step ? (
+        <ReviewSteps
+          key={step.key} step={step} today={today}
+          next={{ href: `/app/review?s=${next}`, label: next === 5 ? 'Cierre' : steps[next - 1].label }}
+        />
+      ) : (
+        <ReviewClose
+          week={isoWeek(today)} today={today} city={(user.timezone.split('/').pop() ?? '').replace(/_/g, ' ')} doneWeek={doneWeek} milestones={soon}
+          left={{ overdue: overdue.length, blocked: blocked.length, active: active.length, undated: undated.length }}
+        />
+      )}
     </PageFrame>
   );
 }

@@ -1,12 +1,12 @@
 'use client';
 
-import { LayoutTemplate, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { TemplateItem } from '@/db/schema';
 import { parseOutline } from '@/lib/outline';
 import { applyTemplateAction, deleteTemplateAction, saveTemplateAction } from '@/app/app/actions';
-import { EmptyState } from '../empty-state';
+import { EmptyLine } from '../empty-state';
 import { useToast } from '../toast';
 import { field } from '../ui';
 
@@ -43,7 +43,7 @@ export function TemplateBoard({
         />
         <button type="submit" disabled={pending || !name.trim() || !outline.trim()} className={`${PILL} self-end bg-fg text-bg hover:bg-neon hover:text-ink`}>Guardar plantilla</button>
       </form>
-      {templates.length === 0 && <EmptyState icon={LayoutTemplate} title="Sin plantillas" body="También podés guardar una desde la ficha de cualquier tarea con hijas." />}
+      {templates.length === 0 && <EmptyLine>Sin plantillas · guardá una desde la ficha de una tarea con pasos</EmptyLine>}
       <div className="grid gap-4 sm:grid-cols-2">
         {templates.map((t) => (
           <article key={t.id} className="patio-card flex flex-col gap-3 p-4">
