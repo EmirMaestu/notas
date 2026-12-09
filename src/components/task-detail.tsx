@@ -53,6 +53,13 @@ const STATE_ITEMS: { key: Glyph; label: string; bg: string; fg: string }[] = [
 ];
 const GLYPH_STATE: Partial<Record<Glyph, TaskState>> = { todo: 'todo', prog: 'in_progress', done: 'done' };
 
+/** «Hoy 09/12», «Lun 07/12» o «21/12». */
+function pillDate(iso: string, today: string): string {
+  const dm = `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  const word = formatRowDate(iso, today).split(' ')[0];
+  return /^\d/.test(word) ? dm : `${word[0]}${word.slice(1).toLowerCase()} ${dm}`;
+}
+
 function openPicker(e: React.MouseEvent<HTMLInputElement | HTMLSelectElement>) {
   try {
     (e.currentTarget as HTMLInputElement).showPicker?.();
@@ -378,7 +385,7 @@ export function TaskDetail({
 
           <div className="flex flex-wrap gap-1.5">
             <label className={`${PILL} stagger ${dateTone}`} style={{ '--i': 0 } as React.CSSProperties}>
-              <span aria-hidden="true">{shownDate ? `${formatRowDate(shownDate, today).replace(/^(HOY|AYER|MAÑANA)$/, (w) => w[0] + w.slice(1).toLowerCase())} ${shownDate.slice(8, 10)}/${shownDate.slice(5, 7)}` : 'Fecha'}</span>
+              <span aria-hidden="true">{shownDate ? pillDate(shownDate, today) : 'Fecha'}</span>
               <input
                 type="date" value={date} aria-label="Fecha" className={OVERLAY} onClick={openPicker}
                 onChange={(e) => { setDate(e.target.value); commitDate(e.target, false); }}
