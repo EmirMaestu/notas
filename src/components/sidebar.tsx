@@ -161,7 +161,7 @@ export function Sidebar({
 
   return (
     <nav
-      className="flex h-full flex-col overflow-y-auto border-r border-side-line bg-sidebar text-cream" aria-label="Navegación principal"
+      className="relative flex h-full flex-col overflow-y-auto border-r border-side-line bg-sidebar text-cream" aria-label="Navegación principal"
     >
       <div className="grid h-14 shrink-0 grid-cols-[1fr_56px] border-b border-side-line">
         <Link href="/app/today" className="flex flex-col justify-center gap-[5px] bg-cream px-4 text-ink">
