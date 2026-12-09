@@ -48,7 +48,7 @@ export default async function SettingsPage() {
   const lastUse = (d: Date | null) => (d ? formatAgo(d, now, user.timezone) : 'nunca');
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="relative h-full overflow-y-auto">
       <MobileHeader title="Configuración" />
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-7 px-4 pb-10 md:px-7 md:pt-[30px]">
         <h1 className="hidden text-display md:block">Configuración</h1>

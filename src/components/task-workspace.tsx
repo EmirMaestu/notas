@@ -263,7 +263,7 @@ export function TaskWorkspace({
               <QuickAdd context={context} today={today} placeholder={placeholder} destination={destination} />
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="relative min-h-0 flex-1 overflow-y-auto">
             <div className={`mx-auto w-full px-2 pb-16 md:px-10 md:pt-9 ${maxWidth}`}>
               {trashAction && <div className="flex justify-end px-2 pb-1 md:hidden">{trashAction}</div>}
               {board ? (

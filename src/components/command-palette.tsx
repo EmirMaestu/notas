@@ -206,7 +206,7 @@ export function CommandPalette({ lists, open, onClose }: { lists: PaletteList[];
           />
           <kbd className="patio-meta border border-line px-1.5 py-1 text-muted">Esc</kbd>
         </div>
-        <ul id="palette-list" ref={listRef} role="listbox" className="max-h-[52vh] overflow-y-auto py-1">
+        <ul id="palette-list" ref={listRef} role="listbox" className="relative max-h-[52vh] overflow-y-auto py-1">
           {items.length === 0 && (
             <li className="px-4 py-6 text-center text-[13px] text-muted">
               {query.trim().length < 2 ? 'Escribí al menos 2 letras para buscar tareas.' : 'Nada por acá.'}

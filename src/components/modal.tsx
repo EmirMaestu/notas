@@ -105,7 +105,7 @@ export function Modal({
             <X size={18} aria-hidden="true" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-[18px]">{children}</div>
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-5 py-[18px]">{children}</div>
         {footer && (
           <div className="flex shrink-0 items-center gap-2.5 rounded-b-dialog border-t border-line bg-bg px-5 py-3.5">
             {footer}

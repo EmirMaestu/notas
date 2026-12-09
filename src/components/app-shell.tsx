@@ -80,7 +80,7 @@ export function AppShell({
   return (
     <ShellContext.Provider value={shell}>
       <ToastProvider>
-        <div className="patio-grain flex h-dvh overflow-hidden bg-bg">
+        <div className="patio-grain relative flex h-dvh overflow-hidden bg-bg">
           <aside
             id="app-drawer" ref={asideRef} inert={!open && !isDesktop}
             onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false); }}

@@ -274,7 +274,7 @@ export function TaskDetail({
     return (
       <div ref={rootRef} className="flex h-full flex-col">
         {header}
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-[22px]">
+        <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-[22px]">
           <h2 className="text-title text-muted">{task.title}</h2>
           <p className="text-body-sm text-muted">
             Esta tarea está en la papelera. {trashNote(task.deletedAt!, new Date(now))}.
@@ -310,7 +310,7 @@ export function TaskDetail({
     <div ref={rootRef} className="flex h-full flex-col">
       {header}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         <div
           className={`mx-auto flex w-full flex-col gap-9 px-7 pb-8 pt-7 ${expanded ? 'max-w-[820px] lg:px-10 lg:pt-10' : ''}`}
         >
