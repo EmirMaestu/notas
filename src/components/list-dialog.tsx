@@ -12,21 +12,26 @@ import { ListMembers } from './list-members';
 import { Modal } from './modal';
 import { btn, field } from './ui';
 
-/** Los 9 colores de lista del diseño (fijos en los dos temas). */
+/** Los 9 colores de lista (paleta Patio, fijos en los dos temas). */
 export const LIST_COLORS = [
-  { value: '#15697B', name: 'Petróleo' },
-  { value: '#2F6FD6', name: 'Azul' },
-  { value: '#12A594', name: 'Turquesa' },
-  { value: '#2F8F5B', name: 'Verde' },
-  { value: '#D08A1A', name: 'Ámbar' },
-  { value: '#E0641C', name: 'Naranja' },
-  { value: '#C23B30', name: 'Rojo' },
-  { value: '#C2559A', name: 'Rosa' },
-  { value: '#7A5AD6', name: 'Violeta' },
-];
+  { value: '#40CE00', name: 'Verde' },
+  { value: '#6FA8FF', name: 'Azul' },
+  { value: '#FAB700', name: 'Ámbar' },
+  { value: '#B79CFF', name: 'Violeta' },
+  { value: '#F65500', name: 'Naranja' },
+  { value: '#245535', name: 'Bosque' },
+  { value: '#2BC4A8', name: 'Turquesa' },
+  { value: '#FF8FB1', name: 'Rosa' },
+  { value: '#E5484D', name: 'Rojo' },
+]
 const NEW_FOLDER = '__new';
 
 const LABEL = 'flex flex-col gap-1.5 text-[13px] font-semibold';
+
+/** Igual que suggestListKey del núcleo (no se importa: arrastraría la base al cliente). */
+function suggestKey(name: string): string {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase();
+}
 
 function ColorDot({ color }: { color: string | null }) {
   return <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: color ?? 'var(--muted)' }} />;
@@ -48,6 +53,10 @@ export function ListDialog({
   const [name, setName] = useState(list?.name ?? '');
   const [color, setColor] = useState<string | null>(list ? list.color : LIST_COLORS[0].value);
   const [folderId, setFolderId] = useState(list?.folderId ?? '');
+  const [key, setKey] = useState(list?.key ?? '');
+  const [keyTouched, setKeyTouched] = useState(Boolean(list));
+  const [statesEnabled, setStatesEnabled] = useState(list?.statesEnabled ?? true);
+  const shownKey = keyTouched ? key : suggestKey(name);
   const [newFolder, setNewFolder] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'delete' | 'leave' | null>(null);
@@ -75,11 +84,11 @@ export function ListDialog({
         setFolderId(created.data.id);
       }
       if (list) {
-        const result = await updateListAction(list.id, { name, color, folderId: targetFolder });
+        const result = await updateListAction(list.id, { name, color, folderId: targetFolder, key: shownKey, statesEnabled });
         if (!result.ok) return setError(result.error);
         onClose();
       } else {
-        const result = await createListAction({ name, color, folderId: targetFolder });
+        const result = await createListAction({ name, color, folderId: targetFolder, key: shownKey || undefined, statesEnabled });
         if (!result.ok) return setError(result.error);
         onClose();
         router.push(`/app/list/${result.data.id}`);
@@ -179,6 +188,30 @@ export function ListDialog({
             autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Por ejemplo, Casa"
             aria-label="Nombre de la lista" className={`${field} h-[42px] bg-bg font-normal`}
           />
+        </label>
+        <div className="grid grid-cols-[120px_1fr] gap-3">
+          <label className={LABEL}>
+            Clave del ID
+            <input
+              value={shownKey} maxLength={6} placeholder="TRAB"
+              onChange={(e) => { setKeyTouched(true); setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); }}
+              aria-label="Clave del ID" className={`${field} h-[42px] bg-bg font-mono font-normal uppercase tracking-[.08em]`}
+            />
+          </label>
+          <div className="flex flex-col justify-end gap-1.5 pb-1 text-[12px] text-muted">
+            <span className="patio-id text-fg">[ {(shownKey || 'NOTA')}-42 ]</span>
+            <span>Así se van a llamar sus tareas.</span>
+          </div>
+        </div>
+        <label className="flex items-start gap-2.5 text-[13px]">
+          <input
+            type="checkbox" checked={statesEnabled} onChange={(e) => setStatesEnabled(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[var(--fg)]"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-semibold">Usa estados</span>
+            <span className="text-muted">Por hacer, En curso, En revisión, Hecha y Cancelada. Sin estados, la lista queda simple: solo el checkbox.</span>
+          </span>
         </label>
         <div className="flex flex-col gap-2">
           <span id={colorLabelId} className="text-[13px] font-semibold">Color</span>

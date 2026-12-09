@@ -18,8 +18,9 @@ beforeEach(async () => {
 });
 
 const TASK_KEYS = [
-  'assignee', 'completed_at', 'deleted_at', 'description', 'due_date', 'due_time', 'id', 'list_folder', 'list_id', 'list_name',
-  'other_tags', 'priority', 'reminder', 'status', 'subtasks', 'tags', 'title',
+  'assignee', 'completed_at', 'deleted_at', 'description', 'due_date', 'due_time', 'estimate', 'id', 'list_folder', 'list_id',
+  'list_name', 'other_tags', 'parent_id', 'priority', 'recurrence', 'reminder', 'short_id', 'state', 'status', 'subtasks', 'tags',
+  'title',
 ];
 
 describe('crear y leer tareas', () => {
@@ -134,7 +135,8 @@ describe('crear y leer tareas', () => {
     expect(await callError(ctx, 'list_members', { list_id: missing })).toBe('La lista no existe; usá list_lists');
     expect(await callError(ctx, 'update_subtask', { subtask_id: missing, done: true }))
       .toBe('La subtarea no existe; usá get_task para ver las subtareas');
-    expect(await callError(ctx, 'get_task', { task_id: 'no-es-uuid' })).toContain('Argumentos inválidos');
+    // Acepta IDs cortos: uno que no existe es «no existe», no un argumento inválido.
+    expect(await callError(ctx, 'get_task', { task_id: 'NOPE-99' })).toContain('La tarea no existe');
   });
 });
 

@@ -22,6 +22,8 @@ export interface WorkspaceActions {
   closeDetail: () => void;
   /** true una sola vez después de `openTask(…, { editTitle: true })`. */
   consumeEditTitle: () => boolean;
+  /** Tareas que una IA tocó hace instantes: destellan en neón una vez. */
+  flashIds: ReadonlySet<string>;
 }
 
 const WorkspaceContext = createContext<WorkspaceActions | null>(null);
@@ -38,8 +40,8 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export function WorkspaceProvider({
-  tasks, selectedId, children,
-}: { tasks: TaskWithDetails[]; selectedId?: string; children: React.ReactNode }) {
+  tasks, selectedId, flash, children,
+}: { tasks: TaskWithDetails[]; selectedId?: string; flash?: string[]; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const toast = useToast();
@@ -129,9 +131,12 @@ export function WorkspaceProvider({
   }, [hide, unhide, undo, toast, router, pathname, selectedId]);
   useEffect(() => { trashRef.current = trash; }, [trash]);
 
+  const flashKey = (flash ?? []).join(',');
+  const flashIds = useMemo<ReadonlySet<string>>(() => new Set(flashKey ? flashKey.split(',') : []), [flashKey]);
+
   const value = useMemo<WorkspaceActions>(
-    () => ({ hidden, hide, unhide, trash, openTask, closeDetail, consumeEditTitle }),
-    [hidden, hide, unhide, trash, openTask, closeDetail, consumeEditTitle],
+    () => ({ hidden, hide, unhide, trash, openTask, closeDetail, consumeEditTitle, flashIds }),
+    [hidden, hide, unhide, trash, openTask, closeDetail, consumeEditTitle, flashIds],
   );
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

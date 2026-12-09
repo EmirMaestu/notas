@@ -11,8 +11,9 @@ describe('migraciones', () => {
     );
     const names = (result as unknown as { rows: { table_name: string }[] }).rows.map((r) => r.table_name);
     expect(names).toEqual([
-      'api_tokens', 'folders', 'list_members', 'lists', 'notification_deliveries', 'oauth_clients', 'oauth_codes',
-      'oauth_tokens', 'push_subscriptions', 'sessions', 'subtasks', 'tags', 'task_reminders', 'task_tags', 'tasks', 'users',
+      'api_tokens', 'folders', 'inbox_notices', 'list_members', 'lists', 'milestones', 'notification_deliveries',
+      'oauth_clients', 'oauth_codes', 'oauth_tokens', 'push_subscriptions', 'saved_views', 'sessions', 'subtasks', 'tags',
+      'task_events', 'task_links', 'task_reminders', 'task_tags', 'task_templates', 'tasks', 'users',
     ]);
   });
 

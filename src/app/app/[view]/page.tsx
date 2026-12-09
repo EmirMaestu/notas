@@ -9,10 +9,10 @@ const VIEWS: Record<TaskView, string> = {
 
 export default async function ViewPage({
   params, searchParams,
-}: { params: Promise<{ view: string }>; searchParams: Promise<{ t?: string }> }) {
+}: { params: Promise<{ view: string }>; searchParams: Promise<{ t?: string; m?: string }> }) {
   const { view } = await params;
-  const { t } = await searchParams;
+  const { t, m } = await searchParams;
   if (!Object.hasOwn(VIEWS, view)) notFound();
   const v = view as TaskView;
-  return <TaskPage title={VIEWS[v]} filter={{ view: v }} context={{ view: v }} selectedTaskId={t} />;
+  return <TaskPage title={VIEWS[v]} filter={{ view: v }} context={{ view: v }} selectedTaskId={t} mode={m} />;
 }

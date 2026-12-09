@@ -5,7 +5,9 @@ const TODAY = '2026-10-08'; // jueves
 
 describe('parseQuickAdd', () => {
   it('texto simple queda como título', () => {
-    expect(parseQuickAdd('Comprar pan', TODAY)).toEqual({ title: 'Comprar pan', dueDate: null, priority: 0, tags: [] });
+    expect(parseQuickAdd('Comprar pan', TODAY)).toEqual({
+      title: 'Comprar pan', dueDate: null, priority: 0, tags: [], parent: null, blocks: [], blockedBy: [], recurrence: null,
+    });
   });
 
   it('extrae etiquetas, prioridad y fecha', () => {
@@ -14,6 +16,7 @@ describe('parseQuickAdd', () => {
       dueDate: '2026-10-09',
       priority: 5,
       tags: ['casa', 'super'],
+      parent: null, blocks: [], blockedBy: [], recurrence: null,
     });
   });
 

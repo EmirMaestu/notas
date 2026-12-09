@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  type AnyPgColumn, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 import { DEFAULT_TIMEZONE } from '../core/dates';
 
@@ -45,6 +45,12 @@ export const lists = pgTable('lists', {
   sortOrder: integer('sort_order').notNull().default(0),
   isInbox: boolean('is_inbox').notNull().default(false),
   externalId: text('external_id'),
+  /** Clave de los IDs cortos de sus tareas (TRAB → TRAB-42). Mayúsculas, 1 a 6 letras o dígitos. */
+  key: text('key').notNull().default('NOTA'),
+  /** Próximo número de tarea de la lista (los IDs cortos no se reutilizan). */
+  nextNumber: integer('next_number').notNull().default(1),
+  /** false = lista simple (Compras): sin estados intermedios, solo el checkbox. */
+  statesEnabled: boolean('states_enabled').notNull().default(true),
 }, (t) => [
   index('lists_user_idx').on(t.userId),
   uniqueIndex('lists_user_external_idx').on(t.userId, t.externalId),
@@ -81,12 +87,107 @@ export const tasks = pgTable('tasks', {
   externalId: text('external_id'),
   /** Origen: 'web' (agregado rápido) o 'mcp:<cliente>' (client_name OAuth o nombre del token). NULL = anterior o importada. */
   createdVia: text('created_via'),
+  /** Número dentro de la lista: con `lists.key` forma el ID corto (TRAB-42). */
+  number: integer('number').notNull().default(0),
+  /**
+   * Estado del flujo. `status` sigue siendo abierta/cerrada (pending/completed): 'done' y 'canceled' son completed;
+   * el resto, pending.
+   */
+  state: text('state', { enum: ['todo', 'in_progress', 'in_review', 'done', 'canceled'] }).notNull().default('todo'),
+  /** Tarea padre (misma lista, hasta 3 niveles). Al borrar el padre de verdad, las hijas se borran con él. */
+  parentId: uuid('parent_id').references((): AnyPgColumn => tasks.id, { onDelete: 'cascade' }),
+  /** Tamaño estimado (pondera el progreso del padre). */
+  estimate: text('estimate', { enum: ['XS', 'S', 'M', 'L', 'XL'] }),
+  /** Repetición: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'weekdays', opcionalmente con intervalo ('weekly:2'). */
+  recurrence: text('recurrence'),
+  /** Plan de hoy: fecha (local) en que se agregó al plan. */
+  plannedFor: date('planned_for', { mode: 'string' }),
+  /** Hito al que pertenece (opcional). */
+  milestoneId: uuid('milestone_id').references((): AnyPgColumn => milestones.id, { onDelete: 'set null' }),
 }, (t) => [
   index('tasks_user_idx').on(t.userId),
   index('tasks_list_idx').on(t.listId),
   index('tasks_assignee_idx').on(t.assigneeId),
   uniqueIndex('tasks_user_external_idx').on(t.userId, t.externalId),
+  index('tasks_parent_idx').on(t.parentId),
+  index('tasks_list_number_idx').on(t.listId, t.number),
 ]);
+
+/** Vínculo dirigido entre tareas: `from` bloquea / se relaciona con / duplica / se desprende de `to`. */
+export const taskLinks = pgTable('task_links', {
+  id: id(),
+  fromTaskId: uuid('from_task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),
+  toTaskId: uuid('to_task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: ['blocks', 'relates', 'duplicates', 'spawned_from'] }).notNull(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('task_links_pair_idx').on(t.fromTaskId, t.toTaskId, t.kind),
+  index('task_links_to_idx').on(t.toTaskId),
+  check('task_links_not_self', sql`"from_task_id" <> "to_task_id"`),
+]);
+
+/**
+ * Actividad de una tarea: cambios (kind = created, state, completed, reopened, assigned, moved, parent, link, unlink,
+ * edited, deleted, restored) y comentarios (kind = comment, payload.text). `via` = 'web' o 'mcp:<cliente>'.
+ */
+export const taskEvents = pgTable('task_events', {
+  id: id(),
+  taskId: uuid('task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),
+  actorId: uuid('actor_id').references(() => users.id, { onDelete: 'set null' }),
+  via: text('via'),
+  kind: text('kind').notNull(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: createdAt(),
+}, (t) => [index('task_events_task_idx').on(t.taskId, t.createdAt)]);
+
+/** Hito: objetivo con fecha que agrupa tareas de varias listas del usuario. */
+export const milestones = pgTable('milestones', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  dueDate: date('due_date', { mode: 'string' }),
+  description: text('description').notNull().default(''),
+  createdAt: createdAt(),
+}, (t) => [index('milestones_user_idx').on(t.userId)]);
+
+/** Vista guardada: filtros combinables, fijables en la barra lateral. */
+export const savedViews = pgTable('saved_views', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  filters: jsonb('filters').$type<Record<string, unknown>>().notNull().default({}),
+  pinned: boolean('pinned').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [index('saved_views_user_idx').on(t.userId)]);
+
+/** Plantilla: un padre con hijas reutilizable. `items` = [{ title, children?: [...] }]. */
+export const taskTemplates = pgTable('task_templates', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  items: jsonb('items').$type<TemplateItem[]>().notNull().default([]),
+  createdAt: createdAt(),
+}, (t) => [index('task_templates_user_idx').on(t.userId)]);
+
+export interface TemplateItem {
+  title: string;
+  children?: TemplateItem[];
+}
+
+/** Novedades in-app: asignaciones, menciones, desbloqueos, acciones de la IA. */
+export const inboxNotices = pgTable('inbox_notices', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'cascade' }),
+  actorId: uuid('actor_id').references(() => users.id, { onDelete: 'set null' }),
+  via: text('via'),
+  kind: text('kind').notNull(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [index('inbox_notices_user_idx').on(t.userId, t.createdAt)]);
 
 export const subtasks = pgTable('subtasks', {
   id: id(),

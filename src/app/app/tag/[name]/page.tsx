@@ -14,7 +14,7 @@ function decodeParam(raw: string): string {
 
 export default async function TagPage({
   params, searchParams,
-}: { params: Promise<{ name: string }>; searchParams: Promise<{ t?: string }> }) {
+}: { params: Promise<{ name: string }>; searchParams: Promise<{ t?: string; m?: string }> }) {
   const name = decodeParam((await params).name);
   try {
     normalizeTagName(name);
@@ -22,6 +22,6 @@ export default async function TagPage({
     if (err instanceof ValidationError) notFound();
     throw err;
   }
-  const { t } = await searchParams;
-  return <TaskPage title={`#${name}`} filter={{ tag: name }} context={{ tag: name }} selectedTaskId={t} />;
+  const { t, m } = await searchParams;
+  return <TaskPage title={`#${name}`} filter={{ tag: name }} context={{ tag: name }} selectedTaskId={t} mode={m} />;
 }

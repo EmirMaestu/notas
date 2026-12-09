@@ -13,7 +13,7 @@ import { issueTestTokens } from '../helpers/oauth';
 const ALL_TOOLS = [
   'get_today_context', 'list_lists', 'create_list', 'update_list', 'delete_list', 'list_tasks', 'search_tasks',
   'get_task', 'create_task', 'update_task', 'complete_task', 'uncomplete_task', 'move_task', 'delete_task',
-  'restore_task', 'add_subtask', 'update_subtask', 'delete_subtask', 'list_tags', 'create_tag', 'list_members',
+  'restore_task', 'set_status', 'set_parent', 'get_task_tree', 'link_tasks', 'unlink_tasks', 'add_comment', 'add_subtask', 'update_subtask', 'delete_subtask', 'list_tags', 'create_tag', 'list_members',
   'share_list', 'unshare_list', 'leave_list',
 ];
 

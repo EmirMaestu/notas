@@ -57,6 +57,13 @@
       "when": 1791910177006,
       "tag": "0007_late_spitfire",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796789696882,
+      "tag": "0008_fearless_lady_deathstrike",
+      "breakpoints": true
     }
   ]
 }

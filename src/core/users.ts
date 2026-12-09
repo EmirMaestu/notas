@@ -58,7 +58,7 @@ export async function createUser(db: DB, input: CreateUserInput): Promise<Public
         .insert(users)
         .values({ email, passwordHash, name, timezone })
         .returning();
-      await tx.insert(lists).values({ userId: user.id, name: 'Bandeja', isInbox: true });
+      await tx.insert(lists).values({ userId: user.id, name: 'Bandeja', isInbox: true, key: 'BAND' });
       return toPublic(user);
     });
   } catch (err) {
