@@ -1,116 +1,130 @@
 @import "tailwindcss";
 
-/* ---------- Tokens del diseño (claro por defecto) ---------- */
+/* ---------- Tokens del diseño Patio Apps (claro = crema por defecto) ---------- */
 :root {
   color-scheme: light;
-  --bg: #F7F5F1;
-  --surface: #FFFFFF;
-  --sidebar: #EFECE6;
-  --fg: #1B1A17;
-  --muted: #6B675F;
-  --border: #E3DED5;
-  --hover: #ECE8E1;
-  --selected: #DDEBEE;
-  --accent: #15697B;
-  --accent-hover: #0E505E;
-  --accent-fg: #FFFFFF;
-  --danger: #C23B30;
-  --danger-bg: #FBECEA;
-  --p-high: #C23B30;
-  --p-med: #B86E0E;
-  --p-low: #2F6BCB;
-  --p-none: #8F8A80;
-  --skeleton: #E8E4DD;
-  --scrim: rgba(27, 26, 23, .45);
-  --av-1: #15697B;
-  --av-2: #B04A6E;
-  --av-3: #2F7D5B;
-  --av-4: #6A4FC0;
-  --av-5: #A65A1B;
-  --av-6: #2F6BCB;
-  --av-fg: #FFFFFF;
-  --toast-bg: #2A2926;
-  --toast-fg: #F7F5F1;
-  --toast-accent: #8FD3E1;
-  --toast-danger: #F2958C;
-  --shadow: 0 1px 2px rgba(27, 26, 23, .05), 0 10px 30px rgba(27, 26, 23, .07);
-  --shadow-lg: 0 2px 6px rgba(27, 26, 23, .08), 0 20px 50px rgba(27, 26, 23, .18);
+  --bg: #F4F3EB;
+  --surface: #FFFEF8;
+  --ficha: #F5F0E3;
+  --ficha-2: #E9E2C8;
+  --sidebar: #0F1513;
+  --side-line: rgba(244, 243, 235, .14);
+  --side-muted: #A4AEA8;
+  --fg: #0F1513;
+  --muted: #56605B;
+  --border: rgba(15, 21, 19, .15);
+  --border-soft: rgba(15, 21, 19, .08);
+  --hover: rgba(15, 21, 19, .05);
+  --selected: #E9E2C8;
+  --accent: #245535;
+  --accent-hover: #1B4229;
+  --accent-fg: #FFFEF8;
+  --ink: #0F1513;
+  --cream: #F4F3EB;
+  --neon: #68F12B;
+  --lime: #C4FF6B;
+  --amber: #FAB700;
+  --orange: #F65500;
+  --danger: #B92B1B;
+  --danger-bg: #F6E1DC;
+  --p-high: #B03E00;
+  --p-med: #8A6400;
+  --p-low: #245535;
+  --p-none: #56605B;
+  --st-prog: #9A6F00;
+  --st-rev: #236C3C;
+  --done-bg: #245535;
+  --done-fg: #FFFEF8;
+  --skeleton: #E9E2C8;
+  --scrim: rgba(15, 21, 19, .5);
+  --av-1: #C4FF6B;
+  --av-2: #FAB700;
+  --av-3: #9CC2FF;
+  --av-4: #FFB59C;
+  --av-5: #B79CFF;
+  --av-6: #7FE3C4;
+  --av-fg: #0F1513;
+  --toast-bg: #0F1513;
+  --toast-fg: #F4F3EB;
+  --toast-accent: #68F12B;
+  --toast-danger: #FF8A73;
+  --shadow-color: #0F1513;
+  --shadow: 3px 3px 0 var(--shadow-color);
+  --shadow-lg: 5px 5px 0 var(--shadow-color);
 }
 
-/* Oscuro: tokens propios (no es el claro invertido). Sigue al sistema salvo que se haya elegido "claro". */
+/* Oscuro = la versión tinta de Patio. Sigue al sistema salvo que se haya elegido "claro". */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #161513;
-    --surface: #1D1C19;
-    --sidebar: #121110;
-    --fg: #ECE8E1;
-    --muted: #A19C93;
-    --border: #2C2A26;
-    --hover: #262420;
-    --selected: #1A3139;
-    --accent: #5FBBCD;
-    --accent-hover: #7CCBDB;
-    --accent-fg: #0B1D22;
-    --danger: #F07B70;
-    --danger-bg: #3A1F1C;
-    --p-high: #F07B70;
-    --p-med: #E7A23C;
-    --p-low: #74A8F3;
-    --p-none: #7E796F;
-    --skeleton: #26241F;
-    --scrim: rgba(0, 0, 0, .6);
-    --av-1: #7CCBDB;
-    --av-2: #E58AA8;
-    --av-3: #7FD1A4;
-    --av-4: #B9A5F2;
-    --av-5: #F0B07A;
-    --av-6: #8FB6F5;
-    --av-fg: #141311;
-    --toast-bg: #ECE8E1;
-    --toast-fg: #1B1A17;
-    --toast-accent: #15697B;
-    --toast-danger: #C23B30;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .45);
-    --shadow-lg: 0 2px 6px rgba(0, 0, 0, .5), 0 24px 60px rgba(0, 0, 0, .6);
+    --bg: #0F1513;
+    --surface: #1B2625;
+    --ficha: #1B2625;
+    --ficha-2: #263331;
+    --sidebar: #0A0F0D;
+    --fg: #F4F3EB;
+    --muted: #A4AEA8;
+    --border: rgba(244, 243, 235, .16);
+    --border-soft: rgba(244, 243, 235, .09);
+    --hover: rgba(244, 243, 235, .06);
+    --selected: #263331;
+    --accent: #C4FF6B;
+    --accent-hover: #D6FF96;
+    --accent-fg: #0F1513;
+    --danger: #FF7A66;
+    --danger-bg: #3A1E19;
+    --p-high: #FF8A4C;
+    --p-med: #FAB700;
+    --p-low: #C4FF6B;
+    --p-none: #A4AEA8;
+    --st-prog: #FAB700;
+    --st-rev: #C4FF6B;
+    --done-bg: #68F12B;
+    --done-fg: #0F1513;
+    --skeleton: #263331;
+    --scrim: rgba(0, 0, 0, .65);
+    --toast-bg: #F4F3EB;
+    --toast-fg: #0F1513;
+    --toast-accent: #245535;
+    --toast-danger: #B92B1B;
+    --shadow-color: #000;
   }
 }
 
 /* Oscuro elegido a mano en Configuración (cookie notas-theme → data-theme en <html>). */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #161513;
-  --surface: #1D1C19;
-  --sidebar: #121110;
-  --fg: #ECE8E1;
-  --muted: #A19C93;
-  --border: #2C2A26;
-  --hover: #262420;
-  --selected: #1A3139;
-  --accent: #5FBBCD;
-  --accent-hover: #7CCBDB;
-  --accent-fg: #0B1D22;
-  --danger: #F07B70;
-  --danger-bg: #3A1F1C;
-  --p-high: #F07B70;
-  --p-med: #E7A23C;
-  --p-low: #74A8F3;
-  --p-none: #7E796F;
-  --skeleton: #26241F;
-  --scrim: rgba(0, 0, 0, .6);
-  --av-1: #7CCBDB;
-  --av-2: #E58AA8;
-  --av-3: #7FD1A4;
-  --av-4: #B9A5F2;
-  --av-5: #F0B07A;
-  --av-6: #8FB6F5;
-  --av-fg: #141311;
-  --toast-bg: #ECE8E1;
-  --toast-fg: #1B1A17;
-  --toast-accent: #15697B;
-  --toast-danger: #C23B30;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .45);
-  --shadow-lg: 0 2px 6px rgba(0, 0, 0, .5), 0 24px 60px rgba(0, 0, 0, .6);
+  --bg: #0F1513;
+  --surface: #1B2625;
+  --ficha: #1B2625;
+  --ficha-2: #263331;
+  --sidebar: #0A0F0D;
+  --fg: #F4F3EB;
+  --muted: #A4AEA8;
+  --border: rgba(244, 243, 235, .16);
+  --border-soft: rgba(244, 243, 235, .09);
+  --hover: rgba(244, 243, 235, .06);
+  --selected: #263331;
+  --accent: #C4FF6B;
+  --accent-hover: #D6FF96;
+  --accent-fg: #0F1513;
+  --danger: #FF7A66;
+  --danger-bg: #3A1E19;
+  --p-high: #FF8A4C;
+  --p-med: #FAB700;
+  --p-low: #C4FF6B;
+  --p-none: #A4AEA8;
+  --st-prog: #FAB700;
+  --st-rev: #C4FF6B;
+  --done-bg: #68F12B;
+  --done-fg: #0F1513;
+  --skeleton: #263331;
+  --scrim: rgba(0, 0, 0, .65);
+  --toast-bg: #F4F3EB;
+  --toast-fg: #0F1513;
+  --toast-accent: #245535;
+  --toast-danger: #B92B1B;
+  --shadow-color: #000;
 }
 
 /* ---------- Tokens → utilidades de Tailwind ---------- */
@@ -139,32 +153,61 @@
   --color-toast-fg: var(--toast-fg);
   --color-toast-accent: var(--toast-accent);
   --color-toast-danger: var(--toast-danger);
+  --color-ficha: var(--ficha);
+  --color-ficha-2: var(--ficha-2);
+  --color-line-soft: var(--border-soft);
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-neon: var(--neon);
+  --color-lime: var(--lime);
+  --color-amber: var(--amber);
+  --color-orange: var(--orange);
+  --color-st-prog: var(--st-prog);
+  --color-st-rev: var(--st-rev);
+  --color-done: var(--done-bg);
+  --color-done-fg: var(--done-fg);
+  --color-side-line: var(--side-line);
+  --color-side-muted: var(--side-muted);
   --shadow-card: var(--shadow);
   --shadow-pop: var(--shadow-lg);
-  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-phudu), var(--font-geist), sans-serif;
 }
 
 @theme {
   /* Radios: 5 chip · 6 etiqueta · 7 píldora · 8 nav/botón chico · 9 input/botón · 10 fila · 12 tarjeta · 16 diálogo */
-  --radius-chip: 5px;
-  --radius-tag: 6px;
-  --radius-pill: 7px;
-  --radius-nav: 8px;
-  --radius-input: 9px;
-  --radius-row: 10px;
-  --radius-card: 12px;
-  --radius-dialog: 16px;
+  /* Patio: esquinas rectas (0–2 px) en paneles y filas; píldoras de verdad en botones y selectores. */
+  --radius-chip: 999px;
+  --radius-tag: 999px;
+  --radius-pill: 999px;
+  --radius-nav: 0px;
+  --radius-input: 2px;
+  --radius-row: 0px;
+  --radius-card: 2px;
+  --radius-dialog: 2px;
 
-  /* Escala tipográfica del diseño (Manrope). */
-  --text-display: 24px;
-  --text-display--line-height: 1.2;
-  --text-display--letter-spacing: -0.025em;
-  --text-display--font-weight: 800;
+  /* Escala tipográfica: Phudu (títulos), Geist (lectura), Geist Mono (meta). */
+  --text-poster: 76px;
+  --text-poster--line-height: .82;
+  --text-poster--font-weight: 800;
+  --text-display: 30px;
+  --text-display--line-height: .95;
+  --text-display--font-weight: 700;
+  --text-h3: 18px;
+  --text-h3--line-height: 1;
+  --text-h3--font-weight: 700;
   --text-title: 20px;
   --text-title--line-height: 1.3;
-  --text-title--letter-spacing: -0.015em;
-  --text-title--font-weight: 700;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+  --text-mono-meta: 10px;
+  --text-mono-meta--line-height: 1;
+  --text-mono-meta--letter-spacing: .12em;
+  --text-mono-meta--font-weight: 500;
+  --text-mono-id: 11px;
+  --text-mono-id--line-height: 1;
+  --text-mono-id--font-weight: 500;
   --text-heading: 18px;
   --text-heading--line-height: 1.3;
   --text-heading--letter-spacing: -0.02em;
@@ -262,10 +305,11 @@
     color: var(--fg);
     font-size: 14px;
     line-height: 1.45;
+    font-variant-numeric: tabular-nums;
   }
   /* Anillo de foco: 2 px de acento con 2 px de separación, en todo lo enfocable. */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--fg);
     outline-offset: 2px;
   }
   ::placeholder {
@@ -276,3 +320,81 @@
     background: var(--selected);
   }
 }
+
+/* ---------- Recursos gráficos de Patio ---------- */
+@layer components {
+  /* Textura de grano sutil sobre el fondo. */
+  .patio-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Ficha de papel: borde tinta y sombra dura. */
+  .patio-card {
+    background: var(--surface);
+    border: 1px solid var(--fg);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+  }
+  .patio-ficha {
+    background: var(--ficha);
+    border: 1px solid var(--fg);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+  }
+  /* Metadatos en mono: mayúsculas con tracking amplio. */
+  .patio-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .patio-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 500;
+  }
+  .patio-h {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+  }
+  /* Banda tipo código de barras al pie de una ficha. */
+  .patio-barcode {
+    height: 10px;
+    opacity: .8;
+    background: repeating-linear-gradient(90deg, var(--fg) 0 2px, transparent 2px 5px, var(--fg) 5px 6px, transparent 6px 10px);
+  }
+  /* Sticker neón levemente rotado (nunca en filas). */
+  .patio-sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--neon);
+    color: var(--ink);
+    font: 700 10px/1 var(--font-mono);
+    letter-spacing: .1em;
+    padding: 5px 7px;
+    transform: rotate(-4deg);
+  }
+  /* Sello circular de borde punteado. */
+  .patio-stamp {
+    display: inline-grid;
+    place-items: center;
+    border: 2px dashed currentColor;
+    border-radius: 999px;
+    font: 700 11px/1 var(--font-mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    transform: rotate(-8deg);
+  }
+  /* Barra de bloqueadas: rayado. */
+  .patio-hatch {
+    background: repeating-linear-gradient(135deg, var(--fg) 0 2px, transparent 2px 5px);
+    border: 1px solid var(--fg);
+  }
+}
+
+@keyframes notas-destello {
+  0% { background-color: var(--lime); }
+  100% { background-color: transparent; }
+}
+.animate-destello { animation: notas-destello 1.6s ease-out both; }

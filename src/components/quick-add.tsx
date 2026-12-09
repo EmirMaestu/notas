@@ -1,6 +1,6 @@
 'use client';
 
-import { Calendar, Flag, Hash, Plus } from 'lucide-react';
+import { Calendar, CornerDownRight, Lock, LockOpen, Plus, Repeat } from 'lucide-react';
 import { useMemo, useRef, useState, useTransition } from 'react';
 import { parseQuickAdd, quickAddHighlights, type TextRange } from '@/core/quick-add';
 import { formatChipDate } from '@/lib/format';
@@ -9,13 +9,24 @@ import { quickAddAction, type QuickAddContext } from '@/app/app/actions';
 import { useToast } from './toast';
 import { SAVE_ERROR } from './workspace-context';
 
-const PRIORITY: Record<number, { label: string; color: string }> = {
-  1: { label: 'baja', color: 'var(--p-low)' },
-  3: { label: 'media', color: 'var(--p-med)' },
-  5: { label: 'alta', color: 'var(--p-high)' },
+const PRIORITY: Record<number, { label: string; glyph: string; color: string }> = {
+  1: { label: 'Baja', glyph: '!', color: 'var(--p-low)' },
+  3: { label: 'Media', glyph: '!!', color: 'var(--p-med)' },
+  5: { label: 'Alta', glyph: '!!!', color: 'var(--p-high)' },
 };
 
-const CHIP = 'inline-flex h-6 items-center gap-[5px] rounded-tag px-2 text-meta font-semibold';
+const RECURRENCE_LABEL: Record<string, string> = {
+  daily: 'Cada día', weekly: 'Cada semana', monthly: 'Cada mes', yearly: 'Cada año', weekdays: 'Días hábiles',
+};
+
+function recurrenceLabel(value: string): string {
+  const [unit, n] = value.split(':');
+  if (!n) return RECURRENCE_LABEL[unit] ?? value;
+  const word = { daily: 'días', weekly: 'semanas', monthly: 'meses', yearly: 'años' }[unit] ?? unit;
+  return `Cada ${n} ${word}`;
+}
+
+const CHIP = 'inline-flex items-center gap-[5px] rounded-full border border-line px-[9px] py-1 text-[12px] leading-[1.3]';
 
 /** Parte el texto en tramos normales y resaltados. */
 function segments(text: string, ranges: TextRange[]): { text: string; hit: boolean }[] {
@@ -44,7 +55,10 @@ export function QuickAdd({
   const isMobile = useMediaQuery('(max-width: 767px)');
   const preview = useMemo(() => (text.trim() ? parseQuickAdd(text, today) : null), [text, today]);
   const parts = useMemo(() => segments(text, quickAddHighlights(text, today)), [text, today]);
-  const detected = preview !== null && (preview.dueDate !== null || preview.priority > 0 || preview.tags.length > 0);
+  const detected = preview !== null && (
+    preview.dueDate !== null || preview.priority > 0 || preview.tags.length > 0 || preview.parent !== null
+    || preview.blocks.length > 0 || preview.blockedBy.length > 0 || preview.recurrence !== null
+  );
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -57,6 +71,9 @@ export function QuickAdd({
       try {
         const result = await quickAddAction(submitted, context);
         if (!result.ok) error = result.error;
+        else if (result.data.failedLinks.length) {
+          toast({ tone: 'error', message: `Se creó ${result.data.shortId}, pero no encontré ${result.data.failedLinks.join(', ')} para vincular` });
+        }
       } catch {
         error = SAVE_ERROR;
       }
@@ -68,25 +85,20 @@ export function QuickAdd({
     });
   }
 
-  const kbd = 'hidden shrink-0 rounded-chip border border-line px-1.5 py-px font-sans text-[11px] font-semibold text-muted md:inline-block';
+  const kbd = 'hidden shrink-0 border border-line px-1.5 py-1 patio-meta text-muted md:inline-block';
 
   return (
-    <form onSubmit={submit} className="flex flex-col-reverse gap-2 md:flex-col">
-      <div
-        className="group/qa flex h-12 items-center gap-3 rounded-card border border-line bg-surface px-3.5 transition-[border-color,box-shadow] duration-120 focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--selected)] md:h-[46px] md:rounded-row"
-      >
-        <Plus
-          aria-hidden="true"
-          className="h-[18px] w-[18px] shrink-0 stroke-[2.4] text-accent md:h-[17px] md:w-[17px] md:stroke-[2.2] md:text-muted md:group-focus-within/qa:text-accent"
-        />
+    <form onSubmit={submit} className="patio-card flex flex-col-reverse md:flex-col">
+      <div className="group/qa flex h-12 items-center gap-2.5 px-3.5 md:h-11">
+        <Plus aria-hidden="true" className="h-4 w-4 shrink-0 stroke-[2.2] text-fg" />
         <div className="relative min-w-0 flex-1 self-stretch">
-          {/* Capa espejo: el mismo texto con lo detectado en acento, detrás del input transparente. */}
+          {/* Capa espejo: el mismo texto con lo detectado resaltado, detrás del input transparente. */}
           <div
             ref={mirrorRef} aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-[15px] text-fg md:text-body"
+            className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre font-mono text-[14px] text-fg"
           >
             <span>
-              {parts.map((p, i) => <span key={i} className={p.hit ? 'text-accent' : undefined}>{p.text}</span>)}
+              {parts.map((p, i) => <span key={i} className={p.hit ? 'bg-lime text-ink' : undefined}>{p.text}</span>)}
             </span>
           </div>
           <input
@@ -100,11 +112,11 @@ export function QuickAdd({
             }}
             aria-label="Nueva tarea" placeholder={isMobile ? 'Agregar tarea…' : placeholder}
             autoComplete="off" enterKeyHint="done"
-            className="relative h-full w-full bg-transparent text-[15px] text-transparent caret-fg outline-none selection:bg-[color-mix(in_oklab,var(--accent)_22%,transparent)] placeholder:text-muted focus-visible:outline-none md:text-body"
+            className="relative h-full w-full bg-transparent font-mono text-[14px] text-transparent caret-fg outline-none selection:bg-[color-mix(in_oklab,var(--accent)_22%,transparent)] placeholder:text-muted focus-visible:outline-none"
           />
         </div>
         {pending ? (
-          <span className="shrink-0 text-meta text-muted">Guardando…</span>
+          <span className="patio-meta shrink-0 text-muted">Guardando…</span>
         ) : text ? (
           <kbd className={kbd}>↵</kbd>
         ) : (
@@ -112,32 +124,39 @@ export function QuickAdd({
         )}
       </div>
       {detected && preview && (
-        <div className="flex flex-wrap gap-1.5 pl-0.5" aria-live="polite">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-dashed border-line px-3.5 py-[9px] md:border-b-0 md:border-t" aria-live="polite">
+          <span className="patio-meta mr-1 text-muted">[ Detectado ]</span>
           {preview.dueDate && (
-            <span className={`${CHIP} bg-selected text-accent`}>
-              <Calendar size={12} strokeWidth={2.2} aria-hidden="true" />
+            <span className={CHIP}>
+              <Calendar size={12} aria-hidden="true" />
               {formatChipDate(preview.dueDate, today)}
             </span>
           )}
           {preview.priority > 0 && (
-            <span className={`${CHIP} bg-selected text-accent`}>
-              <Flag
-                size={12} strokeWidth={2} aria-hidden="true"
-                color={PRIORITY[preview.priority].color} fill={PRIORITY[preview.priority].color}
-              />
-              Prioridad {PRIORITY[preview.priority].label}
+            <span className={CHIP}>
+              <b className="font-mono text-[11px] font-bold" style={{ color: PRIORITY[preview.priority].color }} aria-hidden="true">
+                {PRIORITY[preview.priority].glyph}
+              </b>
+              <span className="sr-only">Prioridad </span>{PRIORITY[preview.priority].label}
             </span>
           )}
-          {preview.tags.map((t) => (
-            <span key={t} className={`${CHIP} bg-selected text-accent`}>
-              <Hash size={12} strokeWidth={2.2} aria-hidden="true" />
-              {t}
-            </span>
+          {preview.tags.map((t) => <span key={t} className={CHIP}>#{t}</span>)}
+          {preview.parent && (
+            <span className={CHIP}><CornerDownRight size={12} aria-hidden="true" />Hija de {preview.parent}</span>
+          )}
+          {preview.blocks.map((id) => (
+            <span key={`b-${id}`} className={CHIP}><Lock size={12} aria-hidden="true" />Bloquea {id}</span>
           ))}
-          <span className={`${CHIP} bg-hover text-muted`}>
-            <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: destination.color ?? 'var(--muted)' }} />
+          {preview.blockedBy.map((id) => (
+            <span key={`bb-${id}`} className={CHIP}><LockOpen size={12} aria-hidden="true" />Después de {id}</span>
+          ))}
+          {preview.recurrence && (
+            <span className={CHIP}><Repeat size={12} aria-hidden="true" />{recurrenceLabel(preview.recurrence)}</span>
+          )}
+          <span className={`${CHIP} text-muted`}>
+            <span aria-hidden="true" className="h-[7px] w-[7px]" style={{ backgroundColor: destination.color ?? 'var(--muted)' }} />
             <span className="sr-only">Va a </span>
-            {destination.name}
+            {preview.parent ? 'Lista del padre' : destination.name}
           </span>
         </div>
       )}

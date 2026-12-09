@@ -6,6 +6,60 @@ export interface QuickAddResult {
   dueDate: string | null;
   priority: Priority;
   tags: string[];
+  /** `^TRAB-40`: crear como hija de esa tarea. */
+  parent: string | null;
+  /** `bloquea:TRAB-45`: la nueva bloquea a esas tareas. */
+  blocks: string[];
+  /** `después de TRAB-41` o `tras:TRAB-41`: la nueva queda bloqueada por esas. */
+  blockedBy: string[];
+  /** `cada día`, `cada semana`, `cada 2 semanas`, `cada mes`, `cada año`, `días hábiles`. */
+  recurrence: string | null;
+}
+
+const ID = '([A-Za-z0-9]{1,6}-\\d{1,9})';
+const RECURRENCE_RULES: { re: RegExp; value: (m: RegExpMatchArray) => string }[] = [
+  { re: /(?<=\s)(?:cada\s+d[ií]a\s+h[aá]bil|d[ií]as\s+h[aá]biles)(?=\s)/i, value: () => 'weekdays' },
+  { re: /(?<=\s)cada\s+(\d{1,2})\s+(d[ií]as|semanas|meses|a[nñ]os)(?=\s)/i, value: (m) => `${unitOf(m[2])}:${m[1]}` },
+  { re: /(?<=\s)(?:cada\s+d[ií]a|todos\s+los\s+d[ií]as|diaria(?:mente)?)(?=\s)/i, value: () => 'daily' },
+  { re: /(?<=\s)(?:cada\s+semana|semanal(?:mente)?)(?=\s)/i, value: () => 'weekly' },
+  { re: /(?<=\s)(?:cada\s+mes|mensual(?:mente)?)(?=\s)/i, value: () => 'monthly' },
+  { re: /(?<=\s)(?:cada\s+a[nñ]o|anual(?:mente)?)(?=\s)/i, value: () => 'yearly' },
+];
+
+function unitOf(word: string): string {
+  const w = word.toLowerCase();
+  if (w.startsWith('d')) return 'daily';
+  if (w.startsWith('s')) return 'weekly';
+  if (w.startsWith('m')) return 'monthly';
+  return 'yearly';
+}
+
+/** Saca de `rest` las referencias a otras tareas (jerarquía, bloqueos) y la repetición. */
+function extractIssueTokens(rest: string) {
+  let parent: string | null = null;
+  const blocks: string[] = [];
+  const blockedBy: string[] = [];
+  let recurrence: string | null = null;
+  rest = rest.replace(new RegExp(`(?<=\\s)\\^${ID}(?=\\s)`, 'g'), (_a, id: string) => {
+    parent ??= id.toUpperCase();
+    return ' ';
+  });
+  rest = rest.replace(new RegExp(`(?<=\\s)bloquea:${ID}(?=\\s)`, 'gi'), (_a, id: string) => {
+    blocks.push(id.toUpperCase());
+    return ' ';
+  });
+  rest = rest.replace(new RegExp(`(?<=\\s)(?:despu[eé]s\\s+de\\s+|tras:|bloqueada:)${ID}(?=\\s)`, 'gi'), (_a, id: string) => {
+    blockedBy.push(id.toUpperCase());
+    return ' ';
+  });
+  for (const rule of RECURRENCE_RULES) {
+    const m = rest.match(rule.re);
+    if (!m) continue;
+    recurrence = rule.value(m);
+    rest = `${rest.slice(0, m.index)} ${rest.slice(m.index! + m[0].length)}`;
+    break;
+  }
+  return { rest, parent, blocks, blockedBy, recurrence };
 }
 
 const PRIORITY_WORDS: Record<string, 1 | 3 | 5> = { baja: 1, media: 3, alta: 5 };
@@ -54,7 +108,8 @@ const DATE_RULES: DateRule[] = [
 ];
 
 export function parseQuickAdd(text: string, today: string): QuickAddResult {
-  let rest = ` ${text} `;
+  const issue = extractIssueTokens(` ${text} `);
+  let rest = issue.rest;
 
   const tags: string[] = [];
   rest = rest.replace(/(?<=\s)#([\p{L}\p{N}_-]+)(?=([,.;:!?)])|\s)/gu, (_all, name: string, punct?: string) => {
@@ -85,7 +140,10 @@ export function parseQuickAdd(text: string, today: string): QuickAddResult {
   }
 
   const title = rest.replace(/\s+/g, ' ').replace(/\s+([,.;:!?)])/g, '$1').trim();
-  return { title, dueDate, priority, tags };
+  return {
+    title, dueDate, priority, tags, parent: issue.parent, blocks: issue.blocks, blockedBy: issue.blockedBy,
+    recurrence: issue.recurrence,
+  };
 }
 
 export interface TextRange {
@@ -106,7 +164,16 @@ export function quickAddHighlights(text: string, today: string): TextRange[] {
     masked = masked.slice(0, start) + ' '.repeat(end - start) + masked.slice(end);
     ranges.push({ start: start - 1, end: end - 1 }); // -1: el espacio agregado al principio
   };
-  for (const m of padded.matchAll(/(?<=\s)#[\p{L}\p{N}_-]+(?=[,.;:!?)]|\s)/gu)) take(m.index!, m.index! + m[0].length);
+  for (const m of padded.matchAll(new RegExp(`(?<=\\s)(?:\\^|bloquea:|tras:|bloqueada:|despu[eé]s\\s+de\\s+)${ID}(?=\\s)`, 'gi'))) {
+    take(m.index!, m.index! + m[0].length);
+  }
+  for (const rule of RECURRENCE_RULES) {
+    const m = masked.match(rule.re);
+    if (!m) continue;
+    take(m.index!, m.index! + m[0].length);
+    break;
+  }
+  for (const m of masked.matchAll(/(?<=\s)#[\p{L}\p{N}_-]+(?=[,.;:!?)]|\s)/gu)) take(m.index!, m.index! + m[0].length);
   for (const m of masked.matchAll(/(?<=\s)!(?:alta|media|baja)(?=\s)/gi)) take(m.index!, m.index! + m[0].length);
   for (const rule of DATE_RULES) {
     const match = masked.match(rule.re);

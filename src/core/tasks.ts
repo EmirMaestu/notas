@@ -717,6 +717,10 @@ export async function setTaskState(
     }).where(eq(tasks.id, task.id));
     const actor: Actor = { userId, via: opts.via ?? 'web' };
     await logEvent(tx, task.id, actor, 'state', { from: task.state, to: state });
+    if (actor.via?.startsWith('mcp:')) {
+      const [owner] = await tx.select({ id: lists.userId }).from(lists).where(eq(lists.id, task.listId));
+      await addNotice(tx, task.assigneeId ?? owner.id, actor, 'ai_state', task.id, { title: task.title, from: task.state, to: state });
+    }
     if (task.parentId && state !== 'todo' && state !== 'canceled') {
       const [parent] = await tx.select().from(tasks).where(eq(tasks.id, task.parentId));
       if (parent && parent.state === 'todo' && !parent.deletedAt) {
