@@ -1,12 +1,12 @@
 'use client';
 
-import { Flag, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import type { TaskState } from '@/core/events';
 import { formatChipDate } from '@/lib/format';
 import { deleteMilestoneAction, saveMilestoneAction } from '@/app/app/actions';
-import { EmptyState } from '../empty-state';
+import { EmptyLine } from '../empty-state';
 import { StateIcon } from '../issues/status';
 import { useToast } from '../toast';
 import { field } from '../ui';
@@ -55,7 +55,7 @@ export function MilestoneBoard({ milestones, today }: { milestones: MilestoneCar
     <div className="flex flex-col gap-6">
       <div className="patio-ficha p-4"><MilestoneForm onDone={() => toast({ tone: 'ai', message: 'Hito creado' })} /></div>
       {milestones.length === 0 && (
-        <EmptyState icon={Flag} title="Sin hitos" body="Creá uno y asignale tareas desde su ficha (propiedad «Hito»)." />
+        <EmptyLine>Sin hitos · creá uno y asignale tareas desde su ficha</EmptyLine>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         {milestones.map((m) => {

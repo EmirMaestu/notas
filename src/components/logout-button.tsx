@@ -1,10 +1,8 @@
 'use client';
 
-import { LogOut } from 'lucide-react';
 import { useState, type MouseEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { deletePushSubscriptionAction } from '@/app/app/actions';
-import { btn } from './ui';
 
 /** Lo más que se espera por la baja del dispositivo: cerrar sesión no puede quedar colgado por esto. */
 const FORGET_TIMEOUT_MS = 4000;
@@ -41,8 +39,7 @@ export function LogoutButton() {
 
   const busy = pending || forgetting;
   return (
-    <button type="submit" onClick={onClick} disabled={busy} className={`${btn.secondary} h-[38px] px-3.5 text-[13px]`}>
-      <LogOut size={14} aria-hidden="true" />
+    <button type="submit" onClick={onClick} disabled={busy} className="patio-btn h-8 px-4 text-[10px]">
       {busy ? 'Cerrando sesión…' : 'Cerrar sesión'}
     </button>
   );

@@ -17,7 +17,7 @@ export function Avatar({
   return (
     <span
       title={person.name || person.email} aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold text-av-fg ${TEXT[size]} ${ring ? 'border-2 border-bg' : ''}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-mono font-bold text-av-fg ${TEXT[size]} ${ring ? 'border-2 border-bg' : ''}`}
       style={{ width: size, height: size, backgroundColor: `var(--av-${avatarTone(person.id ?? person.email)})` }}
     >
       {initials(person)}

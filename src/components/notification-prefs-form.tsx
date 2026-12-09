@@ -1,11 +1,10 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
 import { updateNotificationPrefsAction } from '@/app/app/actions';
 import { isValidTime } from '@/core/dates';
 import type { NotificationPrefs } from '@/core/notification-prefs';
-import { field } from './ui';
+import { pill } from './ui';
 
 const DEFAULT_CHOICES = [
   { value: '', label: 'Ninguno' },
@@ -14,9 +13,9 @@ const DEFAULT_CHOICES = [
   { value: '60', label: '1 hora antes' },
 ];
 
-const ROW = 'flex flex-col gap-1.5 border-b border-line pb-3 last:border-b-0 last:pb-0';
-const HELP = 'text-caption text-pretty text-muted';
-const TIME = `${field} h-10 w-[120px] bg-surface font-normal tabular-nums`;
+const ROW = 'flex min-h-[42px] flex-wrap items-center justify-between gap-x-4 gap-y-1';
+const LABEL = 'text-[15px]';
+const TIME = 'h-full w-[74px] bg-transparent font-mono text-[12px] tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:hidden';
 
 /** Hora que se edita en un input nativo: se guarda solo con un valor completo y distinto; al salir, si quedó a medias, vuelve. */
 function useTimeDraft(saved: string) {
@@ -57,63 +56,72 @@ export function NotificationPrefsForm({ initial }: { initial: NotificationPrefs 
     }
   }
 
+  const reminder = prefs.reminderDefaultMinutes === null ? '' : String(prefs.reminderDefaultMinutes);
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+    <div className="flex flex-col">
       <div className={ROW}>
-        <span className="text-[13px] font-semibold">Recordatorio por defecto</span>
-        <span className={HELP}>Se agrega a las tareas nuevas con hora; en cada tarea lo podés cambiar.</span>
-        <span className="relative flex max-w-[240px] items-center">
+        <span className={LABEL} title="Se agrega a las tareas nuevas con hora; en cada tarea lo podés cambiar.">Recordatorio por defecto</span>
+        <span className={pill}>
+          {DEFAULT_CHOICES.find((c) => c.value === reminder)?.label}<span aria-hidden="true" className="text-[10px]">▾</span>
           <select
-            aria-label="Recordatorio por defecto"
-            value={prefs.reminderDefaultMinutes === null ? '' : String(prefs.reminderDefaultMinutes)}
+            aria-label="Recordatorio por defecto" value={reminder}
             onChange={(e) => save({
               reminderDefaultMinutes: e.target.value === '' ? null : (Number(e.target.value) as 0 | 15 | 60),
             })}
-            className={`${field} h-10 cursor-pointer appearance-none bg-surface pr-9 font-normal`}
+            className="absolute inset-0 cursor-pointer appearance-none opacity-0"
           >
             {DEFAULT_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <ChevronDown size={14} strokeWidth={2.4} aria-hidden="true" className="pointer-events-none absolute right-2.5 text-muted" />
         </span>
       </div>
 
       <div className={ROW}>
-        <span className="text-[13px] font-semibold">Hora de los recordatorios sin hora</span>
-        <span className={HELP}>«El mismo día» y «El día anterior» suenan a esta hora.</span>
-        <input
-          type="time" aria-label="Hora de los recordatorios sin hora" value={allDay} className={TIME}
-          onChange={(e) => { setAllDay(e.target.value); commitTime('allDayReminderTime', e.target.value, false); }}
-          onBlur={(e) => commitTime('allDayReminderTime', e.target.value, true)}
-        />
-      </div>
-
-      <div className={ROW}>
-        <label className="flex items-center gap-2.5 text-[13px] font-semibold">
+        <span className={LABEL} title="«El mismo día» y «El día anterior» suenan a esta hora.">Hora de los recordatorios sin hora</span>
+        <span className={pill}>
           <input
-            type="checkbox" checked={prefs.digestEnabled} onChange={(e) => save({ digestEnabled: e.target.checked })}
-            className="h-4 w-4 cursor-pointer accent-accent"
+            type="time" aria-label="Hora de los recordatorios sin hora" value={allDay} className={TIME}
+            onChange={(e) => { setAllDay(e.target.value); commitTime('allDayReminderTime', e.target.value, false); }}
+            onBlur={(e) => commitTime('allDayReminderTime', e.target.value, true)}
           />
-          Resumen diario
-        </label>
-        <span className={HELP}>Un aviso por día con cuántas tareas tenés para hoy y cuántas vencidas (solo si hay).</span>
-        <input
-          type="time" aria-label="Hora del resumen diario" value={digest} disabled={!prefs.digestEnabled} className={TIME}
-          onChange={(e) => { setDigest(e.target.value); commitTime('digestTime', e.target.value, false); }}
-          onBlur={(e) => commitTime('digestTime', e.target.value, true)}
-        />
+        </span>
       </div>
 
       <div className={ROW}>
-        <label className="flex items-center gap-2.5 text-[13px] font-semibold">
+        <span className={LABEL} title="Un aviso por día con cuántas tareas tenés para hoy y cuántas vencidas (solo si hay).">Resumen diario</span>
+        <span
+          className={`${pill} gap-0 pl-0 pr-0 ${prefs.digestEnabled ? 'border-solid' : 'border-dashed !border-muted text-muted'}`}
+        >
+          <label className="relative flex h-full cursor-pointer items-center pl-3.5 pr-1.5 font-mono text-[11px] font-medium uppercase tracking-[.08em]">
+            <input
+              type="checkbox" aria-label="Resumen diario" checked={prefs.digestEnabled}
+              onChange={(e) => save({ digestEnabled: e.target.checked })}
+              className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+            />
+            {prefs.digestEnabled ? (
+              <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-neon" />Encendido</span>
+            ) : 'Apagado'}
+            <span aria-hidden="true" className="pl-1.5">·</span>
+          </label>
+          <input
+            type="time" aria-label="Hora del resumen diario" value={digest} disabled={!prefs.digestEnabled} className={`${TIME} pr-3 disabled:cursor-default`}
+            onChange={(e) => { setDigest(e.target.value); commitTime('digestTime', e.target.value, false); }}
+            onBlur={(e) => commitTime('digestTime', e.target.value, true)}
+          />
+        </span>
+      </div>
+
+      <div className={ROW}>
+        <span className={LABEL}>Avisarme cuando me asignan una tarea</span>
+        <label className={`${pill} cursor-pointer font-mono text-[11px] uppercase tracking-[.08em] ${prefs.notifyAssigned ? '' : 'border-dashed !border-muted text-muted'}`}>
           <input
             type="checkbox" checked={prefs.notifyAssigned} onChange={(e) => save({ notifyAssigned: e.target.checked })}
-            className="h-4 w-4 cursor-pointer accent-accent"
+            aria-label="Avisarme cuando me asignan una tarea" className="absolute inset-0 cursor-pointer appearance-none opacity-0"
           />
-          Avisarme cuando me asignan una tarea
+          {prefs.notifyAssigned ? 'Sí' : 'No'}
         </label>
       </div>
 
-      <span role="status" className={`min-h-[17px] text-meta ${message?.ok === false ? 'text-danger' : 'text-muted'}`}>
+      <span role="status" className={`meta-10 min-h-4 pt-1 ${message?.ok === false ? 'text-danger' : 'text-muted'}`}>
         {pending ? 'Guardando…' : message?.text}
       </span>
     </div>

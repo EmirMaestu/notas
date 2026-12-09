@@ -18,7 +18,8 @@ test('token personal: se crea en Configuración, opera por MCP y se revoca', asy
   await expect(page).toHaveURL(/\/app\/today/);
 
   await page.getByRole('link', { name: 'Configuración' }).click();
-  await expect(page.locator('code[aria-label="URL del servidor MCP"]')).toHaveText(RESOURCE);
+  await expect(page.locator('code[aria-label="URL del servidor MCP"]')).toHaveText(RESOURCE.replace(/^https?:\/\//, ''));
+  await page.getByRole('button', { name: /Tokens personales/ }).click();
   await page.getByLabel('Nombre del token').fill('e2e');
   await page.getByRole('button', { name: 'Crear token' }).click();
   const tokenBox = page.locator('code[aria-label="Token nuevo"]');
@@ -41,6 +42,7 @@ test('token personal: se crea en Configuración, opera por MCP y se revoca', asy
   await expect(page.getByRole('link', { name: /Desde la IA/ })).toBeVisible();
 
   await page.getByRole('link', { name: 'Configuración' }).click();
+  await page.getByRole('button', { name: /Tokens personales/ }).click();
   await page.getByRole('button', { name: 'Revocar token e2e' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Revocar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Revocar token e2e' })).toHaveCount(0);
@@ -97,6 +99,7 @@ test('OAuth: registro dinámico, alta con consentimiento, token, MCP, refresh y 
 
   // La app aparece conectada en Configuración.
   await page.goto('/app/settings');
+  await page.getByRole('button', { name: /Apps conectadas/ }).click();
   await expect(page.getByRole('button', { name: 'Desconectar Cliente e2e' })).toBeVisible();
 
   // Refresh con rotación: el access token viejo deja de servir.

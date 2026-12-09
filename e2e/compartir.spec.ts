@@ -33,10 +33,10 @@ test('compartir una lista, crear una tarea como miembro, asignarla y salir de la
   await expect(owner.getByRole('dialog').getByText(memberEmail)).toBeVisible();
   await owner.getByRole('button', { name: 'Cerrar', exact: true }).click();
 
-  // El miembro la ve en "Compartidas conmigo" y crea una tarea.
+  // El miembro la ve en su barra lateral (marcada como compartida) y crea una tarea.
   await member.reload();
-  await expect(member.getByText('Compartidas conmigo')).toBeVisible();
-  await member.getByRole('link', { name: 'Compras', exact: true }).click();
+  await expect(member.getByRole('link', { name: 'Compras (compartida)' })).toBeVisible();
+  await member.getByRole('link', { name: 'Compras (compartida)' }).click();
   await expect(member).toHaveURL(/\/app\/list\//);
   await member.getByLabel('Nueva tarea').fill('Comprar leche');
   await member.getByLabel('Nueva tarea').press('Enter');
@@ -52,20 +52,16 @@ test('compartir una lista, crear una tarea como miembro, asignarla y salir de la
   await assignee.selectOption({ label: memberEmail });
   await expect(owner.getByRole('link', { name: /Comprar leche.*Asignada a/ })).toBeVisible();
 
-  // El miembro la encuentra en "Asignadas a mí".
-  // En desarrollo el primer clic puede perderse mientras la ruta compila: se reintenta.
-  await expect(async () => {
-    await member.getByRole('link', { name: 'Asignadas a mí' }).click();
-    await expect(member).toHaveURL(/\/app\/assigned/, { timeout: 20_000 });
-  }).toPass({ timeout: 100_000 });
+  // El miembro la encuentra en "Asignadas a mí" (se abre desde ⌘K).
+  await member.goto('/app/assigned');
   await expect(member.getByRole('link', { name: /Comprar leche/ })).toBeVisible();
 
   // Sale de la lista: deja de verla y la asignación se limpia.
-  await member.getByRole('link', { name: 'Compras', exact: true }).hover();
+  await member.getByRole('link', { name: 'Compras (compartida)' }).hover();
   await member.getByRole('button', { name: 'Miembros de Compras' }).click();
   await member.getByRole('button', { name: 'Salir de la lista' }).click();
   await member.getByRole('alertdialog').getByRole('button', { name: 'Salir de la lista' }).click();
-  await expect(member.getByText('Compartidas conmigo')).toHaveCount(0);
+  await expect(member.getByRole('link', { name: 'Compras (compartida)' })).toHaveCount(0);
   await expect(member.getByRole('link', { name: /Comprar leche/ })).toHaveCount(0);
 
   await owner.context().close();
