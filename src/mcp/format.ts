@@ -55,6 +55,7 @@ export function formatTask(task: TaskWithDetails, lists: ReadonlyMap<string, Lis
   const long = opts.truncateDescription === true && task.description.length > DESCRIPTION_PREVIEW_CHARS;
   return {
     id: task.id,
+    short_id: task.shortId,
     title: task.title,
     description: long ? `${task.description.slice(0, DESCRIPTION_PREVIEW_CHARS)}…` : task.description,
     ...(long ? { description_truncated: true } : {}),
@@ -65,6 +66,12 @@ export function formatTask(task: TaskWithDetails, lists: ReadonlyMap<string, Lis
     due_time: task.dueTime,
     priority: task.priority,
     status: task.status,
+    state: task.state,
+    parent_id: task.parentId,
+    ...(task.childCount ? { child_count: task.childCount, progress: task.progress } : {}),
+    ...(task.blockedBy.length ? { blocked_by: task.blockedBy.map((b) => b.shortId) } : {}),
+    estimate: task.estimate,
+    recurrence: task.recurrence,
     completed_at: formatLocalTimestamp(task.completedAt, opts.timezone),
     deleted_at: formatLocalTimestamp(task.deletedAt, opts.timezone),
     tags: task.tags,

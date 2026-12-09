@@ -7,8 +7,9 @@ import type { SendPush } from '@/core/push-subscriptions';
 import { REMINDER_OPTIONS } from '@/core/reminder-options';
 import { createTag, listTags } from '@/core/tags';
 import {
-  addSubtask, completeTask, createTask, deleteSubtask, deleteTask, getTask, listTasks, moveTask, restoreTask,
-  searchTasks, uncompleteTask, updateSubtask, updateTask, type TaskWithDetails, type UpdateTaskInput,
+  addComment, addSubtask, ancestorsOf, completeTask, createTask, deleteSubtask, deleteTask, getTask, getTaskLinks, linkTasks,
+  listDescendants, listTasks, moveTask, restoreTask, searchTasks, setParent, setTaskState, uncompleteTask, unlinkTasks,
+  updateSubtask, updateTask, type TaskWithDetails, type UpdateTaskInput,
 } from '@/core/tasks';
 import { getUser } from '@/core/users';
 import type { DB } from '@/db/types';
@@ -77,6 +78,11 @@ function defineTool<S extends z.ZodObject>(def: {
 // ---------- Esquemas compartidos ----------
 
 const idOf = (what: string) => z.uuid().describe(`Id (uuid) de ${what}`);
+/** Una tarea se puede indicar por su uuid o por su ID corto (TRAB-42). */
+const taskRef = z.string().min(1).max(64).describe('Id (uuid) o ID corto (p. ej. TRAB-42) de la tarea');
+const stateEnum = z.enum(['todo', 'in_progress', 'in_review', 'done', 'canceled']);
+const estimateEnum = z.enum(['XS', 'S', 'M', 'L', 'XL']);
+const recurrenceStr = z.string().describe("Repetición: daily, weekly, monthly, yearly o weekdays, con intervalo opcional ('weekly:2' = cada 2 semanas). Necesita due_date.");
 const color = z.string().describe('Color #rrggbb');
 
 // ---------- Contexto, listas y etiquetas ----------
@@ -249,12 +255,16 @@ const taskTools = [
       include_completed: z.boolean().optional().describe('Incluir completadas (por defecto solo pendientes)'),
       limit: z.number().int().min(1).max(200).optional().describe('Máximo de resultados (por defecto 50)'),
       offset: z.number().int().min(0).optional().describe('Resultados a saltear, para paginar'),
+      states: z.array(stateEnum).optional().describe('Solo estos estados'),
+      ready: z.boolean().optional().describe('Solo las listas para arrancar (abiertas y sin bloqueos pendientes)'),
+      blocked: z.boolean().optional().describe('Solo las bloqueadas'),
     }).strict(),
     readOnly: true,
     run: async (ctx, args) => {
       const limit = args.limit ?? 50;
       const rows = await listTasks(ctx.db, ctx.userId, {
         view: args.view, listId: args.list_id, tag: args.tag, includeCompleted: args.include_completed,
+        states: args.states, ready: args.ready, blocked: args.blocked,
         limit: limit + 1, offset: args.offset ?? 0,
       });
       const page = rows.slice(0, limit);
@@ -284,7 +294,7 @@ const taskTools = [
     title: 'Ver tarea',
     description: 'Devuelve una tarea con sus subtareas y etiquetas, con la descripción completa. completed_at y deleted_at vienen como YYYY-MM-DD HH:mm en la zona horaria del usuario.',
     input: z.object({
-      task_id: idOf('la tarea'),
+      task_id: taskRef,
       include_deleted: z.boolean().optional().describe('Permitir una tarea que está en la papelera'),
     }).strict(),
     readOnly: true,
@@ -308,16 +318,22 @@ const taskTools = [
       subtasks: z.array(z.string()).max(100).optional().describe('Títulos de las subtareas (checklist)'),
       assignee_email: z.string().optional().describe('Email de la persona asignada'),
       reminder: reminder.optional(),
+      parent: taskRef.optional().describe('Tarea padre (uuid o ID corto): la nueva queda como hija, en la lista del padre'),
+      state: stateEnum.optional().describe('Estado inicial (por defecto todo)'),
+      estimate: estimateEnum.optional().describe('Tamaño estimado (pondera el progreso del padre)'),
+      recurrence: recurrenceStr.optional(),
     }).strict(),
     run: async (ctx, args) => {
-      const listId = args.list_id ?? (await getInbox(ctx.db, ctx.userId)).id;
+      const parent = args.parent ? await getTask(ctx.db, ctx.userId, args.parent) : null;
+      const listId = parent?.listId ?? args.list_id ?? (await getInbox(ctx.db, ctx.userId)).id;
       const assigneeId = args.assignee_email !== undefined
         ? await resolveAssignee(ctx, listId, args.assignee_email)
         : undefined;
       const task = await createTask(ctx.db, ctx.userId, {
         title: args.title, description: args.description, listId, dueDate: args.due_date, dueTime: args.due_time,
         priority: args.priority, tags: args.tags, subtasks: args.subtasks, assigneeId, reminder: args.reminder,
-        createdVia: createdViaFor(ctx),
+        createdVia: createdViaFor(ctx), parentId: parent?.id, state: args.state, estimate: args.estimate,
+        recurrence: args.recurrence,
       });
       if (task.assigneeId && assignmentChanged(null, task.assigneeId, ctx.userId)) {
         await notifyAssignmentSafely(ctx.db, ctx.userId, task.id, senderOf(ctx));
@@ -333,7 +349,7 @@ const taskTools = [
       + 'todas las subtareas (las que no incluyas, con su id, se borran). due_date/due_time en null los quitan (sin fecha '
       + 'no hay hora). assignee_email null quita la asignación. Para cambiar de lista usá move_task. reminder: tu recordatorio (null lo quita).',
     input: z.object({
-      task_id: idOf('la tarea'),
+      task_id: taskRef,
       title: z.string().optional(),
       description: z.string().optional(),
       due_date: dateStr.nullable().optional().describe(DATE_HELP),
@@ -347,6 +363,8 @@ const taskTools = [
       }).strict()).max(100).optional(),
       assignee_email: z.string().nullable().optional().describe('Email de la persona asignada; null la quita'),
       reminder: reminder.optional(),
+      estimate: estimateEnum.nullable().optional(),
+      recurrence: recurrenceStr.nullable().optional(),
     }).strict(),
     destructive: true,
     idempotent: true,
@@ -354,6 +372,7 @@ const taskTools = [
       const input: UpdateTaskInput = {
         title: args.title, description: args.description, dueDate: args.due_date, dueTime: args.due_time,
         priority: args.priority, tags: args.tags, subtasks: args.subtasks, reminder: args.reminder,
+        estimate: args.estimate, recurrence: args.recurrence,
       };
       let before: string | null = null;
       if (args.assignee_email !== undefined) {
@@ -361,7 +380,7 @@ const taskTools = [
         before = current.assigneeId;
         input.assigneeId = await resolveAssignee(ctx, current.listId, args.assignee_email);
       }
-      const task = await updateTask(ctx.db, ctx.userId, args.task_id, input);
+      const task = await updateTask(ctx.db, ctx.userId, args.task_id, input, { via: createdViaFor(ctx) });
       if (args.assignee_email !== undefined && assignmentChanged(before, task.assigneeId, ctx.userId)) {
         await notifyAssignmentSafely(ctx.db, ctx.userId, task.id, senderOf(ctx));
       }
@@ -372,35 +391,35 @@ const taskTools = [
     name: 'complete_task',
     title: 'Completar tarea',
     description: 'Marca la tarea como completada.',
-    input: z.object({ task_id: idOf('la tarea') }).strict(),
+    input: z.object({ task_id: taskRef }).strict(),
     idempotent: true,
-    run: async (ctx, args) => taskOut(ctx, await completeTask(ctx.db, ctx.userId, args.task_id)),
+    run: async (ctx, args) => taskOut(ctx, await completeTask(ctx.db, ctx.userId, args.task_id, { via: createdViaFor(ctx) })),
   }),
   defineTool({
     name: 'uncomplete_task',
     title: 'Reabrir tarea',
     description: 'Vuelve a dejar pendiente una tarea completada.',
-    input: z.object({ task_id: idOf('la tarea') }).strict(),
+    input: z.object({ task_id: taskRef }).strict(),
     idempotent: true,
-    run: async (ctx, args) => taskOut(ctx, await uncompleteTask(ctx.db, ctx.userId, args.task_id)),
+    run: async (ctx, args) => taskOut(ctx, await uncompleteTask(ctx.db, ctx.userId, args.task_id, { via: createdViaFor(ctx) })),
   }),
   defineTool({
     name: 'move_task',
     title: 'Mover tarea',
     description: 'Mueve la tarea a otra lista (indicala por id: los nombres de lista pueden repetirse en carpetas distintas). Si la persona asignada no tiene acceso a la lista nueva, se quita la asignación.',
-    input: z.object({ task_id: idOf('la tarea'), list_id: idOf('la lista destino') }).strict(),
+    input: z.object({ task_id: taskRef, list_id: idOf('la lista destino') }).strict(),
     idempotent: true,
-    run: async (ctx, args) => taskOut(ctx, await moveTask(ctx.db, ctx.userId, args.task_id, args.list_id)),
+    run: async (ctx, args) => taskOut(ctx, await moveTask(ctx.db, ctx.userId, args.task_id, args.list_id, { via: createdViaFor(ctx) })),
   }),
   defineTool({
     name: 'delete_task',
     title: 'Borrar tarea',
     description: 'Manda la tarea a la papelera (se borra sola a los 30 días; se recupera con restore_task).',
-    input: z.object({ task_id: idOf('la tarea') }).strict(),
+    input: z.object({ task_id: taskRef }).strict(),
     destructive: true,
     idempotent: true,
-    run: async ({ db, userId }, args) => {
-      await deleteTask(db, userId, args.task_id);
+    run: async (ctx, args) => {
+      await deleteTask(ctx.db, ctx.userId, args.task_id, { via: createdViaFor(ctx) });
       return { deleted: true, task_id: args.task_id };
     },
   }),
@@ -408,9 +427,97 @@ const taskTools = [
     name: 'restore_task',
     title: 'Restaurar tarea',
     description: 'Saca una tarea de la papelera.',
-    input: z.object({ task_id: idOf('la tarea') }).strict(),
+    input: z.object({ task_id: taskRef }).strict(),
     idempotent: true,
-    run: async (ctx, args) => taskOut(ctx, await restoreTask(ctx.db, ctx.userId, args.task_id)),
+    run: async (ctx, args) => taskOut(ctx, await restoreTask(ctx.db, ctx.userId, args.task_id, { via: createdViaFor(ctx) })),
+  }),
+];
+
+// ---------- Issues: estados, jerarquía, vínculos y comentarios ----------
+
+const issueTools = [
+  defineTool({
+    name: 'set_status',
+    title: 'Cambiar estado',
+    description:
+      'Cambia el estado de una tarea: todo (Por hacer), in_progress (En curso), in_review (En revisión), done (Hecha) o '
+      + 'canceled (Cancelada). done y canceled la cierran. Si una hija arranca, su padre pasa solo a En curso.',
+    input: z.object({ task_id: taskRef, state: stateEnum }).strict(),
+    idempotent: true,
+    run: async (ctx, args) => taskOut(ctx, await setTaskState(ctx.db, ctx.userId, args.task_id, args.state, { via: createdViaFor(ctx) })),
+  }),
+  defineTool({
+    name: 'set_parent',
+    title: 'Cambiar tarea padre',
+    description: 'Convierte la tarea en hija de otra de la misma lista (hasta 3 niveles, sin ciclos). parent null la deja suelta.',
+    input: z.object({ task_id: taskRef, parent: taskRef.nullable() }).strict(),
+    idempotent: true,
+    run: async (ctx, args) => taskOut(ctx, await setParent(ctx.db, ctx.userId, args.task_id, args.parent, { via: createdViaFor(ctx) })),
+  }),
+  defineTool({
+    name: 'get_task_tree',
+    title: 'Ver árbol de una tarea',
+    description: 'Devuelve la tarea con sus hijas y nietas (con estado y progreso), sus ancestros y sus vínculos.',
+    input: z.object({ task_id: taskRef }).strict(),
+    readOnly: true,
+    run: async (ctx, args) => {
+      const task = await getTask(ctx.db, ctx.userId, args.task_id);
+      const all = await listDescendants(ctx.db, ctx.userId, [task.id]);
+      const node = (t: TaskWithDetails): Record<string, unknown> => ({
+        short_id: t.shortId, id: t.id, title: t.title, state: t.state, due_date: t.dueDate, progress: t.progress,
+        blocked_by: t.blockedBy.map((b) => b.shortId),
+        children: all.filter((c) => c.parentId === t.id).map(node),
+      });
+      const links = await getTaskLinks(ctx.db, ctx.userId, task.id);
+      const refs = (l: { shortId: string; title: string }[]) => l.map((r) => `${r.shortId} ${r.title}`);
+      return {
+        ancestors: (await ancestorsOf(ctx.db, ctx.userId, task.id)).map((a) => `${a.shortId} ${a.title}`),
+        tree: node(task),
+        links: {
+          blocked_by: refs(links.blockedBy), blocks: refs(links.blocks), relates: refs(links.relates),
+          duplicate_of: refs(links.duplicateOf), spawned_from: refs(links.spawnedFrom),
+        },
+      };
+    },
+  }),
+  defineTool({
+    name: 'link_tasks',
+    title: 'Vincular tareas',
+    description:
+      'Vincula dos tareas (uuid o ID corto). kind: blocks (task_id bloquea a other), blocked_by (task_id está bloqueada '
+      + 'por other), relates, duplicates (task_id es duplicada de other: se cancela) o spawned_from (task_id surgió de other). '
+      + 'No se permiten ciclos de bloqueo.',
+    input: z.object({ task_id: taskRef, other: taskRef, kind: z.enum(['blocks', 'blocked_by', 'relates', 'duplicates', 'spawned_from']) }).strict(),
+    idempotent: true,
+    run: async (ctx, args) => {
+      const links = await linkTasks(ctx.db, ctx.userId, args.task_id, args.other, args.kind, { via: createdViaFor(ctx) });
+      const out = (l: { linkId: string; shortId: string; title: string }[]) => l.map((r) => ({ link_id: r.linkId, task: `${r.shortId} ${r.title}` }));
+      return {
+        blocked_by: out(links.blockedBy), blocks: out(links.blocks), relates: out(links.relates),
+        duplicate_of: out(links.duplicateOf), spawned_from: out(links.spawnedFrom),
+      };
+    },
+  }),
+  defineTool({
+    name: 'unlink_tasks',
+    title: 'Quitar vínculo',
+    description: 'Borra un vínculo por su link_id (lo devuelven link_tasks y get_task_tree no; usá link_tasks para verlos).',
+    input: z.object({ link_id: idOf('el vínculo') }).strict(),
+    destructive: true,
+    run: async (ctx, args) => {
+      await unlinkTasks(ctx.db, ctx.userId, args.link_id, { via: createdViaFor(ctx) });
+      return { unlinked: true };
+    },
+  }),
+  defineTool({
+    name: 'add_comment',
+    title: 'Comentar',
+    description: 'Agrega un comentario a la actividad de la tarea. @nombre o @email avisa a esa persona de la lista.',
+    input: z.object({ task_id: taskRef, text: z.string().describe('Texto del comentario (máx. 5000)') }).strict(),
+    run: async (ctx, args) => {
+      await addComment(ctx.db, ctx.userId, args.task_id, args.text, { via: createdViaFor(ctx) });
+      return { commented: true };
+    },
   }),
 ];
 
@@ -421,7 +528,7 @@ const subtaskTools = [
     name: 'add_subtask',
     title: 'Agregar subtarea',
     description: 'Agrega una subtarea al final del checklist de la tarea.',
-    input: z.object({ task_id: idOf('la tarea'), title: z.string() }).strict(),
+    input: z.object({ task_id: taskRef, title: z.string() }).strict(),
     run: async (ctx, args) => taskOut(ctx, await addSubtask(ctx.db, ctx.userId, args.task_id, args.title)),
   }),
   defineTool({
@@ -502,7 +609,7 @@ const sharingTools = [
 ];
 
 export const TOOLS: ToolDefinition[] = [
-  ...contextTools, ...listTools, ...taskTools, ...subtaskTools, ...tagTools, ...sharingTools,
+  ...contextTools, ...listTools, ...taskTools, ...issueTools, ...subtaskTools, ...tagTools, ...sharingTools,
 ];
 
 const TOOLS_BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
