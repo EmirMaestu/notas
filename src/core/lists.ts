@@ -145,16 +145,39 @@ export interface CreateListInput {
   color?: string | null;
   folderId?: string | null;
   externalId?: string;
+  /** Clave de los IDs cortos (por defecto, sacada del nombre). */
+  key?: string;
+  statesEnabled?: boolean;
+}
+
+/** Clave sugerida para una lista: las primeras 4 letras o dígitos del nombre, en mayúsculas. */
+export function suggestListKey(name: string): string {
+  const ascii = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '');
+  return ascii.slice(0, 4).toUpperCase() || 'NOTA';
+}
+
+export function checkListKey(key: unknown): string {
+  if (typeof key !== 'string' || !/^[A-Za-z0-9]{1,6}$/.test(key.trim())) {
+    throw new ValidationError('La clave tiene que tener de 1 a 6 letras o números (por ejemplo TRAB)');
+  }
+  return key.trim().toUpperCase();
+}
+
+function checkStatesEnabled(value: unknown): boolean {
+  if (typeof value !== 'boolean') throw new ValidationError('«Usa estados» debe ser verdadero o falso');
+  return value;
 }
 
 export async function createList(db: DB, userId: string, input: CreateListInput): Promise<List> {
   const name = cleanName(input.name);
   const color = checkColor(input.color) ?? null;
   const folderId = input.folderId ? (await getFolder(db, userId, input.folderId)).id : null;
+  const key = input.key !== undefined ? checkListKey(input.key) : suggestListKey(name);
+  const statesEnabled = input.statesEnabled !== undefined ? checkStatesEnabled(input.statesEnabled) : true;
   try {
     const [list] = await db
       .insert(lists)
-      .values({ userId, name, color, folderId, externalId: input.externalId ?? null })
+      .values({ userId, name, color, folderId, key, statesEnabled, externalId: input.externalId ?? null })
       .returning();
     return list;
   } catch (err) {
@@ -168,6 +191,8 @@ export interface UpdateListInput {
   color?: string | null;
   folderId?: string | null;
   sortOrder?: number;
+  key?: string;
+  statesEnabled?: boolean;
 }
 
 export async function updateList(db: DB, userId: string, listId: string, input: UpdateListInput): Promise<List> {
@@ -188,6 +213,8 @@ export async function updateList(db: DB, userId: string, listId: string, input: 
     }
     patch.sortOrder = input.sortOrder;
   }
+  if (input.key !== undefined) patch.key = checkListKey(input.key);
+  if (input.statesEnabled !== undefined) patch.statesEnabled = checkStatesEnabled(input.statesEnabled);
   if (Object.keys(patch).length === 0) return list;
   const [updated] = await db.update(lists).set(patch).where(eq(lists.id, list.id)).returning();
   return updated;
@@ -211,6 +238,13 @@ export async function deleteList(db: DB, userId: string, listId: string): Promis
       .update(tasks)
       .set({ assigneeId: null, updatedAt: now })
       .where(and(eq(tasks.listId, list.id), ne(tasks.assigneeId, userId)));
+    // Las que van a la Bandeja reciben números nuevos (los IDs cortos de la Bandeja no se repiten).
+    const moving = await tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.listId, list.id)).orderBy(asc(tasks.number));
+    for (const t of moving) {
+      const [row] = await tx.update(lists).set({ nextNumber: sql`${lists.nextNumber} + 1` }).where(eq(lists.id, inbox.id))
+        .returning({ next: lists.nextNumber });
+      await tx.update(tasks).set({ number: row.next - 1 }).where(eq(tasks.id, t.id));
+    }
     const trashed = await tx
       .update(tasks)
       .set({ deletedAt: now, updatedAt: now, listId: inbox.id })
