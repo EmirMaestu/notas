@@ -58,6 +58,7 @@ La carpeta [`deploy/`](deploy) trae lo necesario para un VPS con Docker Compose 
 - `.env.production.example`: plantilla de `~/notas/.env` en el servidor (`POSTGRES_PASSWORD`, `INVITE_CODE`, `APP_URL`, `TRUSTED_PROXY_HOPS` y opcionalmente `VAPID_*`).
 - `notas.caddy`: sitio de Caddy de ejemplo (cambiá `notas.example.com` por tu dominio); HTTPS automático y sin buffer para el SSE del MCP.
 - `deploy.sh`: sube el commit actual por SSH, construye en el servidor, verifica `/api/health` y vuelve a la versión anterior si falla.
+- `cambiar-dominio.sh`: se corre en el VPS para pasar a otro dominio (Caddy, `APP_URL` y redirección desde el viejo), con vuelta atrás si falla.
 - `backup.sh` y `restore.md`: backups diarios con retención y cómo restaurar.
 
 Pasos resumidos:
