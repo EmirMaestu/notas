@@ -1,20 +1,21 @@
 import bcrypt from 'bcryptjs';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { lists, users } from '@/db/schema';
 import type { DB } from '@/db/types';
 import { DEFAULT_TIMEZONE, canonicalTimezone } from './dates';
 import { NotFoundError, ValidationError, isUniqueViolation, isUuid } from './errors';
 
 export type User = typeof users.$inferSelect;
-/** Usuario sin el hash de la contraseña: es lo único que sale de este módulo. */
-export type PublicUser = Omit<User, 'passwordHash'>;
+/** Usuario sin sus credenciales: es lo único que sale de este módulo. */
+export type PublicUser = Omit<User, 'passwordHash' | 'googleSub'>;
 
-// Hash bcrypt (costo 10) de un valor aleatorio; permite igualar el tiempo de respuesta cuando el email no existe.
+// Hash bcrypt (costo 10) de un valor aleatorio; permite igualar el tiempo de respuesta cuando el email no existe o no tiene contraseña.
 const DUMMY_HASH = '$2a$10$A/29KOVn48snZfqFFkYgMOBFGZXsbN0X563XghEa8ae7Z363xWSka';
 
 function toPublic(user: User): PublicUser {
   const publicUser: Partial<User> = { ...user };
   delete publicUser.passwordHash;
+  delete publicUser.googleSub;
   return publicUser as PublicUser;
 }
 
@@ -35,7 +36,15 @@ function checkTimezone(timezone: string): string {
   return canonical;
 }
 
-/** Crea el usuario y su lista Bandeja. */
+async function insertUser(db: DB, values: typeof users.$inferInsert): Promise<PublicUser> {
+  return db.transaction(async (tx) => {
+    const [user] = await tx.insert(users).values(values).returning();
+    await tx.insert(lists).values({ userId: user.id, name: 'Bandeja', isInbox: true, key: 'BAND' });
+    return toPublic(user);
+  });
+}
+
+/** Crea un usuario con contraseña y su lista Bandeja. La web ya no lo usa (las altas son con Google): scripts y tests. */
 export async function createUser(db: DB, input: CreateUserInput): Promise<PublicUser> {
   if (typeof input.email !== 'string') throw new ValidationError('Email inválido');
   if (typeof input.password !== 'string') throw new ValidationError('La contraseña debe ser texto');
@@ -53,23 +62,60 @@ export async function createUser(db: DB, input: CreateUserInput): Promise<Public
 
   const passwordHash = await bcrypt.hash(input.password, 10);
   try {
-    return await db.transaction(async (tx) => {
-      const [user] = await tx
-        .insert(users)
-        .values({ email, passwordHash, name, timezone })
-        .returning();
-      await tx.insert(lists).values({ userId: user.id, name: 'Bandeja', isInbox: true, key: 'BAND' });
-      return toPublic(user);
-    });
+    return await insertUser(db, { email, passwordHash, name, timezone });
   } catch (err) {
     if (isUniqueViolation(err)) throw new ValidationError('Ya existe un usuario con ese email');
     throw err;
   }
 }
 
+/** Identidad que Google ya verificó (ver src/lib/google-oauth.ts). */
+export interface GoogleIdentity {
+  sub: string;
+  email: string;
+  name: string;
+  /** Google garantiza que quien entra controla HOY ese email (Gmail o Google Workspace). */
+  emailAuthoritative: boolean;
+}
+
+/**
+ * Devuelve el usuario de esa cuenta de Google. La primera vez vincula la cuenta existente con el mismo email
+ * o, si no hay, crea una nueva.
+ */
+export async function findOrCreateGoogleUser(db: DB, identity: GoogleIdentity): Promise<PublicUser> {
+  const bySub = () => db.query.users.findFirst({ where: eq(users.googleSub, identity.sub) });
+  const known = await bySub();
+  if (known) return toPublic(known);
+
+  const email = identity.email.trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) throw new ValidationError('Email inválido');
+  const existing = await db.query.users.findFirst({ where: eq(users.email, email) });
+  if (existing) {
+    // Sin esa garantía, el email pudo cambiar de dueño después de verificarse en Google: no alcanza para vincular.
+    if (existing.googleSub || !identity.emailAuthoritative) {
+      throw new ValidationError('Ya existe un usuario con ese email');
+    }
+    const [linked] = await db.update(users).set({ googleSub: identity.sub })
+      .where(and(eq(users.id, existing.id), isNull(users.googleSub))).returning();
+    if (linked) return toPublic(linked);
+  } else {
+    try {
+      return await insertUser(db, {
+        email, googleSub: identity.sub, name: identity.name.trim().slice(0, 100), timezone: DEFAULT_TIMEZONE,
+      });
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+    }
+  }
+  // Otro ingreso simultáneo ganó la carrera: si fue el de esta misma cuenta de Google, sirve igual.
+  const winner = await bySub();
+  if (!winner) throw new ValidationError('Ya existe un usuario con ese email');
+  return toPublic(winner);
+}
+
 export async function verifyCredentials(db: DB, email: string, password: string): Promise<PublicUser | null> {
   const user = await db.query.users.findFirst({ where: eq(users.email, email.trim().toLowerCase()) });
-  if (!user) {
+  if (!user?.passwordHash) {
     await bcrypt.compare(password, DUMMY_HASH);
     return null;
   }

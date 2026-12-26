@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signInWithGoogle } from './google';
 
 test('notificaciones: /sw.js, recordatorio en el detalle y preferencias en Configuración', async ({ page, request }) => {
   const sw = await request.get('/sw.js');
@@ -7,11 +8,8 @@ test('notificaciones: /sw.js, recordatorio en el detalle y preferencias en Confi
   expect(await sw.text()).toContain('notificationclick');
 
   const email = `e2e-avisos-${Date.now()}@example.com`;
-  await page.goto('/registro');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Contraseña').fill('contraseña-e2e');
-  await page.getByLabel('Código de invitación').fill('e2e-invite');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.goto('/login');
+  await signInWithGoogle(page, email);
   await expect(page).toHaveURL(/\/app\/today/);
 
   // En «Hoy» el agregado rápido pone la fecha de hoy (sin hora): opciones «el mismo día» / «el día anterior».

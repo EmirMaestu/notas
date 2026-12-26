@@ -1,20 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { signInWithGoogle } from './google';
 import { mcpCall, mcpStatus, toolJson } from './mcp-helpers';
 
 const BASE = 'http://localhost:3100';
 const RESOURCE = `${BASE}/mcp`;
 
-async function fillRegistration(page: Page, email: string) {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Contraseña').fill('contraseña-e2e');
-  await page.getByLabel('Código de invitación').fill('e2e-invite');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
-}
-
 test('token personal: se crea en Configuración, opera por MCP y se revoca', async ({ page, request }) => {
-  await page.goto('/registro');
-  await fillRegistration(page, `mcp-${Date.now()}@example.com`);
+  await page.goto('/login');
+  await signInWithGoogle(page, `mcp-${Date.now()}@example.com`);
   await expect(page).toHaveURL(/\/app\/today/);
 
   await page.getByRole('link', { name: 'Configuración' }).click();
@@ -66,12 +60,10 @@ test('OAuth: registro dinámico, alta con consentimiento, token, MCP, refresh y 
   // El "cliente" no existe: se intercepta la vuelta a su redirect_uri.
   await page.route('http://127.0.0.1:4999/**', (route) => route.fulfill({ status: 200, contentType: 'text/plain', body: 'listo' }));
 
-  // Sin sesión: login → "Registrate" conserva next → vuelve al consentimiento.
+  // Sin sesión: login → alta con Google → vuelve al consentimiento.
   await page.goto(`/oauth/authorize?${query}`);
   await expect(page).toHaveURL(/\/login\?next=/);
-  await page.getByRole('link', { name: 'Registrate' }).click();
-  await expect(page).toHaveURL(/\/registro\?next=/);
-  await fillRegistration(page, `oauth-${Date.now()}@example.com`);
+  await signInWithGoogle(page, `oauth-${Date.now()}@example.com`);
   await expect(page.getByRole('heading', { name: 'Cliente e2e quiere acceder a tus tareas de Notas' })).toBeVisible();
   await expect(page.getByText('127.0.0.1:4999').first()).toBeVisible();
   await page.getByRole('button', { name: 'Permitir' }).click();

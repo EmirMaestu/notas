@@ -5,7 +5,7 @@
 | Plan | Contenido | Estado |
 |---|---|---|
 | 1 — Núcleo | Next.js + Drizzle + lógica de tareas/listas/etiquetas/papelera/vistas, parser de agregado rápido | Hecho |
-| 2 — Web | Login/registro con `INVITE_CODE`, sesiones propias, UI de 3 columnas, detalle, configuración | Hecho |
+| 2 — Web | Login con Google (alta automática) y con contraseña para las cuentas anteriores, sesiones propias, UI de 3 columnas, detalle, configuración | Hecho |
 | 3 — Compartir | Listas compartidas (`list_members`), asignación (`assignee_id`), vista "Asignadas a mí" | Hecho |
 | 4 — MCP | `/mcp` sin estado (SDK `@modelcontextprotocol/server` 2.3.1), OAuth 2.1 (DCR + PKCE S256 + `resource` + `iss`, rotación de refresh), tokens personales `ntk_`, Configuración → "Conexión con IA" | Hecho |
 | 5 — Despliegue | Docker Compose (app standalone + Postgres 16) detrás de un reverse proxy, migraciones al arrancar, limpieza diaria en el proceso, `/api/health`, backups diarios (14 días), `deploy/deploy.sh` con releases y vuelta atrás automática | Hecho |
@@ -19,7 +19,7 @@ Resumen; el detalle está en el [README](../README.md) y, para el diseño comple
 [`superpowers/plans/2026-10-10-notas-5-despliegue.md`](superpowers/plans/2026-10-10-notas-5-despliegue.md).
 
 1. En tu VPS (con Docker y Compose) crear `~/notas/.env` a partir de `deploy/.env.production.example`
-   (`chmod 600`): `POSTGRES_PASSWORD`, `INVITE_CODE`, `APP_URL=https://notas.example.com`, `TRUSTED_PROXY_HOPS`. Opcional: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` para las notificaciones push (ver Plan 7, Task B1).
+   (`chmod 600`): `POSTGRES_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APP_URL=https://notas.example.com`, `TRUSTED_PROXY_HOPS`. Opcional: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` para las notificaciones push (ver Plan 7, Task B1).
 2. Configurar el reverse proxy hacia `127.0.0.1:3200`. Con el Caddy del sistema: copiar `deploy/notas.caddy`
    (con tu dominio) a `/etc/caddy/notas.caddy` e importarlo al final del `Caddyfile` con `import notas.caddy`;
    luego `caddy validate` y `systemctl reload caddy`.

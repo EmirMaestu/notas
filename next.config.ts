@@ -11,7 +11,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', 'web-push'],
   // Nadie puede embeber la app en un iframe (protege el botón "Permitir" del consentimiento OAuth).
   async headers() {
-    const noReferrer = [{ key: 'Referrer-Policy', value: 'no-referrer' }];
+    // same-origin y no no-referrer: con no-referrer el navegador manda «Origin: null» en los formularios enviados
+    // antes de que cargue el JS, y la acción del consentimiento OAuth fallaba. A otros sitios no va nada igual.
+    const noLeak = [{ key: 'Referrer-Policy', value: 'same-origin' }];
     return [
       {
         source: '/:path*',
@@ -21,9 +23,10 @@ const nextConfig: NextConfig = {
         ],
       },
       // Estas URLs llevan en la query client_id, state, code_challenge o ?next=: no deben filtrarse por Referer.
-      { source: '/oauth/:path*', headers: noReferrer },
-      { source: '/login', headers: noReferrer },
-      { source: '/registro', headers: noReferrer },
+      { source: '/oauth/:path*', headers: noLeak },
+      { source: '/login', headers: noLeak },
+      { source: '/registro', headers: noLeak },
+      { source: '/auth/:path*', headers: noLeak },
       // Service worker: siempre fresco (con updateViaCache: 'none' el navegador revalida sw.js en cada chequeo).
       // Scope "/": sw.js está en la raíz, así que no hace falta Service-Worker-Allowed.
       {

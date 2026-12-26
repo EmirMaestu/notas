@@ -1,14 +1,12 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { signInWithGoogle } from './google';
 
 /** Registra un usuario en un contexto de navegador propio (cookies separadas) y devuelve su página. */
 async function register(browser: Browser, email: string): Promise<Page> {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto('/registro');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Contraseña').fill('contraseña-e2e');
-  await page.getByLabel('Código de invitación').fill('e2e-invite');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.goto('/login');
+  await signInWithGoogle(page, email);
   await expect(page).toHaveURL(/\/app\/today/);
   return page;
 }

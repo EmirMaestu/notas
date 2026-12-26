@@ -10,7 +10,10 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 export const users = pgTable('users', {
   id: id(),
   email: text('email').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
+  /** NULL = la cuenta se creó con Google y no tiene contraseña. */
+  passwordHash: text('password_hash'),
+  /** Identificador estable de la cuenta de Google (claim `sub`). NULL = nunca entró con Google. */
+  googleSub: text('google_sub').unique(),
   name: text('name').notNull().default(''),
   timezone: text('timezone').notNull().default(DEFAULT_TIMEZONE),
   /** Recordatorio por defecto para tareas con hora (minutos antes: 0, 15 o 60). NULL = ninguno. */
