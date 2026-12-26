@@ -23,19 +23,22 @@ PGlite en desarrollo · SDK oficial de MCP · Vitest y Playwright.
 
 ```bash
 npm install
-cp .env.example .env.local   # y completá INVITE_CODE, p. ej. INVITE_CODE=mi-codigo
+cp .env.example .env.local   # y completá GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET
 npm run dev                  # http://localhost:3000
 ```
 
 Sin `DATABASE_URL`, `npm run dev` usa una base PGlite local en `.data/pglite`: no hace falta Docker ni Postgres.
-Para crear tu usuario, abrí `/registro` e ingresá el código de invitación.
+Para crear tu usuario, abrí `/login` y elegí **Continuar con Google**: la cuenta se crea sola la primera vez. Para eso
+hace falta un cliente OAuth de tipo «Aplicación web» en [Google Cloud](https://console.cloud.google.com/auth/clients)
+con `http://localhost:3000/auth/google/callback` como URI de redireccionamiento. Sin Google también podés cargar datos
+de muestra: `PGLITE_DIR=.data/demo npx tsx scripts/seed-demo.ts` y entrar con el usuario demo.
 
 Variables (ver `.env.example`):
 
 | Variable | Descripción |
 |---|---|
 | `DATABASE_URL` | Conexión a Postgres. Vacía = PGlite local. |
-| `INVITE_CODE` | Código para registrarse. Vacío = registro deshabilitado. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Cliente OAuth para «Continuar con Google» (redirección: `<APP_URL>/auth/google/callback`). Vacías = sin botón y sin cuentas nuevas. |
 | `APP_URL` | URL pública sin barra final; es el issuer de OAuth y la base del MCP. Obligatoria en producción. |
 | `TRUSTED_PROXY_HOPS` | Cantidad de proxies delante de la app (para obtener la IP real del cliente). |
 | `NOTAS_DISABLE_MAINTENANCE` | `1` = no programar la limpieza diaria. |
@@ -55,7 +58,7 @@ npm run typecheck
 La carpeta [`deploy/`](deploy) trae lo necesario para un VPS con Docker Compose y un reverse proxy:
 
 - `docker-compose.yml`: la app (build standalone) y PostgreSQL 16. La app escucha en `127.0.0.1:3200`.
-- `.env.production.example`: plantilla de `~/notas/.env` en el servidor (`POSTGRES_PASSWORD`, `INVITE_CODE`, `APP_URL`, `TRUSTED_PROXY_HOPS` y opcionalmente `VAPID_*`).
+- `.env.production.example`: plantilla de `~/notas/.env` en el servidor (`POSTGRES_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APP_URL`, `TRUSTED_PROXY_HOPS` y opcionalmente `VAPID_*`).
 - `notas.caddy`: sitio de Caddy de ejemplo (cambiá `notas.example.com` por tu dominio); HTTPS automático y sin buffer para el SSE del MCP.
 - `deploy.sh`: sube el commit actual por SSH, construye en el servidor, verifica `/api/health` y vuelve a la versión anterior si falla.
 - `backup.sh` y `restore.md`: backups diarios con retención y cómo restaurar.
@@ -96,7 +99,7 @@ Herramientas expuestas: contexto de fecha, listas, etiquetas, búsqueda y listad
 
 ## Seguridad
 
-- Registro **solo por invitación** (`INVITE_CODE`); sin código configurado, el registro está cerrado.
+- Las cuentas nuevas se crean **solo con Google** (OpenID Connect con PKCE, `state` y `nonce`) y el registro es abierto: cualquiera con cuenta de Google puede entrar, y solo ve lo suyo. Las cuentas anteriores siguen entrando con su contraseña.
 - Contraseñas con bcrypt; las sesiones y los tokens (personales y OAuth) se guardan **hasheados**.
 - OAuth 2.1 con PKCE S256, validación de `resource` y rotación de refresh tokens.
 - Límites de frecuencia en login/registro y OAuth; los puertos de la app y de Postgres se publican solo en `127.0.0.1`.

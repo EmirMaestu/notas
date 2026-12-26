@@ -1,13 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { signInWithGoogle } from './google';
 
-test('registro, tarea con agregado rápido, detalle, completar y papelera', async ({ page }) => {
+test('alta con Google, tarea con agregado rápido, detalle, completar y papelera', async ({ page }) => {
   const email = `e2e-${Date.now()}@example.com`;
 
-  await page.goto('/registro');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Contraseña').fill('contraseña-e2e');
-  await page.getByLabel('Código de invitación').fill('e2e-invite');
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.goto('/login');
+  await signInWithGoogle(page, email);
   await expect(page).toHaveURL(/\/app\/today/);
 
   await page.getByLabel('Nueva tarea').fill('Comprar pan !alta #super');

@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { lists } from '@/db/schema';
 import type { DB } from '@/db/types';
 import { NotFoundError, ValidationError } from '@/core/errors';
-import { createUser, getUser, updateUserTimezone, verifyCredentials } from '@/core/users';
+import { createUser, findOrCreateGoogleUser, getUser, updateUserTimezone, verifyCredentials } from '@/core/users';
 import { createTestDb } from '../helpers/db';
 
 let db: DB;
@@ -79,6 +79,38 @@ describe('verifyCredentials', () => {
     expect(await verifyCredentials(db, 'a@b.com', 'otra-cosa')).toBeNull();
     expect(await verifyCredentials(db, 'nadie@b.com', 'contraseña-segura')).toBeNull();
     expect('passwordHash' in (await verifyCredentials(db, 'a@b.com', 'contraseña-segura'))!).toBe(false);
+  });
+});
+
+describe('findOrCreateGoogleUser', () => {
+  const ana = { sub: 'g-1', email: 'Ana@gmail.com', name: 'Ana', emailAuthoritative: true };
+
+  it('crea la cuenta con su Bandeja, sin contraseña, y la reconoce por sub aunque cambie el email', async () => {
+    const user = await findOrCreateGoogleUser(db, ana);
+    expect(user).toMatchObject({ email: 'ana@gmail.com', name: 'Ana' });
+    expect('googleSub' in user || 'passwordHash' in user).toBe(false);
+    expect(await db.select().from(lists).where(eq(lists.userId, user.id))).toHaveLength(1);
+    expect((await findOrCreateGoogleUser(db, { ...ana, email: 'otra@gmail.com' })).id).toBe(user.id);
+    expect(await verifyCredentials(db, 'ana@gmail.com', '')).toBeNull();
+  });
+
+  it('vincula una cuenta con contraseña existente y la contraseña sigue sirviendo', async () => {
+    const user = await createUser(db, { email: 'ana@gmail.com', password: '12345678' });
+    expect((await findOrCreateGoogleUser(db, ana)).id).toBe(user.id);
+    expect((await verifyCredentials(db, 'ana@gmail.com', '12345678'))?.id).toBe(user.id);
+  });
+
+  it('no vincula si Google no garantiza el email o si ya hay otra cuenta de Google', async () => {
+    await createUser(db, { email: 'ana@empresa.com', password: '12345678' });
+    const weak = { ...ana, email: 'ana@empresa.com', emailAuthoritative: false };
+    await expect(findOrCreateGoogleUser(db, weak)).rejects.toThrow(ValidationError);
+    await findOrCreateGoogleUser(db, ana);
+    await expect(findOrCreateGoogleUser(db, { ...ana, sub: 'g-2' })).rejects.toThrow(ValidationError);
+  });
+
+  it('dos primeros ingresos simultáneos terminan en la misma cuenta', async () => {
+    const [a, b] = await Promise.all([findOrCreateGoogleUser(db, ana), findOrCreateGoogleUser(db, ana)]);
+    expect(a.id).toBe(b.id);
   });
 });
 

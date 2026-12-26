@@ -64,6 +64,13 @@
       "when": 1796789696882,
       "tag": "0008_fearless_lady_deathstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798257914621,
+      "tag": "0009_yielding_lady_bullseye",
+      "breakpoints": true
     }
   ]
 }
