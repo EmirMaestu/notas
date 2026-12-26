@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, CircleAlert } from 'lucide-react';
+import Link from 'next/link';
 import { useActionState } from 'react';
 import type { AuthState } from '@/app/(auth)/actions';
 import { btn, field } from './ui';
@@ -86,6 +87,9 @@ export function LoginForm({ action, next, googleEnabled, initialError }: {
           Ingresar
         </button>
       </form>
+      <p className="text-center text-meta text-muted">
+        <Link href="/privacidad" className="underline underline-offset-2 hover:text-fg">Política de privacidad</Link>
+      </p>
     </div>
   );
 }

@@ -44,3 +44,10 @@ test('alta con Google, tarea con agregado rápido, detalle, completar y papelera
   await page.goto('/app/today');
   await expect(page).toHaveURL(/\/login/);
 });
+
+test('la política de privacidad es pública y se llega desde el login', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Política de privacidad' }).click();
+  await expect(page).toHaveURL(/\/privacidad$/);
+  await expect(page.getByRole('heading', { name: 'Política de privacidad' })).toBeVisible();
+});
