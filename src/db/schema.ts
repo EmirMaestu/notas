@@ -14,6 +14,8 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash'),
   /** Identificador estable de la cuenta de Google (claim `sub`). NULL = nunca entró con Google. */
   googleSub: text('google_sub').unique(),
+  /** Identificador de la cuenta Patio (claim `sub`). NULL = todavía no entró con Patio. */
+  patioSub: text('patio_sub').unique(),
   name: text('name').notNull().default(''),
   timezone: text('timezone').notNull().default(DEFAULT_TIMEZONE),
   /** Recordatorio por defecto para tareas con hora (minutos antes: 0, 15 o 60). NULL = ninguno. */
@@ -216,9 +218,11 @@ export const sessions = pgTable('sessions', {
   id: id(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   tokenHash: text('token_hash').notNull().unique(),
+  /** Sesión de la cuenta Patio que la abrió (claim `sid`): si se cierra allá, se corta acá. */
+  patioSid: text('patio_sid'),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: createdAt(),
-}, (t) => [index('sessions_user_idx').on(t.userId)]);
+}, (t) => [index('sessions_user_idx').on(t.userId), index('sessions_patio_idx').on(t.patioSid)]);
 
 /** Tokens personales para el MCP (`ntk_…`). Solo se guarda el hash; `prefix` sirve para reconocerlos en la UI. */
 export const apiTokens = pgTable('api_tokens', {

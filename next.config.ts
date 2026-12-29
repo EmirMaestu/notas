@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
       // Estas URLs llevan en la query client_id, state, code_challenge o ?next=: no deben filtrarse por Referer.
       { source: '/oauth/:path*', headers: noLeak },
       { source: '/login', headers: noLeak },
+      { source: '/auth/:path*', headers: noLeak },
       { source: '/registro', headers: noLeak },
       { source: '/auth/:path*', headers: noLeak },
       // Service worker: siempre fresco (con updateViaCache: 'none' el navegador revalida sw.js en cada chequeo).

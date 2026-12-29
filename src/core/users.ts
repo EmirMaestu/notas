@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { and, eq, isNull } from 'drizzle-orm';
+import { type SQL, and, eq, isNull } from 'drizzle-orm';
 import { lists, users } from '@/db/schema';
 import type { DB } from '@/db/types';
 import { DEFAULT_TIMEZONE, canonicalTimezone } from './dates';
@@ -7,7 +7,7 @@ import { NotFoundError, ValidationError, isUniqueViolation, isUuid } from './err
 
 export type User = typeof users.$inferSelect;
 /** Usuario sin sus credenciales: es lo único que sale de este módulo. */
-export type PublicUser = Omit<User, 'passwordHash' | 'googleSub'>;
+export type PublicUser = Omit<User, 'passwordHash' | 'googleSub' | 'patioSub'>;
 
 // Hash bcrypt (costo 10) de un valor aleatorio; permite igualar el tiempo de respuesta cuando el email no existe o no tiene contraseña.
 const DUMMY_HASH = '$2a$10$A/29KOVn48snZfqFFkYgMOBFGZXsbN0X563XghEa8ae7Z363xWSka';
@@ -16,6 +16,7 @@ function toPublic(user: User): PublicUser {
   const publicUser: Partial<User> = { ...user };
   delete publicUser.passwordHash;
   delete publicUser.googleSub;
+  delete publicUser.patioSub;
   return publicUser as PublicUser;
 }
 
@@ -111,6 +112,45 @@ export async function findOrCreateGoogleUser(db: DB, identity: GoogleIdentity): 
   const winner = await bySub();
   if (!winner) throw new ValidationError('Ya existe un usuario con ese email');
   return toPublic(winner);
+}
+
+/** Identidad que la cuenta Patio ya verificó (ver src/lib/patio.ts). */
+export interface PatioIdentity {
+  sub: string;
+  email: string;
+  /** Patio garantiza que la persona controla hoy ese correo. */
+  emailVerified: boolean;
+  name: string;
+  /** Cuenta de Google unida a esa cuenta Patio. */
+  googleSub: string | null;
+}
+
+/**
+ * Usuario de esa cuenta Patio. La primera vez une la cuenta que ya existe (por la cuenta de Google con la que entraba o
+ * por el correo) o, si no hay, crea una nueva.
+ */
+export async function enterWithPatio(db: DB, identity: PatioIdentity): Promise<PublicUser> {
+  const bySub = () => db.query.users.findFirst({ where: eq(users.patioSub, identity.sub) });
+  const known = await bySub();
+  if (known) return toPublic(known);
+  if (!identity.emailVerified) throw new ValidationError('El correo no está verificado');
+
+  const email = identity.email.trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) throw new ValidationError('Email inválido');
+  const link = async (owner: SQL) => (await db.update(users).set({ patioSub: identity.sub }).where(and(owner, isNull(users.patioSub))).returning())[0];
+  const linked = (identity.googleSub ? await link(eq(users.googleSub, identity.googleSub)) : undefined) ?? await link(eq(users.email, email));
+  if (linked) return toPublic(linked);
+  try {
+    return await insertUser(db, {
+      email, patioSub: identity.sub, googleSub: identity.googleSub, name: identity.name.trim().slice(0, 100), timezone: DEFAULT_TIMEZONE,
+    });
+  } catch (err) {
+    if (!isUniqueViolation(err)) throw err;
+    // Otro ingreso simultáneo ganó la carrera, o esa cuenta de Notas ya es de otra cuenta Patio.
+    const winner = await bySub();
+    if (!winner) throw new ValidationError('Ya existe un usuario con ese email');
+    return toPublic(winner);
+  }
 }
 
 export async function verifyCredentials(db: DB, email: string, password: string): Promise<PublicUser | null> {

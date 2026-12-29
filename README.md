@@ -39,6 +39,7 @@ Variables (ver `.env.example`):
 |---|---|
 | `DATABASE_URL` | Conexión a Postgres. Vacía = PGlite local. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Cliente OAuth para «Continuar con Google» (redirección: `<APP_URL>/auth/google/callback`). Vacías = sin botón y sin cuentas nuevas. |
+| `PATIO_URL`, `PATIO_CLIENT_SECRET` | Ingreso con la cuenta Patio (redirección: `<APP_URL>/auth/patio/callback`). Con las dos cargadas reemplaza al botón de Google. Vacías = apagado. |
 | `APP_URL` | URL pública sin barra final; es el issuer de OAuth y la base del MCP. Obligatoria en producción. |
 | `TRUSTED_PROXY_HOPS` | Cantidad de proxies delante de la app (para obtener la IP real del cliente). |
 | `NOTAS_DISABLE_MAINTENANCE` | `1` = no programar la limpieza diaria. |

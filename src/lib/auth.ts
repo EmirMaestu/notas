@@ -22,12 +22,12 @@ export async function requireUser(): Promise<PublicUser> {
   return user;
 }
 
-export async function startSession(userId: string): Promise<void> {
+export async function startSession(userId: string, patioSid: string | null = null): Promise<void> {
   const store = await cookies();
   // Si ya había una sesión en este navegador, se invalida antes de emitir la nueva.
   const oldToken = store.get(SESSION_COOKIE)?.value;
   if (oldToken) await deleteSession(await getDb(), oldToken);
-  const { token, expiresAt } = await createSession(await getDb(), userId);
+  const { token, expiresAt } = await createSession(await getDb(), userId, new Date(), patioSid);
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
