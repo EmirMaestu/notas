@@ -6,6 +6,7 @@ import { useEffect, useTransition } from 'react';
 import { STATE_LABELS, type TaskState } from '@/core/events';
 import { formatAgo } from '@/lib/format';
 import { markNoticesReadAction, undoNoticeAction } from '@/app/app/actions';
+import { EmojiText } from '../icons';
 import { Avatar } from '../avatar';
 import { EmptyState } from '../empty-state';
 import { useToast } from '../toast';
@@ -63,7 +64,7 @@ export function NoticeList({ notices, now, timezone }: { notices: NoticeItem[]; 
             <span className="min-w-0 flex-1">
               <span className="block text-body-lg [overflow-wrap:anywhere]">
                 {!n.read && <span className="sr-only">Sin leer: </span>}
-                <b className="font-semibold">{ai ?? (n.actor.name || n.actor.email)}</b> {text(n)}
+                <b className="font-semibold">{ai ?? (n.actor.name || n.actor.email)}</b> <EmojiText>{text(n)}</EmojiText>
               </span>
               <span className="block text-body text-muted">
                 {formatAgo(new Date(n.createdAt), new Date(now), timezone)}{undone && ', deshecho'}
@@ -78,7 +79,7 @@ export function NoticeList({ notices, now, timezone }: { notices: NoticeItem[]; 
               : <div className="flex min-w-0 flex-1 items-start gap-3">{body}</div>}
             {canUndo && (
               <button
-                type="button" disabled={pending} aria-label={`Deshacer: ${ai} ${text(n)}`}
+                type="button" disabled={pending} aria-label={`Deshacer: ${ai} $<EmojiText>{text(n)}</EmojiText>`}
                 onClick={() => start(async () => {
                   const r = await undoNoticeAction(n.id).catch(() => ({ ok: false as const, error: SAVE_ERROR }));
                   toast(r.ok ? { tone: 'ok', message: 'Cambio de la IA deshecho' } : { tone: 'error', message: r.error });

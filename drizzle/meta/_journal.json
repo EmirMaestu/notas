@@ -75,8 +75,15 @@
     {
       "idx": 10,
       "version": "7",
-      "when": 1798559599885,
-      "tag": "0010_cuenta_patio",
+      "when": 1798559000000,
+      "tag": "0010_iconos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798566611546,
+      "tag": "0011_cuenta_patio",
       "breakpoints": true
     }
   ]

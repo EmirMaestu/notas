@@ -1,5 +1,5 @@
 {
-  "id": "22b04599-3e18-4f79-86ce-0ccc600a2849",
+  "id": "126f6ac0-0e35-4d80-b038-b0a0aa1eb2ee",
   "prevId": "eb368eec-1e87-4433-a434-e7df08a21747",
   "version": "7",
   "dialect": "postgresql",
@@ -127,6 +127,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "icon": {
+          "name": "icon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "sort_order": {
           "name": "sort_order",
@@ -447,6 +453,12 @@
         },
         "color": {
           "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "icon": {
+          "name": "icon",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1354,12 +1366,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "patio_sid": {
-          "name": "patio_sid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "expires_at": {
           "name": "expires_at",
           "type": "timestamp with time zone",
@@ -1380,21 +1386,6 @@
           "columns": [
             {
               "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sessions_patio_idx": {
-          "name": "sessions_patio_idx",
-          "columns": [
-            {
-              "expression": "patio_sid",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2431,12 +2422,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "patio_sub": {
-          "name": "patio_sub",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "name": {
           "name": "name",
           "type": "text",
@@ -2509,13 +2494,6 @@
           "nullsNotDistinct": false,
           "columns": [
             "google_sub"
-          ]
-        },
-        "users_patio_sub_unique": {
-          "name": "users_patio_sub_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "patio_sub"
           ]
         }
       },

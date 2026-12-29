@@ -14,6 +14,8 @@ import { reminderLabel, reminderOptionsFor, type ReminderOption } from '@/core/r
 import type { TaskWithDetails, UpdateTaskInput } from '@/core/tasks';
 import { ESTIMATES, type Estimate, type TaskState } from '@/core/events';
 import type { MilestoneWithProgress } from '@/core/saved-views';
+import { splitLeadingEmoji } from '@/lib/emoji';
+import { EmojiText, ICONS, ListMark } from './icons';
 import type { DetailData } from './task-page';
 import { ActivityPanel, LinksPanel } from './issues/detail-panels';
 import { PRIORITY, glyphOf, type Glyph } from './issues/status';
@@ -131,6 +133,9 @@ export function TaskDetail({
   const [saving, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  // El emoji del principio del título se ve como icono y el resto se edita; se guarda todo junto, como estaba.
+  const lead = splitLeadingEmoji(title);
+  const LeadIcon = lead.icon && ICONS[lead.icon];
   useAutoGrow(titleRef, title);
 
   useEffect(() => setDate(task.dueDate ?? ''), [task.dueDate]);
@@ -198,7 +203,7 @@ export function TaskDetail({
   }
   function saveTitle() {
     const clean = title.replace(/\s*\n\s*/g, ' ').trim();
-    if (!clean) { setTitle(titleBase.current); return; }
+    if (!clean || (!lead.rest.trim() && splitLeadingEmoji(titleBase.current).rest)) { setTitle(titleBase.current); return; }
     setTitle(clean);
     if (clean === titleBase.current) return;
     const previous = titleBase.current;
@@ -276,14 +281,14 @@ export function TaskDetail({
       <nav aria-label="Ubicación" className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-nowrap text-body text-muted">
         {currentList && (
           <Link href={`/app/list/${currentList.id}`} className="flex min-w-0 items-center gap-2 rounded-full py-1.5 pr-1 font-medium text-soft hover:text-fg">
-            <span aria-hidden="true" className="pui-swatch" style={{ backgroundColor: currentList.color ?? undefined }} />
+            <ListMark icon={currentList.icon} color={currentList.color} size={18} />
             <span className="truncate">{folderName ? `${folderName} › ` : ''}{currentList.isInbox ? 'Bandeja' : currentList.name}</span>
           </Link>
         )}
         {ancestors.map((a) => (
           <span key={a.id} className="flex min-w-0 items-center gap-1">
             <ChevronRight size={14} aria-hidden="true" className="shrink-0" />
-            <Link href={taskHref(a.id)} scroll={false} title={a.title} className="truncate hover:text-fg">{a.title}</Link>
+            <Link href={taskHref(a.id)} scroll={false} title={a.title} className="truncate hover:text-fg"><EmojiText>{a.title}</EmojiText></Link>
           </span>
         ))}
       </nav>
@@ -327,7 +332,7 @@ export function TaskDetail({
       <div ref={rootRef} className="flex h-full flex-col">
         {header}
         <div className="relative flex min-h-0 flex-1 flex-col items-start gap-4 overflow-y-auto px-4 pt-2 lg:px-6">
-          <h2 className="text-title text-muted [overflow-wrap:anywhere]">{task.title}</h2>
+          <h2 className="text-title text-muted [overflow-wrap:anywhere]"><EmojiText>{task.title}</EmojiText></h2>
           <p className="text-body text-soft">Esta tarea está en la papelera. {trashNote(task.deletedAt!, new Date(now))} días.</p>
           <button type="button" onClick={() => run(() => restoreTaskAction(task.id), () => { hide(task.id); closeDetail(); })} className={button('primary', 'md')}>
             <RotateCcw size={18} aria-hidden="true" />
@@ -371,12 +376,19 @@ export function TaskDetail({
       <div className="relative min-h-0 flex-1 overflow-y-auto">
         <div className={`mx-auto flex w-full flex-col gap-6 px-4 pb-10 pt-1 lg:px-6 ${expanded ? 'max-w-[820px] lg:pt-6' : ''}`}>
           <div className="flex flex-col gap-4">
-            <textarea
-              ref={titleRef} rows={1} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Título"
-              onBlur={saveTitle}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-              className={`w-full resize-none bg-transparent text-title! outline-none [field-sizing:content] focus-visible:outline-none lg:text-2xl! lg:tracking-tight! ${done ? 'text-muted line-through' : ''}`}
-            />
+            <div className="flex items-start gap-3">
+              {LeadIcon && <LeadIcon size={26} aria-hidden="true" className="mt-0.5 shrink-0 text-soft" />}
+              <textarea
+                ref={titleRef} rows={1} value={lead.rest} onChange={(e) => setTitle(lead.prefix + e.target.value)} aria-label="Título"
+                onBlur={saveTitle}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+                  // Borrar desde el principio saca el icono.
+                  if (e.key === 'Backspace' && lead.prefix && e.currentTarget.selectionEnd === 0) { e.preventDefault(); setTitle(lead.rest); }
+                }}
+                className={`min-w-0 flex-1 resize-none bg-transparent text-title! outline-none [field-sizing:content] focus-visible:outline-none lg:text-2xl! lg:tracking-tight! ${done ? 'text-muted line-through' : ''}`}
+              />
+            </div>
             <Segmented
               label="Estado" value={current} onChange={changeState} className="pui-seg--block"
               items={STATE_ITEMS.map((s) => ({ key: s.key, label: s.label }))}
@@ -486,7 +498,7 @@ export function TaskDetail({
               </Prop>
             )}
             {has.milestone && (
-              <Prop icon={Goal} label="Hito" empty={!milestone} value={<span className="truncate">{milestone?.name ?? 'Sin hito'}</span>}>
+              <Prop icon={Goal} label="Hito" empty={!milestone} value={<span className="truncate"><EmojiText>{milestone?.name ?? 'Sin hito'}</EmojiText></span>}>
                 <select data-extra="milestone" aria-label="Hito" value={task.milestoneId ?? ''} className="overlay-control" onChange={(e) => save({ milestoneId: e.target.value || null })}>
                   <option value="">Sin hito</option>
                   {milestones.map((m) => <option key={m.id} value={m.id}>{m.name}{m.dueDate ? ` · ${m.dueDate.slice(8, 10)}/${m.dueDate.slice(5, 7)}` : ''}</option>)}

@@ -10,6 +10,7 @@ import type { TaskWithDetails } from '@/core/tasks';
 import type { MilestoneWithProgress } from '@/core/saved-views';
 import { emptyTrashAction, type QuickAddContext } from '@/app/app/actions';
 import { formatLongDate, formatWeekRange } from '@/lib/format';
+import { EmojiText, ListMark } from './icons';
 import { useShell, type QuickAddTarget } from './app-shell';
 import type { DetailData, FolderFilter } from './task-page';
 import { TaskBoard } from './task-board';
@@ -96,10 +97,11 @@ export function TaskWorkspace({
   const destinationList = context.listId ? list : lists.find((l) => l.isInbox);
   const destinationName = destinationList?.isInbox ? 'Bandeja' : destinationList?.name ?? 'Bandeja';
   const destinationColor = destinationList?.color ?? null;
+  const destinationIcon = destinationList?.icon ?? null;
   const { view, listId, tag } = context;
   const target = useMemo<QuickAddTarget>(
-    () => ({ context: { view, listId, tag }, destination: { name: destinationName, color: destinationColor } }),
-    [view, listId, tag, destinationName, destinationColor],
+    () => ({ context: { view, listId, tag }, destination: { name: destinationName, color: destinationColor, icon: destinationIcon } }),
+    [view, listId, tag, destinationName, destinationColor, destinationIcon],
   );
   useEffect(() => {
     setQuickAddTarget(canAdd ? target : null);
@@ -152,12 +154,12 @@ export function TaskWorkspace({
     : context.tag ? `Agregar tarea con #${context.tag}`
     : 'Agregar tarea: «Pagar luz mañana !alta #casa»';
 
-  const titleNode = list?.color ? (
+  const titleNode = list?.color || list?.icon ? (
     <>
-      <span aria-hidden="true" className="pui-swatch size-4!" style={{ backgroundColor: list.color }} />
+      <ListMark icon={list.icon} color={list.color} size={40} badge className={list.icon ? '' : 'size-4!'} />
       <span className="min-w-0">{title}</span>
     </>
-  ) : title;
+  ) : <EmojiText>{title}</EmojiText>;
 
   const actions = (
     <>
@@ -203,6 +205,7 @@ export function TaskWorkspace({
                       key={f.key} href={f.key ? `/app/today?f=${f.key}` : '/app/today'} scroll={false}
                       aria-current={f.key === folder ? 'page' : undefined} className="pui-chip"
                     >
+                      {f.icon && <ListMark icon={f.icon} />}
                       {f.label}
                     </Link>
                   ))}

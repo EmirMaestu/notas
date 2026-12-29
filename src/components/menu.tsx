@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMediaQuery } from '@/lib/use-media-query';
+import { EmojiText } from './icons';
 
 export interface MenuItem {
   key: string;
@@ -192,7 +193,7 @@ function MenuPanel({
         <div className="pui-scrim" onClick={() => onClose(false)} />
         <div ref={panel} role="menu" aria-label={name} onKeyDown={onKeyDown} className="pui-modal">
           <span aria-hidden="true" className="pui-modal__grip" />
-          {title && !parent && <p className="truncate px-5 pb-1 pt-4 text-heading">{title}</p>}
+          {title && !parent && <p className="truncate px-5 pb-1 pt-4 text-heading"><EmojiText>{title}</EmojiText></p>}
           <div className="pui-modal__body px-2! pt-2!">{options}</div>
         </div>
       </div>

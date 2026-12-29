@@ -32,6 +32,18 @@ describe('listas', () => {
     await expect(createList(db, user.id, { name: 'X', color: 'rojo' })).rejects.toThrow(ValidationError);
   });
 
+  it('guarda, cambia y saca el icono; rechaza uno que no existe', async () => {
+    const list = await createList(db, user.id, { name: 'Casa', icon: 'home' });
+    expect(list.icon).toBe('home');
+    expect((await updateList(db, user.id, list.id, { name: 'Hogar' })).icon).toBe('home');
+    expect((await updateList(db, user.id, list.id, { icon: 'star' })).icon).toBe('star');
+    expect((await updateList(db, user.id, list.id, { icon: null })).icon).toBeNull();
+    await expect(updateList(db, user.id, list.id, { icon: 'nada' })).rejects.toThrow(ValidationError);
+    const folder = await createFolder(db, user.id, { name: 'Trabajo' });
+    expect((await renameFolder(db, user.id, folder.id, 'Trabajo', 'briefcase')).icon).toBe('briefcase');
+    expect((await renameFolder(db, user.id, folder.id, 'Laburo')).icon).toBe('briefcase');
+  });
+
   it('color vacío se guarda como null', async () => {
     expect((await createList(db, user.id, { name: 'X', color: '' })).color).toBeNull();
     const list = await createList(db, user.id, { name: 'Y', color: '#112233' });

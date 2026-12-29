@@ -34,6 +34,8 @@ export const folders = pgTable('folders', {
   id: id(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
+  /** Icono elegido (clave de ICON_CATALOG); null = el parecido al emoji del nombre, si tiene. */
+  icon: text('icon'),
   sortOrder: integer('sort_order').notNull().default(0),
   externalId: text('external_id'),
 }, (t) => [
@@ -47,6 +49,8 @@ export const lists = pgTable('lists', {
   folderId: uuid('folder_id').references(() => folders.id, { onDelete: 'set null' }),
   name: text('name').notNull(),
   color: text('color'),
+  /** Icono elegido (clave de ICON_CATALOG); null = el parecido al emoji del nombre, si tiene. */
+  icon: text('icon'),
   sortOrder: integer('sort_order').notNull().default(0),
   isInbox: boolean('is_inbox').notNull().default(false),
   externalId: text('external_id'),

@@ -9,6 +9,7 @@ import {
   linkTasksAction, searchTasksAction, setParentAction, setTaskStateAction, templateFromTaskAction, toggleTaskAction,
 } from '@/app/app/actions';
 import { setThemeAction } from '@/app/theme-actions';
+import { EmojiText, ListMark } from './icons';
 import { useShell } from './app-shell';
 import { STATE_LABEL, StateIcon } from './issues/status';
 import { trapTab } from './modal';
@@ -22,6 +23,7 @@ export interface PaletteList {
   name: string;
   key: string;
   color: string | null;
+  icon: string | null;
   isInbox: boolean;
 }
 
@@ -236,7 +238,7 @@ export function CommandPalette({
       if (match(l.name) || match(l.key)) {
         out.push({
           id: `list-${l.id}`, group: 'Listas', label: l.name, hint: l.key,
-          icon: <span className="pui-swatch" style={{ backgroundColor: l.color ?? undefined }} />,
+          icon: <ListMark icon={l.icon} color={l.color} size={18} />,
           run: () => { onClose(); router.push(`/app/list/${l.id}`); },
         });
       }
@@ -320,7 +322,7 @@ export function CommandPalette({
                       className="pui-option font-normal! text-fg! after:hidden!"
                     >
                       <span aria-hidden="true" className="menu-icon">{item.icon ?? <Check size={18} />}</span>
-                      <span className="pui-option__body truncate">{item.label}</span>
+                      <span className="pui-option__body truncate"><EmojiText>{item.label}</EmojiText></span>
                       {item.hint && <span className="pui-option__end">{item.hint}</span>}
                     </div>
                   ))}

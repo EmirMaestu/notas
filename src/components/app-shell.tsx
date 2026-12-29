@@ -21,7 +21,7 @@ const ShortcutsDialog = dynamic(() => import('./shortcuts-dialog').then((m) => m
 /** Dónde cae una tarea nueva según la vista que se está mirando. */
 export interface QuickAddTarget {
   context: QuickAddContext;
-  destination: { name: string; color: string | null };
+  destination: { name: string; color: string | null; icon: string | null };
 }
 
 interface ShellContextValue {
@@ -49,7 +49,7 @@ export function useShell(): ShellContextValue {
 export const openCommandPalette = () => window.dispatchEvent(new Event('notas:command'));
 export const openShortcuts = () => window.dispatchEvent(new Event('notas:shortcuts'));
 
-const INBOX: QuickAddTarget = { context: { view: 'inbox' }, destination: { name: 'Bandeja', color: null } };
+const INBOX: QuickAddTarget = { context: { view: 'inbox' }, destination: { name: 'Bandeja', color: null, icon: null } };
 
 /** ¿El evento viene de un lugar donde se escribe? (ahí no se disparan los atajos de una letra). */
 function isEditable(target: EventTarget | null): boolean {

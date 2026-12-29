@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from 'react';
 import type { TemplateItem } from '@/db/schema';
 import { parseOutline } from '@/lib/outline';
 import { applyTemplateAction, deleteTemplateAction, saveTemplateAction } from '@/app/app/actions';
+import { EmojiText } from '../icons';
 import { ConfirmDialog } from '../confirm-dialog';
 import { EmptyState } from '../empty-state';
 import { Menu } from '../menu';
@@ -164,7 +165,7 @@ export function TemplateBoard({ templates, lists }: { templates: Template[]; lis
           <article key={t.id} className="pui-card">
             <header className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <h2 className="text-heading [overflow-wrap:anywhere]">{t.name}</h2>
+                <h2 className="text-heading [overflow-wrap:anywhere]"><EmojiText>{t.name}</EmojiText></h2>
                 <p className="mt-0.5 text-body text-muted">{steps(t.items.length)}</p>
               </div>
               <Menu
@@ -178,10 +179,10 @@ export function TemplateBoard({ templates, lists }: { templates: Template[]; lis
             <ol className="mt-3 flex list-decimal flex-col gap-1 pl-5 text-body-lg marker:text-muted">
               {t.items.map((it, i) => (
                 <li key={`${it.title}-${i}`} className="pl-1">
-                  {it.title}
+                  <EmojiText>{it.title}</EmojiText>
                   {it.children?.length ? (
                     <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-body text-soft">
-                      {it.children.map((c, j) => <li key={`${c.title}-${j}`}>{c.title}</li>)}
+                      {it.children.map((c, j) => <li key={`${c.title}-${j}`}><EmojiText>{c.title}</EmojiText></li>)}
                     </ul>
                   ) : null}
                 </li>

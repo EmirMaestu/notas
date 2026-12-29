@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { addDays } from '@/core/dates';
 import { formatDayMonth, formatRange } from '@/lib/format';
+import { EmojiText } from '../icons';
 import { EmptyState } from '../empty-state';
 import { ProgressBar } from '../issues/status';
 import { button } from '../ui';
@@ -100,7 +101,7 @@ export function PlanGrid({
                   {rows.map((r) => (
                     <li key={r.id}>
                       <Link href={`/app/t/${r.id}`} className="row flex-col! items-stretch! gap-2! py-3!">
-                        <span className="text-body-lg font-medium">{r.title}</span>
+                        <span className="text-body-lg font-medium"><EmojiText>{r.title}</EmojiText></span>
                         <ProgressBar value={r.total ? (r.done / r.total) * 100 : 0} />
                         <span className="flex flex-wrap justify-between gap-x-3 text-body text-muted">
                           <span>{formatRange(r.start, r.end, today)}</span>
@@ -160,7 +161,7 @@ export function PlanGrid({
                 return (
                   <div key={r.id} className="group relative grid min-h-16 border-b border-line transition-colors last:border-b-0 hover:bg-hover" style={columns}>
                     <Link href={`/app/t/${r.id}`} className="flex min-w-0 flex-col justify-center px-4 py-2 after:absolute after:inset-0 after:content-['']">
-                      <span className="truncate text-body-lg font-medium">{r.title}</span>
+                      <span className="truncate text-body-lg font-medium"><EmojiText>{r.title}</EmojiText></span>
                       <span className="truncate text-body text-muted">
                         {r.done} de {r.total} pasos
                         {status(r) && <span className={r.blocked ? 'font-semibold text-danger' : ''}> · {status(r)}</span>}

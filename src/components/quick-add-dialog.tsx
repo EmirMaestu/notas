@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { addDays, dayOfWeek, isValidIsoDate } from '@/core/dates';
 import { formatChipDate } from '@/lib/format';
+import { ListMark } from './icons';
 import type { QuickAddTarget } from './app-shell';
 import type { PaletteList } from './command-palette';
 import { PRIORITY } from './issues/status';
@@ -114,7 +115,7 @@ export function QuickAddDialog({ target, lists, today, onClose }: {
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-label">Lista</legend>
           <span className="pui-chip self-start">
-            {list?.color ? <span aria-hidden="true" className="pui-swatch" style={{ backgroundColor: list.color }} /> : <Inbox size={16} aria-hidden="true" />}
+            {list?.icon || list?.color ? <ListMark icon={list.icon} color={list.color} /> : <Inbox size={16} aria-hidden="true" />}
             <span aria-hidden="true" className="max-w-[220px] truncate">{list?.name ?? 'Bandeja'}</span>
             <ChevronDown size={16} aria-hidden="true" />
             <select aria-label="Lista" value={listId} onChange={(e) => setListId(e.target.value)} className="overlay-control">
