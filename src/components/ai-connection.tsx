@@ -1,12 +1,13 @@
 'use client';
 
-import { KeyRound } from 'lucide-react';
+import { Check, ChevronDown, Copy, KeyRound } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { firstChar } from '@/lib/initials';
 import { createApiTokenAction, revokeApiTokenAction, revokeOAuthConnectionAction } from '@/app/app/actions';
 import { ConfirmDialog } from './confirm-dialog';
+import { EmptyNote } from './empty-state';
 import { useToast } from './toast';
-import { field } from './ui';
+import { button, field, hintText } from './ui';
 
 /** El servidor arma `detail` en la zona del usuario: así no hay diferencias de fechas al hidratar. */
 export interface TokenRow {
@@ -24,53 +25,63 @@ export interface ConnectionRow {
 
 type Pending = { kind: 'token'; row: TokenRow } | { kind: 'connection'; row: ConnectionRow };
 
-const CARD = 'border-t border-line';
-const ROW = 'stagger flex items-center gap-3 border-b border-line-soft py-2.5';
-const DANGER_LINK = 'meta-10 shrink-0 rounded-full px-2.5 py-1.5 font-bold text-danger transition-colors duration-150 hover:bg-hover disabled:opacity-50';
-const CODE = 'flex h-10 min-w-0 flex-1 items-center truncate border border-line bg-surface px-3.5 font-mono';
-
-function CopyButton({ text, label, primary = false }: { text: string; label: string; primary?: boolean }) {
+function CopyField({ text, shown, name, label }: { text: string; shown: string; name: string; label: string }) {
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
   return (
-    <button
-      type="button" aria-label={label} title={label}
-      className={`patio-btn ${primary ? 'patio-btn-neon' : ''} h-10 shrink-0 px-4`}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        } catch {
-          setCopied(false);
-        }
-      }}
-    >
-      <span key={String(copied)} className="animate-pop-in">{copied ? 'Copiado' : 'Copiar'}</span>
-    </button>
+    <div className="pui-copy">
+      <code aria-label={name} title={shown} className="pui-copy__text">{shown}</code>
+      <button
+        type="button" aria-label={label} className={button('neutral', 'sm', 'min-w-24')}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          } catch {
+            toast({ tone: 'error', message: 'No se pudo copiar. Seleccioná el texto y copialo a mano.' });
+          }
+        }}
+      >
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        <span aria-live="polite">{copied ? 'Copiado' : 'Copiar'}</span>
+      </button>
+    </div>
   );
 }
 
-/** «Apps conectadas  VER ▸»: un renglón que despliega su contenido con cortina. */
+/** «Apps conectadas»: una fila que despliega su contenido. */
 function Fold({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex flex-col">
+    <div>
       <button
         type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-        className="group flex min-h-[34px] items-center justify-between gap-3 text-left text-[15px]"
+        className="-mx-3 flex min-h-16 w-[calc(100%+1.5rem)] items-center gap-3 rounded-card px-3 text-left text-body-lg font-medium transition-colors hover:bg-hover"
       >
-        <span>{title}{count > 0 && <span className="meta-10 ml-2 text-muted">{count}</span>}</span>
-        <span className="meta-10 flex items-center gap-1.5 text-muted transition-colors group-hover:text-fg">
-          {open ? 'Ocultar' : 'Ver'}
-          <span aria-hidden="true" className={`inline-block transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] ${open ? 'rotate-90' : ''}`}>▸</span>
-        </span>
+        <span className="flex-1">{title}</span>
+        {count > 0 && <span className="text-body text-muted">{count}</span>}
+        <ChevronDown size={20} aria-hidden="true" className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
-      <div className={`grid transition-[grid-template-rows] duration-[420ms] ease-[cubic-bezier(.76,0,.24,1)] ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+      <div className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows] duration-300 ease-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
         <div className="min-h-0 overflow-hidden" inert={!open}>
-          <div className="flex flex-col gap-2.5 pb-3 pt-1">{children}</div>
+          <div className="flex flex-col gap-4 pb-5 pt-1">{children}</div>
         </div>
       </div>
     </div>
+  );
+}
+
+function AccessRow({ name, detail, extra, children }: { name: string; detail: string; extra?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <li className="flex min-h-16 items-center gap-3 py-2.5">
+      <span aria-hidden="true" className="pui-avatar" style={{ '--_s': '40px' } as React.CSSProperties}>{firstChar(name.trim()).toUpperCase() || '?'}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body-lg font-medium">{name}{extra}</p>
+        <p className="text-body text-pretty text-muted">{detail}</p>
+      </div>
+      {children}
+    </li>
   );
 }
 
@@ -113,7 +124,8 @@ export function AiConnection({ mcpUrl, tokens, connections }: {
         const result = target.kind === 'token'
           ? await revokeApiTokenAction(target.row.id)
           : await revokeOAuthConnectionAction(target.row.clientId);
-        setError(result.ok ? null : result.error);
+        if (result.ok) toast({ tone: 'ok', message: target.kind === 'token' ? 'Token revocado' : `${target.row.clientName} ya no tiene acceso` });
+        else toast({ tone: 'error', message: result.error });
       } catch {
         toast({ tone: 'error', message: target.kind === 'token' ? 'No se pudo revocar el token. Probá de nuevo.' : 'No se pudo desconectar la app. Probá de nuevo.' });
       } finally {
@@ -123,95 +135,70 @@ export function AiConnection({ mcpUrl, tokens, connections }: {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
-        <code aria-label="URL del servidor MCP" className={`${CODE} text-[13px]`}>{mcpUrl.replace(/^https?:\/\//, '')}</code>
-        <CopyButton text={mcpUrl} label="Copiar URL del servidor MCP" />
+    <div className="divide-y divide-line">
+      <div className="pb-5 pt-2">
+        <CopyField text={mcpUrl} shown={mcpUrl.replace(/^https?:\/\//, '')} name="URL del servidor MCP" label="Copiar URL del servidor MCP" />
+        <p className={`${hintText} mt-2`}>Pegala en la IA como conector o servidor MCP. Te va a pedir que entres y autorices el acceso.</p>
       </div>
-      <p className="mb-1 text-[13px] text-pretty text-muted">Pegala en Claude, ChatGPT u otra IA con MCP: te va a pedir que inicies sesión y autorices el acceso.</p>
 
       <Fold title="Apps conectadas" count={connections.length}>
-        {connections.length === 0 ? (
-          <p className="meta-10 text-muted">Ninguna app conectada con OAuth</p>
-        ) : (
-          <ul className={CARD}>
-            {connections.map((c, i) => (
-              <li key={c.clientId} className={ROW} style={{ '--i': i } as React.CSSProperties}>
-                <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center bg-neon font-display text-[14px] font-bold text-ink">
-                  {firstChar(c.clientName.trim()).toUpperCase() || '?'}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-medium">{c.clientName}</p>
-                  <p className="meta-10 truncate text-muted">{c.detail}</p>
-                </div>
+        {connections.length === 0 ? <EmptyNote>Todavía no conectaste ninguna app.</EmptyNote> : (
+          <ul className="divide-y divide-line">
+            {connections.map((c) => (
+              <AccessRow key={c.clientId} name={c.clientName} detail={c.detail}>
                 <button
                   type="button" disabled={pending} onClick={() => setConfirm({ kind: 'connection', row: c })}
-                  aria-label={`Desconectar ${c.clientName}`} className={DANGER_LINK}
+                  aria-label={`Desconectar ${c.clientName}`} className={button('danger-soft', 'sm')}
                 >
                   Desconectar
                 </button>
-              </li>
+              </AccessRow>
             ))}
           </ul>
         )}
       </Fold>
 
       <Fold title="Tokens personales" count={tokens.length}>
-        <p className="text-[13px] text-pretty text-muted">
-          Para apps sin OAuth (Cursor, n8n, scripts). Se mandan como{' '}
-          <code className="font-mono text-[12px]">Authorization: Bearer …</code>
+        <p className="text-body text-pretty text-soft">
+          Para apps que no abren la pantalla de permiso, como Cursor, n8n o un script tuyo. Se mandan en el encabezado{' '}
+          <code className="font-mono text-tiny [overflow-wrap:anywhere]">Authorization: Bearer</code>.
         </p>
-        <form onSubmit={create} className="flex gap-2">
+        <form onSubmit={create} className="flex gap-2 max-sm:flex-col">
           <input
             value={name} onChange={(e) => setName(e.target.value)} aria-label="Nombre del token"
-            placeholder="Nombre del token, p. ej. Cursor" maxLength={100}
-            className={`${field} h-10 min-w-0 flex-1 bg-surface`}
+            placeholder="Nombre, por ejemplo Cursor" maxLength={100} className={`${field} min-w-0 flex-1`}
           />
-          <button type="submit" disabled={pending || !name.trim()} className="patio-btn patio-btn-solid h-10 shrink-0 px-4">
-            Crear token
-          </button>
+          <button type="submit" disabled={pending || !name.trim()} className={button('secondary', 'lg', 'shrink-0')}>Crear token</button>
         </form>
+        {error && <p role="alert" className="pui-field__error">{error}</p>}
         {newToken && (
-          <div role="status" className="animate-pop-in relative flex flex-col gap-2.5 border border-fg bg-surface p-3.5 shadow-[4px_4px_0_var(--neon)]">
-            <p className="flex items-center gap-2 font-semibold">
-              <KeyRound size={15} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
-              Copiá el token ahora: no se va a volver a mostrar.
+          <div role="status" className="pui-card animate-rise flex flex-col gap-3">
+            <p className="flex items-start gap-2 text-body-lg font-semibold">
+              <KeyRound size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+              Copiá el token ahora: no se vuelve a mostrar.
             </p>
-            <div className="flex gap-2">
-              <code aria-label="Token nuevo" className={`${CODE} text-[12.5px]`}>{newToken}</code>
-              <CopyButton text={newToken} label="Copiar token" primary />
-            </div>
-            <button type="button" onClick={() => setNewToken(null)} className="link-wipe self-start text-[13px] font-semibold">
-              Listo, ya lo guardé
-            </button>
+            <CopyField text={newToken} shown={newToken} name="Token nuevo" label="Copiar token" />
+            <button type="button" onClick={() => setNewToken(null)} className={button('ghost', 'sm', 'self-start')}>Ya lo guardé</button>
           </div>
         )}
-        {tokens.length === 0 ? (
-          <p className="meta-10 text-muted">No tenés tokens activos</p>
-        ) : (
-          <ul className={CARD}>
-            {tokens.map((t, i) => (
-              <li key={t.id} className={ROW} style={{ '--i': i } as React.CSSProperties}>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-medium">
-                    {t.name}
-                    <code className="ml-1.5 font-mono text-[12px] font-normal text-muted">{t.prefix}…</code>
-                  </p>
-                  <p className="meta-10 truncate text-muted">{t.detail}</p>
-                </div>
+        {tokens.length > 0 && (
+          <ul className="divide-y divide-line">
+            {tokens.map((t) => (
+              <AccessRow
+                key={t.id} name={t.name} detail={t.detail}
+                extra={<code className="ml-2 font-mono text-tiny font-normal text-muted">{t.prefix}…</code>}
+              >
                 <button
                   type="button" disabled={pending} onClick={() => setConfirm({ kind: 'token', row: t })}
-                  aria-label={`Revocar token ${t.name}`} className={DANGER_LINK}
+                  aria-label={`Revocar token ${t.name}`} className={button('danger-soft', 'sm')}
                 >
                   Revocar
                 </button>
-              </li>
+              </AccessRow>
             ))}
           </ul>
         )}
       </Fold>
-
-      {error && <p role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
 
       {confirm && (
         <ConfirmDialog

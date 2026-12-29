@@ -9,7 +9,7 @@ export default async function NoticesPage() {
   const notices = await listNotices(await getDb(), user.id);
   const unread = notices.filter((n) => !n.readAt).length;
   return (
-    <PageFrame title="Novedades" meta="Lo que pasó mientras no mirabas" stats={[{ label: `${unread} sin leer` }]}>
+    <PageFrame title="Novedades" meta="Lo que te asignan, te mencionan o hace una IA" stats={unread ? [{ label: `${unread} sin leer` }] : []}>
       <NoticeList
         notices={notices.map((n) => ({
           id: n.id, kind: n.kind, via: n.via, taskId: n.taskId, payload: n.payload as Record<string, unknown>,

@@ -1,8 +1,7 @@
 'use client';
 
-import { Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Plus, Sparkles, X } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import type { Subtask, TaskWithDetails } from '@/core/tasks';
 import type { ActionResult } from '@/lib/action-result';
@@ -13,17 +12,19 @@ import {
 } from '@/app/app/actions';
 import { ProgressBar, StateGlyph, glyphOf } from './issues/status';
 import { useToast } from './toast';
-import { SAVE_ERROR } from './workspace-context';
+import { button, iconButton } from './ui';
+import { SAVE_ERROR, useWorkspace } from './workspace-context';
 
 type Run = (fn: () => Promise<ActionResult<unknown>>, onFail?: () => void, onOk?: (data: unknown) => void) => void;
 
-const ROW = 'group/step flex min-h-[34px] items-center gap-2.5 border-b border-line-soft text-[13px] leading-[1.2] max-md:min-h-12 max-md:text-[14px]';
+const ROW = 'group relative flex min-h-11 items-center gap-3 rounded-field px-3 text-body-lg transition-colors hover:bg-hover has-[input:focus-visible]:bg-hover';
+const CHECK = "relative grid h-5 w-5 shrink-0 place-items-center rounded-full before:absolute before:-inset-3 before:content-['']";
 
-/** Paso de checklist: círculo, título editable y, al pasar, «Hacer tarea» (lo convierte en tarea hija con clave). */
-function ChecklistStep({ subtask, index, run, enter }: { subtask: Subtask; index: number; run: Run; enter: number }) {
+/** Paso de checklist: círculo, título editable y, al pasar, el botón que lo convierte en tarea. */
+function ChecklistStep({ subtask, index, run }: { subtask: Subtask; index: number; run: Run }) {
   const { value: title, setValue: setTitle, baseline } = useSyncedField(subtask.title);
   const [done, setDone] = useState(subtask.done);
-  const [pop, setPop] = useState(0);
+  const [pop, setPop] = useState(false);
   useEffect(() => setDone(subtask.done), [subtask.done]);
 
   function saveTitle() {
@@ -37,71 +38,70 @@ function ChecklistStep({ subtask, index, run, enter }: { subtask: Subtask; index
   }
 
   return (
-    <li className={`${ROW} stagger`} style={{ '--i': enter } as React.CSSProperties}>
+    <li className={ROW}>
       <button
         type="button" role="checkbox" aria-checked={done} aria-label={`Completar subtarea "${subtask.title}"`}
         onClick={() => {
           const next = !done;
           setDone(next);
-          setPop((p) => p + 1);
+          setPop(true);
           run(() => updateSubtaskAction(subtask.id, { done: next }), () => setDone(subtask.done));
         }}
-        className="relative grid h-4 w-4 shrink-0 place-items-center before:absolute before:-inset-2 before:content-[''] max-md:h-5 max-md:w-5"
+        className={CHECK}
       >
-        <span key={pop} className={pop ? 'animate-pop' : ''}><StateGlyph glyph={done ? 'done' : 'todo'} size={14} /></span>
+        <span className={pop ? 'glyph-pop' : ''}><StateGlyph glyph={done ? 'done' : 'todo'} size={20} /></span>
       </button>
       <input
         value={title} onChange={(e) => setTitle(e.target.value)} aria-label={`Editar subtarea ${index + 1}`}
         onBlur={saveTitle} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         data-done={done || undefined}
-        className={`min-w-0 flex-1 truncate bg-transparent outline-none focus-visible:outline-none ${done ? 'text-muted line-through' : ''}`}
+        className={`min-w-0 flex-1 truncate bg-transparent text-body-lg outline-none focus-visible:outline-none ${done ? 'text-muted line-through' : ''}`}
       />
       <button
         type="button" onClick={() => run(() => promoteSubtaskAction(subtask.id))} aria-label={`Convertir "${subtask.title}" en tarea hija`}
-        title="Le da clave, estado y fecha"
-        className="patio-btn patio-btn-ghost shrink-0 px-[7px] py-1 text-[9px] tracking-[.1em] opacity-0 transition-opacity group-hover/step:opacity-100 group-focus-within/step:opacity-100 focus-visible:opacity-100 max-md:hidden"
+        title="Convertir en tarea (con fecha y estado propios)" className={iconButton('sm', 'reveal')}
       >
-        ↗ Hacer tarea
+        <ArrowUpRight size={18} aria-hidden="true" />
       </button>
       <button
-        type="button" onClick={() => run(() => deleteSubtaskAction(subtask.id))} aria-label={`Borrar subtarea "${subtask.title}"`}
-        className="grid h-6 w-6 shrink-0 place-items-center text-muted opacity-0 transition-opacity hover:text-danger group-hover/step:opacity-100 group-focus-within/step:opacity-100 focus-visible:opacity-100 max-md:opacity-60"
+        type="button" onClick={() => run(() => deleteSubtaskAction(subtask.id))} aria-label={`Borrar subtarea "${subtask.title}"`} title="Borrar paso"
+        className={iconButton('sm', 'reveal -ml-2 -mr-1.5')}
       >
-        <X size={13} aria-hidden="true" />
+        <X size={18} aria-hidden="true" />
       </button>
     </li>
   );
 }
 
 /** Paso que ya es tarea: su estado (cambiable con un clic) y su clave. */
-function ChildStep({ task, run, enter }: { task: TaskWithDetails; run: Run; enter: number }) {
-  const pathname = usePathname();
+function ChildStep({ task, run }: { task: TaskWithDetails; run: Run }) {
+  const { taskHref } = useWorkspace();
   const [local, setLocal] = useState<boolean | null>(null);
-  const [pop, setPop] = useState(0);
+  const [pop, setPop] = useState(false);
   const done = local ?? task.status === 'completed';
   const glyph = done ? 'done' : glyphOf({ ...task, state: task.state === 'done' ? 'todo' : task.state });
   return (
-    <li className={`${ROW} stagger`} style={{ '--i': enter } as React.CSSProperties}>
+    <li className={ROW}>
       <button
         type="button" role="checkbox" aria-checked={done}
         aria-label={done ? `Marcar "${task.title}" como pendiente` : `Completar "${task.title}"`}
         onClick={() => {
           const next = !done;
           setLocal(next);
-          setPop((p) => p + 1);
+          setPop(true);
           run(() => setTaskStateAction(task.id, next ? 'done' : 'todo'), () => setLocal(null));
         }}
-        className="relative grid h-4 w-4 shrink-0 place-items-center before:absolute before:-inset-2 before:content-[''] max-md:h-5 max-md:w-5"
+        className={CHECK}
       >
-        <span key={pop} className={pop ? 'animate-pop' : ''}><StateGlyph glyph={glyph} size={14} /></span>
+        <span className={pop ? 'glyph-pop' : ''}><StateGlyph glyph={glyph} size={20} /></span>
       </button>
       <Link
-        href={`${pathname}?t=${task.id}`} scroll={false}
-        className={`link-wipe min-w-0 flex-1 truncate ${done ? 'text-muted line-through' : ''}`}
+        href={taskHref(task.id)} scroll={false}
+        className={`flex min-w-0 flex-1 self-stretch items-center ${done ? 'text-muted line-through' : ''}`}
       >
-        {task.title}
+        <span className="truncate">{task.title}</span>
       </Link>
-      <span className="shrink-0 font-mono text-[10px] font-medium text-muted">{task.shortId}</span>
+      <span className="shrink-0 text-caption text-muted">{task.shortId}</span>
     </li>
   );
 }
@@ -136,7 +136,6 @@ export function Steps({ task, descendants, onError }: { task: TaskWithDetails; d
   const doneKids = children.filter((t) => t.status === 'completed');
   const total = task.subtasks.length + children.length;
   const doneCount = doneSubs.length + doneKids.length;
-  const doneTotal = doneSubs.length + doneKids.length;
 
   function breakdown() {
     run(() => breakdownAction(task.id), undefined, (data) => {
@@ -149,30 +148,27 @@ export function Steps({ task, descendants, onError }: { task: TaskWithDetails; d
     });
   }
 
-  let enter = 0;
   return (
-    <section aria-label="Pasos" className="flex flex-col border-t border-line pt-3.5">
-      <div className="flex items-center gap-2.5 pb-1">
-        <h3 className="font-display text-[16px] font-bold uppercase leading-none">Pasos</h3>
-        {total > 0 && <span className="font-mono text-[10px] font-medium text-muted">{doneCount}/{total}</span>}
-        <span className="flex-1">{total > 0 && <ProgressBar value={(doneCount / total) * 100} label="Pasos hechos" />}</span>
-        <button type="button" onClick={breakdown} disabled={pending} className="patio-btn patio-btn-ghost shrink-0 gap-1 px-[9px] py-[5px] text-[9px] tracking-[.1em]">
-          {pending && !proposal ? 'Pensando…' : 'Desglosar con IA'}
+    <section aria-label="Pasos" className="flex flex-col border-t border-line pt-5">
+      <div className="flex min-h-9 items-center gap-2">
+        <h3 className="text-heading">Pasos</h3>
+        {total > 0 && <span className="text-body text-muted">{doneCount} de {total}</span>}
+        <button type="button" onClick={breakdown} disabled={pending} className={button('neutral', 'sm', 'ml-auto')}>
+          <Sparkles size={16} aria-hidden="true" />
+          {pending && !proposal ? 'Un momento…' : 'Desglosar con IA'}
         </button>
       </div>
+      {total > 0 && <ProgressBar value={(doneCount / total) * 100} label="Pasos hechos" className="mt-3" />}
 
       {proposal && (
-        <div className="my-2 flex animate-pop-in flex-col gap-2 border border-fg bg-bg p-3 shadow-[3px_3px_0_var(--shadow-color)]">
-          <p className="meta-10 flex items-center gap-1.5">
-            <Sparkles size={11} aria-hidden="true" />
-            {proposal.source === 'ia' ? 'Propuesta de Claude' : 'Propuesta desde la descripción'}
-          </p>
-          <ul className="flex flex-col gap-1">
+        <div className="mt-4 rounded-card bg-sunken flex animate-rise flex-col gap-3 p-4">
+          <p className="text-label">{proposal.source === 'ia' ? 'Propuesta de Claude' : 'Propuesta a partir de la descripción'}</p>
+          <ul className="flex flex-col">
             {proposal.titles.map((t, i) => (
-              <li key={t} className="stagger" style={{ '--i': i } as React.CSSProperties}>
-                <label className="flex items-start gap-2 text-[13px]">
+              <li key={t}>
+                <label className="flex min-h-10 items-center gap-3 text-body-lg">
                   <input
-                    type="checkbox" checked={proposal.picked.has(i)} className="mt-0.5 accent-[var(--fg)]"
+                    type="checkbox" checked={proposal.picked.has(i)} className="pui-check"
                     onChange={() => setProposal((p) => {
                       if (!p) return p;
                       const picked = new Set(p.picked);
@@ -191,58 +187,58 @@ export function Steps({ task, descendants, onError }: { task: TaskWithDetails; d
               type="button" disabled={pending || proposal.picked.size === 0}
               onClick={() => {
                 const titles = proposal.titles.filter((_, i) => proposal.picked.has(i));
-                run(() => createChildrenAction(task.id, titles), undefined, () => { setProposal(null); toast({ tone: 'ai', message: `${titles.length} pasos creados` }); });
+                const word = titles.length === 1 ? 'paso creado' : 'pasos creados';
+                run(() => createChildrenAction(task.id, titles), undefined, () => { setProposal(null); toast({ tone: 'ok', message: `${titles.length} ${word}` }); });
               }}
-              className="patio-btn patio-btn-solid h-8 px-3.5"
+              className={button('primary', 'md')}
             >
-              Crear {proposal.picked.size} pasos
+              Crear {proposal.picked.size} {proposal.picked.size === 1 ? 'paso' : 'pasos'}
             </button>
-            <button type="button" onClick={() => setProposal(null)} className="patio-btn patio-btn-ghost h-8 px-3.5">Descartar</button>
+            <button type="button" onClick={() => setProposal(null)} className={button('outline')}>Descartar</button>
           </div>
         </div>
       )}
 
-      <ul className="flex flex-col">
-        {openKids.map((k) => <ChildStep key={k.id} task={k} run={run} enter={enter++} />)}
-        {openSubs.map((s) => <ChecklistStep key={s.id} subtask={s} index={task.subtasks.indexOf(s)} run={run} enter={enter++} />)}
+      <ul className="-mx-3 mt-2 flex flex-col">
+        {openKids.map((k) => <ChildStep key={k.id} task={k} run={run} />)}
+        {openSubs.map((s) => <ChecklistStep key={s.id} subtask={s} index={task.subtasks.indexOf(s)} run={run} />)}
       </ul>
 
-      <div className="flex min-h-[34px] items-center gap-2.5 text-[13px] text-muted max-md:min-h-12">
-        <form
-          className="flex min-w-0 flex-1 items-center gap-2.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const title = newTitle.trim();
-            if (!title) return;
-            setNewTitle('');
-            // Si falla, se devuelve el texto salvo que ya haya empezado a escribir otra cosa.
-            run(() => addSubtaskAction(task.id, title), () => setNewTitle((current) => current || title));
-          }}
-        >
-          <span aria-hidden="true" className="w-4 text-center font-mono text-[14px]">+</span>
-          <input
-            value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Agregar paso" aria-label="Nueva subtarea"
-            className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted focus-visible:outline-none"
-          />
-        </form>
-        {doneTotal > 0 && (
+      <form
+        className="-mx-3 flex min-h-11 items-center gap-3 rounded-field px-3 transition-colors focus-within:bg-hover hover:bg-hover"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const title = newTitle.trim();
+          if (!title) return;
+          setNewTitle('');
+          // Si falla, se devuelve el texto salvo que ya haya empezado a escribir otra cosa.
+          run(() => addSubtaskAction(task.id, title), () => setNewTitle((current) => current || title));
+        }}
+      >
+        <Plus size={20} aria-hidden="true" className="shrink-0 text-accent" />
+        <input
+          value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Agregar paso" aria-label="Nueva subtarea" enterKeyHint="done"
+          className="min-w-0 flex-1 self-stretch bg-transparent text-body-lg outline-none focus-visible:outline-none"
+        />
+      </form>
+
+      {doneCount > 0 && (
+        <>
           <button
             type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}
-            className="meta-10 shrink-0 transition-colors hover:text-fg"
+            className="-mx-3 flex min-h-11 items-center gap-3 rounded-field px-3 text-left text-body font-medium text-soft transition-colors hover:bg-hover"
           >
-            <span aria-hidden="true" className={`mr-1 inline-block transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] ${showDone ? 'rotate-90' : ''}`}>▸</span>
-            {doneTotal} {doneTotal === 1 ? 'hecho' : 'hechos'}
+            <ChevronDown aria-hidden="true" className="pui-caret pui-caret--down size-5" />
+            {doneCount} {doneCount === 1 ? 'hecho' : 'hechos'}
           </button>
-        )}
-      </div>
-
-      <div className={`grid transition-[grid-template-rows] duration-[420ms] ease-[cubic-bezier(.76,0,.24,1)] ${showDone ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} inert={!showDone}>
-        <ul className="min-h-0 overflow-hidden">
-          {showDone && doneKids.map((k, i) => <ChildStep key={k.id} task={k} run={run} enter={i} />)}
-          {showDone && doneSubs.map((s, i) => <ChecklistStep key={s.id} subtask={s} index={task.subtasks.indexOf(s)} run={run} enter={doneKids.length + i} />)}
-        </ul>
-      </div>
-
+          {showDone && (
+            <ul className="-mx-3 animate-fade-in">
+              {doneKids.map((k) => <ChildStep key={k.id} task={k} run={run} />)}
+              {doneSubs.map((s) => <ChecklistStep key={s.id} subtask={s} index={task.subtasks.indexOf(s)} run={run} />)}
+            </ul>
+          )}
+        </>
+      )}
     </section>
   );
 }

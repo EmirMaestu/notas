@@ -1,6 +1,6 @@
 'use client';
 
-import { CornerDownRight, Link2 } from 'lucide-react';
+import { ArrowRight, Check, CornerDownRight, Flag, Hash, LayoutTemplate, Link2, ListFilter, ListPlus, Moon, Plus, Search } from 'lucide-react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
@@ -9,14 +9,19 @@ import {
   linkTasksAction, searchTasksAction, setParentAction, setTaskStateAction, templateFromTaskAction, toggleTaskAction,
 } from '@/app/app/actions';
 import { setThemeAction } from '@/app/theme-actions';
+import { useShell } from './app-shell';
 import { STATE_LABEL, StateIcon } from './issues/status';
+import { MAIN_NAV, MORE_NAV } from './nav';
 import { useToast } from './toast';
+import { button } from './ui';
+import { SAVE_ERROR } from './workspace-context';
 
 export interface PaletteList {
   id: string;
   name: string;
   key: string;
   color: string | null;
+  isInbox: boolean;
 }
 
 interface Item {
@@ -42,21 +47,23 @@ interface Found {
   state: TaskState;
 }
 
-/** Lo que salió de la barra lateral vive acá. Las cuatro vistas aparecen al buscar. */
+/** Adónde se puede ir: con `true` aparece sin escribir nada; el resto, al buscar. */
 const GO_TO: [string, string, keyof Pick<PaletteExtras, 'assigned' | 'notices'> | null, boolean][] = [
   ['/app/assigned', 'Asignadas a mí', 'assigned', true], ['/app/completed', 'Completadas', null, true],
   ['/app/notices', 'Novedades', 'notices', true], ['#views', 'Vistas guardadas', null, true],
   ['/app/next7', 'Próximos 7 días', null, false],
   ['/app/milestones', 'Hitos', null, false], ['/app/templates', 'Plantillas', null, false],
-  ['/app/trash', 'Papelera', null, true], ['/app/settings', 'Ajustes', null, true],
+  ['/app/trash', 'Papelera', null, true], ['/app/settings', 'Configuración', null, true],
   ['/app/inbox', 'Bandeja', null, false], ['/app/today', 'Hoy', null, false], ['/app/plan', 'Plan', null, false],
   ['/app/review', 'Revisión', null, false], ['/app/calendar', 'Calendario (Plan · semana)', null, false],
   ['/app/timeline', 'Línea de tiempo (Plan)', null, false],
 ];
 
+const NAV_ICON = new Map([...MAIN_NAV, ...MORE_NAV].map((e) => [e.href, e.icon]));
+
 function toggleTheme(): 'light' | 'dark' {
   const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const next = dark ? 'light' : 'dark';
   root.dataset.theme = next;
   void setThemeAction(next);
@@ -77,6 +84,7 @@ export function CommandPalette({
   const pathname = usePathname();
   const params = useSearchParams();
   const toast = useToast();
+  const { openQuickAdd } = useShell();
   const selectedTask = params.get('t');
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>({ kind: 'root' });
@@ -116,9 +124,9 @@ export function CommandPalette({
       try {
         const result = await fn();
         if (!result.ok) toast({ tone: 'error', message: result.error ?? 'No se pudo.' });
-        else toast({ tone: 'ai', message: success });
+        else toast({ tone: 'ok', message: success });
       } catch {
-        toast({ tone: 'error', message: 'No se pudo guardar. Probá de nuevo.' });
+        toast({ tone: 'error', message: SAVE_ERROR });
       }
     });
   }
@@ -129,21 +137,21 @@ export function CommandPalette({
     const out: Item[] = [];
     if (mode.kind === 'views') {
       for (const v of extras.views) {
-        if (match(v.name)) out.push({ id: `view-${v.id}`, group: 'Vistas guardadas', label: v.name, run: () => { onClose(); router.push(`/app/views/${v.id}`); } });
+        if (match(v.name)) out.push({ id: `view-${v.id}`, group: 'Vistas guardadas', label: v.name, icon: <ListFilter size={18} />, run: () => { onClose(); router.push(`/app/views/${v.id}`); } });
       }
       if (match('Nueva vista guardada')) {
-        out.push({ id: 'new-view', group: 'Vistas guardadas', label: '+ Nueva vista guardada', run: () => { onClose(); router.push('/app/views/new'); } });
+        out.push({ id: 'new-view', group: 'Vistas guardadas', label: 'Nueva vista guardada', icon: <Plus size={18} />, run: () => { onClose(); router.push('/app/views/new'); } });
       }
       return out;
     }
     if (mode.kind !== 'root') {
       for (const t of found.filter((f) => f.id !== selectedTask)) {
         out.push({
-          id: `pick-${t.id}`, group: mode.kind === 'parent' ? 'Elegí el padre' : 'Elegí la tarea', label: t.title, hint: t.shortId,
-          icon: <StateIcon state={t.state} size={14} />,
+          id: `pick-${t.id}`, group: mode.kind === 'parent' ? 'Elegí la tarea que la contiene' : 'Elegí la tarea', label: t.title, hint: t.shortId,
+          icon: <StateIcon state={t.state} size={18} />,
           run: () => {
             if (!selectedTask) return;
-            if (mode.kind === 'parent') act(() => setParentAction(selectedTask, t.id), `Ahora es hija de ${t.shortId}`);
+            if (mode.kind === 'parent') act(() => setParentAction(selectedTask, t.id), `Ahora es un paso de ${t.shortId}`);
             else act(() => linkTasksAction(selectedTask, t.id, mode.linkKind), `Vinculada con ${t.shortId}`);
           },
         });
@@ -155,7 +163,7 @@ export function CommandPalette({
         const label = `Cambiar estado: ${STATE_LABEL[s]}`;
         if (match(label) || match('estado')) {
           out.push({
-            id: `state-${s}`, group: 'Tarea abierta', label, icon: <StateIcon state={s} size={14} />,
+            id: `state-${s}`, group: 'Tarea abierta', label, icon: <StateIcon state={s} size={18} />,
             run: () => act(() => setTaskStateAction(selectedTask, s), `Estado: ${STATE_LABEL[s]}`),
           });
         }
@@ -164,32 +172,32 @@ export function CommandPalette({
         ['Vincular: bloquea a…', { kind: 'link', linkKind: 'blocks' }, 'link-blocks'],
         ['Vincular: bloqueada por…', { kind: 'link', linkKind: 'blocked_by' }, 'link-blocked'],
         ['Vincular: relacionada con…', { kind: 'link', linkKind: 'relates' }, 'link-rel'],
-        ['Convertir en hija de…', { kind: 'parent' }, 'parent'],
+        ['Convertir en paso de…', { kind: 'parent' }, 'parent'],
       ];
       for (const [label, next, id] of extra) {
         if (match(label) || match('vincular')) {
           out.push({
-            id, group: 'Tarea abierta', label, icon: id === 'parent' ? <CornerDownRight size={14} /> : <Link2 size={14} />,
+            id, group: 'Tarea abierta', label, icon: id === 'parent' ? <CornerDownRight size={18} /> : <Link2 size={18} />,
             run: () => { setMode(next); setQuery(''); setActive(0); inputRef.current?.focus(); },
           });
         }
       }
       if (match('Guardar como plantilla') || match('plantilla')) {
         out.push({
-          id: 'template', group: 'Tarea abierta', label: 'Guardar como plantilla',
+          id: 'template', group: 'Tarea abierta', label: 'Guardar como plantilla', icon: <LayoutTemplate size={18} />,
           run: () => act(() => templateFromTaskAction(selectedTask), 'Guardada como plantilla'),
         });
       }
       if (match('completar')) {
         out.push({
-          id: 'complete', group: 'Tarea abierta', label: 'Completar', icon: <StateIcon state="done" size={14} />,
+          id: 'complete', group: 'Tarea abierta', label: 'Completar', icon: <StateIcon state="done" size={18} />,
           run: () => act(() => toggleTaskAction(selectedTask, true), 'Tarea completada'),
         });
       }
     }
     for (const t of found) {
       out.push({
-        id: `task-${t.id}`, group: 'Tareas', label: t.title, hint: t.shortId, icon: <StateIcon state={t.state} size={14} />,
+        id: `task-${t.id}`, group: 'Tareas', label: t.title, hint: t.shortId, icon: <StateIcon state={t.state} size={18} />,
         run: () => { onClose(); router.push(`${pathname.startsWith('/app/') ? pathname : '/app/today'}?t=${t.id}`, { scroll: false }); },
       });
     }
@@ -199,39 +207,35 @@ export function CommandPalette({
         const run = href === '#views'
           ? () => { setMode({ kind: 'views' }); setQuery(''); setActive(0); inputRef.current?.focus(); }
           : () => { onClose(); router.push(href); };
-        out.push({ id: href, group: 'Ir a', label, hint: n ? String(n) : href === '#views' && extras.views.length ? String(extras.views.length) : undefined, run });
+        const Icon = NAV_ICON.get(href) ?? (href === '#views' ? ListFilter : ArrowRight);
+        out.push({ id: href, group: 'Ir a', label, icon: <Icon size={18} />, hint: n ? String(n) : href === '#views' && extras.views.length ? String(extras.views.length) : undefined, run });
       }
     }
     for (const v of extras.views) {
       if (q ? match(v.name) || match('vista') : false) {
-        out.push({ id: `view-${v.id}`, group: 'Vistas guardadas', label: v.name, run: () => { onClose(); router.push(`/app/views/${v.id}`); } });
+        out.push({ id: `view-${v.id}`, group: 'Vistas guardadas', label: v.name, icon: <ListFilter size={18} />, run: () => { onClose(); router.push(`/app/views/${v.id}`); } });
       }
     }
-    const actions: [string, string, string | undefined, () => void][] = [
-      ['new-task', 'Nueva tarea', 'N', () => {
-        onClose();
-        const input = document.getElementById('quick-add-input');
-        if (input) setTimeout(() => input.focus(), 0);
-        else router.push('/app/inbox');
-      }],
-      ['new-list', 'Nueva lista', undefined, () => { onClose(); window.dispatchEvent(new Event('notas:new-list')); }],
-      ['new-milestone', 'Nuevo hito', undefined, () => { onClose(); router.push('/app/milestones'); }],
-      ['new-view', 'Nueva vista guardada', undefined, () => { onClose(); router.push('/app/views/new'); }],
-      ['theme', 'Cambiar tema', undefined, () => {
+    const actions: [string, string, string | undefined, React.ReactNode, () => void][] = [
+      ['new-task', 'Nueva tarea', 'N', <Plus key="i" size={18} />, () => { onClose(); openQuickAdd(); }],
+      ['new-list', 'Nueva lista', undefined, <ListPlus key="i" size={18} />, () => { onClose(); window.dispatchEvent(new Event('notas:new-list')); }],
+      ['new-milestone', 'Nuevo hito', undefined, <Flag key="i" size={18} />, () => { onClose(); router.push('/app/milestones'); }],
+      ['new-view', 'Nueva vista guardada', undefined, <ListFilter key="i" size={18} />, () => { onClose(); router.push('/app/views/new'); }],
+      ['theme', 'Cambiar tema', undefined, <Moon key="i" size={18} />, () => {
         const next = toggleTheme();
         onClose();
-        toast({ tone: 'ai', message: next === 'dark' ? 'Tema oscuro' : 'Tema claro' });
+        toast({ tone: 'ok', message: next === 'dark' ? 'Tema oscuro' : 'Tema claro' });
       }],
     ];
-    for (const [id, label, hint, run] of actions) {
+    for (const [id, label, hint, icon, run] of actions) {
       if (!q && id === 'new-view') continue; // aparece al buscar y dentro de «Vistas guardadas»
-      if (match(label) || (q && match('crear'))) out.push({ id, group: 'Acciones', label, hint, run });
+      if (match(label) || (q && match('crear'))) out.push({ id, group: 'Acciones', label, hint, icon, run });
     }
     for (const l of q ? lists : []) {
       if (match(l.name) || match(l.key)) {
         out.push({
           id: `list-${l.id}`, group: 'Listas', label: l.name, hint: l.key,
-          icon: <span className="h-2 w-2" style={{ backgroundColor: l.color ?? 'var(--muted)' }} />,
+          icon: <span className="pui-swatch" style={{ backgroundColor: l.color ?? undefined }} />,
           run: () => { onClose(); router.push(`/app/list/${l.id}`); },
         });
       }
@@ -239,7 +243,7 @@ export function CommandPalette({
     if (q) {
       for (const tag of extras.tags) {
         if (match(tag) || match(`#${tag}`)) {
-          out.push({ id: `tag-${tag}`, group: 'Etiquetas', label: `#${tag}`, run: () => { onClose(); router.push(`/app/tag/${encodeURIComponent(tag)}`); } });
+          out.push({ id: `tag-${tag}`, group: 'Etiquetas', label: tag, icon: <Hash size={18} />, run: () => { onClose(); router.push(`/app/tag/${encodeURIComponent(tag)}`); } });
         }
       }
     }
@@ -268,32 +272,24 @@ export function CommandPalette({
   let lastGroup = '';
   const showTags = !query.trim() && mode.kind === 'root' && extras.tags.length > 0;
   return createPortal(
-    <div
-      className="fixed inset-0 z-[70] flex animate-fade-in items-start justify-center bg-scrim px-3 pt-[12vh]"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div
-        role="dialog" aria-modal="true" aria-label="Paleta de comandos" onKeyDown={onKeyDown}
-        className="flex w-full max-w-[600px] origin-top animate-pop-in flex-col overflow-hidden border border-fg bg-surface shadow-[5px_5px_0_var(--shadow-color)]"
-      >
-        <div className="flex h-[52px] shrink-0 items-center gap-3 border-b border-fg px-4">
-          {mode.kind !== 'root' && (
-            <span className="shrink-0 animate-sticker bg-neon px-1.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[.1em] text-ink">
-              {mode.kind === 'parent' ? 'Padre' : 'Vincular'}
-            </span>
-          )}
+    <div className="layer">
+      <div className="pui-scrim" onMouseDown={onClose} />
+      <div role="dialog" aria-modal="true" aria-label="Buscar" onKeyDown={onKeyDown} className="pui-modal pui-modal--full pui-modal--cmd">
+        <div className="pui-cmd__input">
+          <Search aria-hidden="true" />
+          {mode.kind !== 'root' && mode.kind !== 'views' && <span className="pui-badge pui-badge--ok">{mode.kind === 'parent' ? 'Paso de' : 'Vincular'}</span>}
           <input
             ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar comandos o tareas"
             role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={items[active] ? `pal-${active}` : undefined}
-            placeholder={mode.kind === 'root' ? 'Buscar tareas, listas, #etiquetas o comandos…' : mode.kind === 'views' ? 'Filtrá tus vistas guardadas…' : 'Buscá la tarea por título o ID…'}
-            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted focus-visible:outline-none"
+            placeholder={mode.kind === 'root' ? 'Tareas, listas o acciones' : mode.kind === 'views' ? 'Buscar en tus vistas guardadas' : 'Buscar la tarea por título o ID'}
+            autoComplete="off"
           />
-          <kbd className="border border-line px-[5px] py-[3px] font-mono text-[10px] font-medium text-muted">ESC</kbd>
+          <button type="button" onClick={onClose} className={button('neutral', 'sm')}>Cerrar</button>
         </div>
-        <ul id="palette-list" ref={listRef} role="listbox" className="relative max-h-[56vh] overflow-y-auto pb-1">
+        <ul id="palette-list" ref={listRef} role="listbox" aria-label="Resultados" className="pui-cmd__list relative">
           {items.length === 0 && (
-            <li className="meta-10 px-4 py-7 text-center text-muted">
-              {query.trim().length < 2 ? 'Escribí al menos 2 letras para buscar tareas' : 'Nada por acá'}
+            <li className="px-4 py-10 text-center text-body text-muted">
+              {query.trim().length < 2 ? 'Escribí al menos 2 letras para buscar tareas.' : `No encontré nada con «${query.trim()}».`}
             </li>
           )}
           {items.map((item, i) => {
@@ -301,30 +297,26 @@ export function CommandPalette({
             lastGroup = item.group;
             const on = i === active;
             return (
-              <li key={item.id} role="presentation" className="stagger" style={{ '--i': Math.min(i, 10) } as React.CSSProperties}>
-                {header && <div className="meta-10 px-4 pb-1 pt-3 text-muted">[ {header} ]</div>}
+              <li key={item.id} role="presentation">
+                {header && <div className="pui-menu__label">{header}</div>}
                 <div
-                  id={`pal-${i}`} data-idx={i} role="option" aria-selected={on}
-                  onMouseEnter={() => setActive(i)} onClick={() => item.run()}
-                  className={`flex h-9 cursor-pointer items-center gap-2.5 px-4 text-[14px] transition-colors duration-100 ${on ? 'bg-neon text-ink' : ''}`}
+                  id={`pal-${i}`} data-idx={i} role="option" aria-selected={on} data-active={on}
+                  onMouseMove={() => { if (!on) setActive(i); }} onClick={() => item.run()}
+                  className="pui-option font-normal! text-fg! after:hidden!"
                 >
-                  {item.icon && <span className={`flex w-4 justify-center ${on ? '' : 'text-muted'}`}>{item.icon}</span>}
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.hint && <span className="font-mono text-[10px] font-medium tracking-[.1em]">{item.hint}</span>}
+                  <span aria-hidden="true" className="menu-icon">{item.icon ?? <Check size={18} />}</span>
+                  <span className="pui-option__body truncate">{item.label}</span>
+                  {item.hint && <span className="pui-option__end">{item.hint}</span>}
                 </div>
               </li>
             );
           })}
           {showTags && (
             <li role="presentation">
-              <div className="meta-10 px-4 pb-1.5 pt-3 text-muted">[ Etiquetas ]</div>
-              <div className="flex flex-wrap gap-1.5 px-4 pb-3 pt-1">
-                {extras.tags.map((tag, i) => (
-                  <button
-                    key={tag} type="button" onClick={() => { onClose(); router.push(`/app/tag/${encodeURIComponent(tag)}`); }}
-                    className="patio-btn patio-btn-ghost stagger px-[9px] py-1.5 font-mono text-[11px] font-medium normal-case tracking-normal"
-                    style={{ '--i': i } as React.CSSProperties}
-                  >
+              <div className="pui-menu__label mb-1">Etiquetas</div>
+              <div className="flex flex-wrap gap-2 px-3 pb-3">
+                {extras.tags.map((tag) => (
+                  <button key={tag} type="button" onClick={() => { onClose(); router.push(`/app/tag/${encodeURIComponent(tag)}`); }} className="pui-chip">
                     #{tag}
                   </button>
                 ))}

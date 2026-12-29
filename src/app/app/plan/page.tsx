@@ -4,13 +4,12 @@ import { listTasks } from '@/core/tasks';
 import { getDb } from '@/db';
 import { requireUser } from '@/lib/auth';
 import { getLists } from '@/lib/data';
-import { localDate, stepsOf } from '@/lib/format';
+import { localDate, pendingLabel, stepsOf } from '@/lib/format';
 import { PageFrame } from '@/components/pages/page-frame';
 import { PlanGrid, type PlanRow } from '@/components/pages/plan';
 import { WeekCalendar } from '@/components/pages/week-calendar';
 
 const WEEKS = 4;
-const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** Plan: línea de tiempo (4 semanas), calendario (semana) e hitos en una sola vista, con el mismo ancho que el resto. */
 export default async function PlanPage({ searchParams }: { searchParams: Promise<{ m?: string; w?: string }> }) {
@@ -36,7 +35,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
     const colors = new Map(lists.map((l) => [l.id, l.color]));
     const pending = tasks.filter((t) => t.status === 'pending').length;
     return (
-      <PageFrame title="Plan" meta={`${dm(from)} → ${dm(to)}`} stats={[{ label: `${pending} pendiente${pending === 1 ? '' : 's'}` }]} modes={modes} mode="semana">
+      <PageFrame title="Plan" stats={[{ label: `${pendingLabel(pending)} en la semana` }]} modes={modes} mode="semana" wide>
         <WeekCalendar
           monday={from} today={today} offset={offset}
           tasks={tasks.map((t) => ({
@@ -69,7 +68,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const visible = dated.filter((m) => m.dueDate >= start && m.dueDate <= end).length;
   return (
     <PageFrame
-      title="Plan" meta={`${dm(start)} → ${dm(end)}`} modes={modes} mode="4s"
+      title="Plan" modes={modes} mode="4s" wide
       stats={[
         { label: `${rows.length} tarea${rows.length === 1 ? '' : 's'} con pasos` },
         { label: `${visible} hito${visible === 1 ? '' : 's'}` },

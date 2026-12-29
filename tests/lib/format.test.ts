@@ -10,9 +10,10 @@ describe('formatDueLabel', () => {
     expect(formatDueLabel('2026-10-07', TODAY)).toBe('Ayer');
     expect(formatDueLabel('2026-10-12', TODAY)).toBe('Lun');
     expect(formatDueLabel('2026-10-14', TODAY)).toBe('Mié');
-    expect(formatDueLabel('2026-10-20', TODAY)).toBe('20/10');
-    expect(formatDueLabel('2026-10-01', TODAY)).toBe('01/10');
-    expect(formatDueLabel('2027-01-05', TODAY)).toBe('05/01/2027');
+    expect(formatDueLabel('2026-10-20', TODAY)).toBe('20 oct');
+    expect(formatDueLabel('2026-10-01', TODAY)).toBe('1 oct');
+    expect(formatDueLabel('2027-01-05', TODAY)).toBe('5 ene');
+    expect(formatDueLabel('2027-09-05', TODAY)).toBe('5 sep 2027');
   });
 });
 
@@ -21,13 +22,13 @@ describe('groupTasksByDate', () => {
     const tasks = ['2026-10-01', '2026-10-08', '2026-10-09', '2026-10-12', '2026-10-12', null].map((dueDate, i) => ({ id: String(i), dueDate }));
     const groups = groupTasksByDate(tasks, TODAY);
     expect(groups.map((g) => [g.label, g.tasks.length])).toEqual([
-      ['Vencidas', 1], ['Hoy', 1], ['Mañana', 1], ['Lunes 12/10', 2], ['Sin fecha', 1],
+      ['Vencidas', 1], ['Hoy', 1], ['Mañana', 1], ['Lunes 12 oct', 2], ['Sin fecha', 1],
     ]);
   });
 
-  it('incluye el año en la etiqueta cuando difiere del actual', () => {
+  it('no repite el año si la fecha está cerca, aunque cruce diciembre', () => {
     const tasks = [{ id: '1', dueDate: '2027-01-05' }, { id: '2', dueDate: '2027-01-05' }];
-    expect(groupTasksByDate(tasks, TODAY).map((g) => [g.label, g.tasks.length])).toEqual([['Martes 05/01/2027', 2]]);
+    expect(groupTasksByDate(tasks, TODAY).map((g) => [g.label, g.tasks.length])).toEqual([['Martes 5 ene', 2]]);
   });
 });
 
@@ -35,12 +36,12 @@ const SAT = '2026-10-10'; // sábado
 const BA = 'America/Argentina/Buenos_Aires'; // UTC-3
 
 describe('formatChipDate (agregado rápido)', () => {
-  it('Hoy, Mañana o día corto con dd/mm', () => {
+  it('Hoy, Mañana o día corto con día y mes', () => {
     expect(formatChipDate('2026-10-10', SAT)).toBe('Hoy');
     expect(formatChipDate('2026-10-11', SAT)).toBe('Mañana');
-    expect(formatChipDate('2026-10-12', SAT)).toBe('Lun 12/10');
-    expect(formatChipDate('2026-10-09', SAT)).toBe('Vie 09/10');
-    expect(formatChipDate('2027-01-05', SAT)).toBe('Mar 05/01/2027');
+    expect(formatChipDate('2026-10-12', SAT)).toBe('Lun 12 oct');
+    expect(formatChipDate('2026-10-09', SAT)).toBe('Vie 9 oct');
+    expect(formatChipDate('2027-01-05', SAT)).toBe('Mar 5 ene');
   });
 });
 
@@ -78,7 +79,7 @@ describe('fecha y hora en la zona del usuario', () => {
     expect(localTime(new Date('2026-10-10T12:12:00Z'), BA)).toBe('09:12');
     expect(localDate(new Date('2026-10-10T02:00:00Z'), BA)).toBe('2026-10-09');
     expect(localTime(new Date('2026-10-10T02:00:00Z'), BA)).toBe('23:00');
-    expect(formatShortDate(new Date('2026-10-02T15:00:00Z'), BA)).toBe('02/10');
+    expect(formatShortDate(new Date('2026-10-02T15:00:00Z'), BA)).toBe('2 oct');
   });
 });
 
@@ -92,7 +93,7 @@ describe('formatAgo', () => {
     expect(ago(2 * 3_600_000)).toBe('hace 2 h');
     expect(ago(26 * 3_600_000)).toBe('hace 1 día');
     expect(ago(3 * 86_400_000)).toBe('hace 3 días');
-    expect(ago(40 * 86_400_000)).toBe('el 31/08');
+    expect(ago(40 * 86_400_000)).toBe('el 31 ago');
   });
 });
 
@@ -116,7 +117,7 @@ describe('groupTasksByCompletedDay', () => {
       { id: 'd', completedAt: new Date('2026-10-08T15:40:00Z') },
     ];
     expect(groupTasksByCompletedDay(tasks, SAT, BA).map((g) => [g.label, g.tasks.map((t) => t.id)])).toEqual([
-      ['Hoy', ['a', 'b']], ['Ayer', ['c']], ['Jueves 08/10', ['d']],
+      ['Hoy', ['a', 'b']], ['Ayer', ['c']], ['Jueves 8 oct', ['d']],
     ]);
   });
 });

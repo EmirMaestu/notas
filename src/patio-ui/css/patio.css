@@ -1,0 +1,1703 @@
+/*! Patio UI 1.0.0 · la base visual de todas las apps de Patio. Archivo generado: los cambios van en src/ y después node build.mjs. */
+@layer theme, base, components, utilities;
+
+/* ==========================================================================
+   1 · TOKENS
+   Sin atributo o con data-theme="light": claro. data-theme="dark": oscuro. data-theme="auto": lo que diga el sistema.
+   ========================================================================== */
+@layer theme {
+  :root, [data-theme="light"] {
+    color-scheme: light;
+    --pui-bg: #ffffff;
+    --pui-bg-soft: #f4f6f2;
+    --pui-surface: #ffffff;
+    --pui-fog: #e8ebe6;
+    --pui-fog-2: #d9ded5;
+    --pui-fg: #0e0f0c;
+    --pui-fg-2: #454745;
+    --pui-fg-3: #5b5e5a;
+    --pui-fg-off: #868685;
+    --pui-ink: #163300;
+    --pui-ink-hover: #28500a;
+    --pui-on-ink: #9fe870;
+    --pui-accent: #9fe870;
+    --pui-accent-hover: #8cdd5a;
+    --pui-accent-press: #7ccd49;
+    --pui-on-accent: #163300;
+    --pui-mist: #e2f6d5;
+    --pui-mist-2: #cfeeba;
+    --pui-on-mist: #163300;
+    --pui-line: rgb(14 15 12 / .12);
+    --pui-line-strong: #868685;
+    --pui-hover: rgb(22 51 0 / .06);
+    --pui-press: rgb(22 51 0 / .12);
+    --pui-scrim: rgb(14 15 12 / .46);
+    --pui-danger: #cb272f;
+    --pui-danger-hover: #ad1f27;
+    --pui-on-danger: #ffffff;
+    --pui-danger-soft: #fbe7e8;
+    --pui-on-danger-soft: #a01c24;
+    --pui-ok: #054d28;
+    --pui-ok-soft: #e2f6d5;
+    --pui-on-ok-soft: #054d28;
+    --pui-warn: #ffd23f;
+    --pui-on-warn: #3d2c00;
+    --pui-warn-soft: #fff2c7;
+    --pui-on-warn-soft: #614700;
+    --pui-info: #0b4c72;
+    --pui-info-soft: #dff0f9;
+    --pui-on-info-soft: #0b4c72;
+    --pui-toast: #0e0f0c;
+    --pui-on-toast: #ffffff;
+    --pui-toast-accent: #9fe870;
+    --pui-toast-danger: #ff9ea2;
+    --pui-seg-on: #ffffff;
+    --pui-shadow-pop: 0 0 0 1px rgb(14 15 12 / .06), 0 8px 24px rgb(14 15 12 / .12);
+    --pui-shadow-modal: 0 10px 32px rgb(14 15 12 / .16), 0 40px 80px rgb(14 15 12 / .08);
+    --pui-c1: #3f8a1a;
+    --pui-c1-bg: #d8f1c6;
+    --pui-c1-fg: #214d08;
+    --pui-c2: #1c7fc4;
+    --pui-c2-bg: #d5eaf9;
+    --pui-c2-fg: #0c4a78;
+    --pui-c3: #e8701f;
+    --pui-c3-bg: #ffe2cd;
+    --pui-c3-fg: #7c3503;
+    --pui-c4: #e0609f;
+    --pui-c4-bg: #fcdeec;
+    --pui-c4-fg: #84245a;
+    --pui-c5: #d99a00;
+    --pui-c5-bg: #fdedbf;
+    --pui-c5-fg: #614700;
+    --pui-c6: #0f9f8f;
+    --pui-c6-bg: #cdf1ea;
+    --pui-c6-fg: #0a5148;
+    --pui-c7: #7c5ce6;
+    --pui-c7-bg: #e6e0fc;
+    --pui-c7-fg: #43299e;
+    --pui-c8: #d8403c;
+    --pui-c8-bg: #fcdedd;
+    --pui-c8-fg: #8f1f1d;
+    --pui-c9: #767a73;
+    --pui-c9-bg: #e6e9e3;
+    --pui-c9-fg: #41453e;
+    --pui-st-todo: var(--pui-line-strong);
+    --pui-st-doing: var(--pui-info);
+    --pui-st-blocked: var(--pui-danger);
+    --pui-st-done: var(--pui-ink);
+    --pui-prio-high: var(--pui-danger);
+    --pui-prio-mid: var(--pui-on-warn-soft);
+    --pui-prio-low: var(--pui-info);
+    --pui-prio-none: var(--pui-fg-3);
+    --pui-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23454745' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='1.8' d='m5.5 8 4.5 4.5L14.500 8'/%3E%3C/svg%3E");
+  }
+  :root {
+    --pui-font: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --pui-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='2.8' d='m4.500 10.500 3.700 3.700 7.300-8.200'/%3E%3C/svg%3E");
+    --pui-r-xs: 6px;
+    --pui-r-sm: 10px;
+    --pui-r-md: 16px;
+    --pui-r-lg: 28px;
+    --pui-r-full: 9999px;
+    --pui-h-sm: 32px;
+    --pui-h-md: 40px;
+    --pui-h-lg: 48px;
+    --pui-h-xl: 56px;
+    --pui-text-xs: .75rem;
+    --pui-lead-xs: 1rem;
+    --pui-text-sm: .875rem;
+    --pui-lead-sm: 1.25rem;
+    --pui-text-md: 1rem;
+    --pui-lead-md: 1.5rem;
+    --pui-text-lg: 1.125rem;
+    --pui-lead-lg: 1.625rem;
+    --pui-text-xl: 1.375rem;
+    --pui-lead-xl: 1.75rem;
+    --pui-text-2xl: 1.75rem;
+    --pui-lead-2xl: 2.125rem;
+    --pui-text-3xl: 2.25rem;
+    --pui-lead-3xl: 2.625rem;
+    --pui-text-4xl: 2.8125rem;
+    --pui-lead-4xl: 3.125rem;
+    --pui-display-3: clamp(2.125rem, 1.35rem + 3.3vw, 3.8125rem);
+    --pui-display-2: clamp(2.5rem, 1.15rem + 5.8vw, 5.5625rem);
+    --pui-display-1: clamp(2.875rem, 1.1rem + 7.6vw, 6.5625rem);
+    --pui-display-0: clamp(3.25rem, 1rem + 10.5vw, 10rem);
+    --pui-side-w: 264px;
+    --pui-bar-h: 64px;
+    --pui-tab-h: 64px;
+    --pui-page-w: 1200px;
+    --pui-gutter: clamp(16px, 4vw, 40px);
+    --pui-t-1: 120ms;
+    --pui-t-2: 200ms;
+    --pui-t-3: 320ms;
+    --pui-t-4: 560ms;
+    --pui-t-5: 900ms;
+    --pui-ease: cubic-bezier(.2, .8, .2, 1);
+    --pui-ease-in: cubic-bezier(.5, 0, .9, .4);
+    --pui-ease-io: cubic-bezier(.65, 0, .35, 1);
+    --pui-ease-pop: cubic-bezier(.34, 1.45, .64, 1);
+    --pui-z-sticky: 20;
+    --pui-z-nav: 30;
+    --pui-z-scrim: 40;
+    --pui-z-modal: 50;
+    --pui-z-pop: 60;
+    --pui-z-toast: 70;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --pui-bg: #11140f;
+    --pui-bg-soft: #171b14;
+    --pui-surface: #1c2019;
+    --pui-fog: #262b22;
+    --pui-fog-2: #343a2f;
+    --pui-fg: #f3f6f0;
+    --pui-fg-2: #c8cec3;
+    --pui-fg-3: #a3aa9d;
+    --pui-fg-off: #737a6e;
+    --pui-ink: #9fe870;
+    --pui-ink-hover: #b9f295;
+    --pui-on-ink: #163300;
+    --pui-accent: #9fe870;
+    --pui-accent-hover: #b5f190;
+    --pui-accent-press: #c9f7ac;
+    --pui-on-accent: #163300;
+    --pui-mist: #25381a;
+    --pui-mist-2: #304923;
+    --pui-on-mist: #c5f2a5;
+    --pui-line: rgb(255 255 255 / .14);
+    --pui-line-strong: #7f867a;
+    --pui-hover: rgb(255 255 255 / .07);
+    --pui-press: rgb(255 255 255 / .13);
+    --pui-scrim: rgb(0 0 0 / .62);
+    --pui-danger: #ff9ea2;
+    --pui-danger-hover: #ffb8bb;
+    --pui-on-danger: #3b0508;
+    --pui-danger-soft: #44181c;
+    --pui-on-danger-soft: #ffb9bc;
+    --pui-ok: #a9e788;
+    --pui-ok-soft: #21361a;
+    --pui-on-ok-soft: #bdeca2;
+    --pui-warn: #ffd23f;
+    --pui-on-warn: #3d2c00;
+    --pui-warn-soft: #3c3212;
+    --pui-on-warn-soft: #ffe08c;
+    --pui-info: #93d1f1;
+    --pui-info-soft: #133243;
+    --pui-on-info-soft: #aedcf5;
+    --pui-toast: #f3f6f0;
+    --pui-on-toast: #0e0f0c;
+    --pui-toast-accent: #22500a;
+    --pui-toast-danger: #cb272f;
+    --pui-seg-on: #434a3c;
+    --pui-shadow-pop: 0 0 0 1px rgb(255 255 255 / .1), 0 8px 24px rgb(0 0 0 / .5);
+    --pui-shadow-modal: 0 0 0 1px rgb(255 255 255 / .08), 0 16px 48px rgb(0 0 0 / .6);
+    --pui-c1: #5fae35;
+    --pui-c1-bg: #24391a;
+    --pui-c1-fg: #bfe9a4;
+    --pui-c2: #3f9ddf;
+    --pui-c2-bg: #15334a;
+    --pui-c2-fg: #abd7f5;
+    --pui-c3: #e5742c;
+    --pui-c3-bg: #472813;
+    --pui-c3-fg: #ffc7a1;
+    --pui-c4: #e0609f;
+    --pui-c4-bg: #48203a;
+    --pui-c4-fg: #f8bcdb;
+    --pui-c5: #d3a021;
+    --pui-c5-bg: #3e3210;
+    --pui-c5-fg: #f7d987;
+    --pui-c6: #22ab9a;
+    --pui-c6-bg: #143a35;
+    --pui-c6-fg: #a3e6db;
+    --pui-c7: #9a82f0;
+    --pui-c7-bg: #2e2752;
+    --pui-c7-fg: #cfc3fb;
+    --pui-c8: #e35d58;
+    --pui-c8-bg: #4a1d1c;
+    --pui-c8-fg: #fbbab7;
+    --pui-c9: #8f958a;
+    --pui-c9-bg: #31362d;
+    --pui-c9-fg: #cdd3c8;
+    --pui-st-todo: var(--pui-line-strong);
+    --pui-st-doing: var(--pui-info);
+    --pui-st-blocked: var(--pui-danger);
+    --pui-st-done: var(--pui-ink);
+    --pui-prio-high: var(--pui-danger);
+    --pui-prio-mid: var(--pui-on-warn-soft);
+    --pui-prio-low: var(--pui-info);
+    --pui-prio-none: var(--pui-fg-3);
+    --pui-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23c8cec3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='1.8' d='m5.5 8 4.5 4.5L14.500 8'/%3E%3C/svg%3E");
+  }
+  @media (prefers-color-scheme: dark) {
+    [data-theme="auto"], [data-theme="system"] {
+      color-scheme: dark;
+      --pui-bg: #11140f;
+      --pui-bg-soft: #171b14;
+      --pui-surface: #1c2019;
+      --pui-fog: #262b22;
+      --pui-fog-2: #343a2f;
+      --pui-fg: #f3f6f0;
+      --pui-fg-2: #c8cec3;
+      --pui-fg-3: #a3aa9d;
+      --pui-fg-off: #737a6e;
+      --pui-ink: #9fe870;
+      --pui-ink-hover: #b9f295;
+      --pui-on-ink: #163300;
+      --pui-accent: #9fe870;
+      --pui-accent-hover: #b5f190;
+      --pui-accent-press: #c9f7ac;
+      --pui-on-accent: #163300;
+      --pui-mist: #25381a;
+      --pui-mist-2: #304923;
+      --pui-on-mist: #c5f2a5;
+      --pui-line: rgb(255 255 255 / .14);
+      --pui-line-strong: #7f867a;
+      --pui-hover: rgb(255 255 255 / .07);
+      --pui-press: rgb(255 255 255 / .13);
+      --pui-scrim: rgb(0 0 0 / .62);
+      --pui-danger: #ff9ea2;
+      --pui-danger-hover: #ffb8bb;
+      --pui-on-danger: #3b0508;
+      --pui-danger-soft: #44181c;
+      --pui-on-danger-soft: #ffb9bc;
+      --pui-ok: #a9e788;
+      --pui-ok-soft: #21361a;
+      --pui-on-ok-soft: #bdeca2;
+      --pui-warn: #ffd23f;
+      --pui-on-warn: #3d2c00;
+      --pui-warn-soft: #3c3212;
+      --pui-on-warn-soft: #ffe08c;
+      --pui-info: #93d1f1;
+      --pui-info-soft: #133243;
+      --pui-on-info-soft: #aedcf5;
+      --pui-toast: #f3f6f0;
+      --pui-on-toast: #0e0f0c;
+      --pui-toast-accent: #22500a;
+      --pui-toast-danger: #cb272f;
+      --pui-seg-on: #434a3c;
+      --pui-shadow-pop: 0 0 0 1px rgb(255 255 255 / .1), 0 8px 24px rgb(0 0 0 / .5);
+      --pui-shadow-modal: 0 0 0 1px rgb(255 255 255 / .08), 0 16px 48px rgb(0 0 0 / .6);
+      --pui-c1: #5fae35;
+      --pui-c1-bg: #24391a;
+      --pui-c1-fg: #bfe9a4;
+      --pui-c2: #3f9ddf;
+      --pui-c2-bg: #15334a;
+      --pui-c2-fg: #abd7f5;
+      --pui-c3: #e5742c;
+      --pui-c3-bg: #472813;
+      --pui-c3-fg: #ffc7a1;
+      --pui-c4: #e0609f;
+      --pui-c4-bg: #48203a;
+      --pui-c4-fg: #f8bcdb;
+      --pui-c5: #d3a021;
+      --pui-c5-bg: #3e3210;
+      --pui-c5-fg: #f7d987;
+      --pui-c6: #22ab9a;
+      --pui-c6-bg: #143a35;
+      --pui-c6-fg: #a3e6db;
+      --pui-c7: #9a82f0;
+      --pui-c7-bg: #2e2752;
+      --pui-c7-fg: #cfc3fb;
+      --pui-c8: #e35d58;
+      --pui-c8-bg: #4a1d1c;
+      --pui-c8-fg: #fbbab7;
+      --pui-c9: #8f958a;
+      --pui-c9-bg: #31362d;
+      --pui-c9-fg: #cdd3c8;
+      --pui-st-todo: var(--pui-line-strong);
+      --pui-st-doing: var(--pui-info);
+      --pui-st-blocked: var(--pui-danger);
+      --pui-st-done: var(--pui-ink);
+      --pui-prio-high: var(--pui-danger);
+      --pui-prio-mid: var(--pui-on-warn-soft);
+      --pui-prio-low: var(--pui-info);
+      --pui-prio-none: var(--pui-fg-3);
+      --pui-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23c8cec3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='1.8' d='m5.5 8 4.5 4.5L14.500 8'/%3E%3C/svg%3E");
+    }
+  }
+  /* Los dedos necesitan más lugar: los controles chicos y normales crecen en pantallas táctiles. */
+  @media (pointer: coarse) { :root { --pui-h-sm: 36px; --pui-h-md: 44px; } }
+
+  /* Secciones invertidas: cualquier componente de adentro toma solo los colores correctos. */
+  .pui-on-forest, [data-scheme="forest"], .pui-card--forest, .pui-stat--forest, .pui-tile--forest, .pui-auth__brand {
+    color-scheme: dark;
+    --pui-bg: #163300;
+    --pui-bg-soft: #1d3f03;
+    --pui-surface: #21460a;
+    --pui-fog: #254b0e;
+    --pui-fog-2: #33611a;
+    --pui-fg: #ffffff;
+    --pui-fg-2: #dbe8d0;
+    --pui-fg-3: #bcd0ac;
+    --pui-fg-off: #7f9a6c;
+    --pui-ink: #9fe870;
+    --pui-ink-hover: #c3f6a2;
+    --pui-on-ink: #163300;
+    --pui-accent: #9fe870;
+    --pui-accent-hover: #b5f190;
+    --pui-accent-press: #c9f7ac;
+    --pui-on-accent: #163300;
+    --pui-mist: #2c5512;
+    --pui-mist-2: #38681a;
+    --pui-on-mist: #d6f8bf;
+    --pui-line: rgb(255 255 255 / .2);
+    --pui-line-strong: #8fae7b;
+    --pui-hover: rgb(255 255 255 / .09);
+    --pui-press: rgb(255 255 255 / .16);
+    --pui-scrim: rgb(0 0 0 / .62);
+    --pui-danger: #ffb3b6;
+    --pui-danger-hover: #ffb8bb;
+    --pui-on-danger: #3b0508;
+    --pui-danger-soft: #44181c;
+    --pui-on-danger-soft: #ffb9bc;
+    --pui-ok: #9fe870;
+    --pui-ok-soft: #21361a;
+    --pui-on-ok-soft: #bdeca2;
+    --pui-warn: #ffd23f;
+    --pui-on-warn: #3d2c00;
+    --pui-warn-soft: #3c3212;
+    --pui-on-warn-soft: #ffe08c;
+    --pui-info: #b5e0f7;
+    --pui-info-soft: #133243;
+    --pui-on-info-soft: #aedcf5;
+    --pui-toast: #f3f6f0;
+    --pui-on-toast: #0e0f0c;
+    --pui-toast-accent: #22500a;
+    --pui-toast-danger: #cb272f;
+    --pui-seg-on: #33611a;
+    --pui-shadow-pop: 0 0 0 1px rgb(255 255 255 / .1), 0 8px 24px rgb(0 0 0 / .5);
+    --pui-shadow-modal: 0 0 0 1px rgb(255 255 255 / .08), 0 16px 48px rgb(0 0 0 / .6);
+    --pui-c1: #5fae35;
+    --pui-c1-bg: #24391a;
+    --pui-c1-fg: #bfe9a4;
+    --pui-c2: #3f9ddf;
+    --pui-c2-bg: #15334a;
+    --pui-c2-fg: #abd7f5;
+    --pui-c3: #e5742c;
+    --pui-c3-bg: #472813;
+    --pui-c3-fg: #ffc7a1;
+    --pui-c4: #e0609f;
+    --pui-c4-bg: #48203a;
+    --pui-c4-fg: #f8bcdb;
+    --pui-c5: #d3a021;
+    --pui-c5-bg: #3e3210;
+    --pui-c5-fg: #f7d987;
+    --pui-c6: #22ab9a;
+    --pui-c6-bg: #143a35;
+    --pui-c6-fg: #a3e6db;
+    --pui-c7: #9a82f0;
+    --pui-c7-bg: #2e2752;
+    --pui-c7-fg: #cfc3fb;
+    --pui-c8: #e35d58;
+    --pui-c8-bg: #4a1d1c;
+    --pui-c8-fg: #fbbab7;
+    --pui-c9: #8f958a;
+    --pui-c9-bg: #31362d;
+    --pui-c9-fg: #cdd3c8;
+    --pui-st-todo: var(--pui-line-strong);
+    --pui-st-doing: var(--pui-info);
+    --pui-st-blocked: var(--pui-danger);
+    --pui-st-done: var(--pui-ink);
+    --pui-prio-high: var(--pui-danger);
+    --pui-prio-mid: var(--pui-on-warn-soft);
+    --pui-prio-low: var(--pui-info);
+    --pui-prio-none: var(--pui-fg-3);
+    --pui-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23dbe8d0' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='1.8' d='m5.5 8 4.5 4.5L14.500 8'/%3E%3C/svg%3E");
+  }
+  .pui-on-lime, [data-scheme="lime"], .pui-card--lime, .pui-stat--lime, .pui-tile--lime {
+    color-scheme: light;
+    --pui-bg: #9fe870;
+    --pui-bg-soft: #aeec86;
+    --pui-surface: #ffffff;
+    --pui-fog: #8bd95b;
+    --pui-fog-2: #79c74a;
+    --pui-fg: #163300;
+    --pui-fg-2: #1f4205;
+    --pui-fg-3: #264c0a;
+    --pui-fg-off: #4f8429;
+    --pui-ink: #163300;
+    --pui-ink-hover: #28500a;
+    --pui-on-ink: #9fe870;
+    --pui-accent: #163300;
+    --pui-accent-hover: #28500a;
+    --pui-accent-press: #0b1c00;
+    --pui-on-accent: #9fe870;
+    --pui-mist: #c6f3a6;
+    --pui-mist-2: #d8f7c3;
+    --pui-on-mist: #163300;
+    --pui-line: rgb(22 51 0 / .22);
+    --pui-line-strong: #3f6b1d;
+    --pui-hover: rgb(22 51 0 / .08);
+    --pui-press: rgb(22 51 0 / .15);
+    --pui-scrim: rgb(14 15 12 / .46);
+    --pui-danger: #8a1219;
+    --pui-danger-hover: #ad1f27;
+    --pui-on-danger: #ffffff;
+    --pui-danger-soft: #fbe7e8;
+    --pui-on-danger-soft: #a01c24;
+    --pui-ok: #054d28;
+    --pui-ok-soft: #e2f6d5;
+    --pui-on-ok-soft: #054d28;
+    --pui-warn: #ffd23f;
+    --pui-on-warn: #3d2c00;
+    --pui-warn-soft: #fff2c7;
+    --pui-on-warn-soft: #614700;
+    --pui-info: #083a58;
+    --pui-info-soft: #dff0f9;
+    --pui-on-info-soft: #0b4c72;
+    --pui-toast: #0e0f0c;
+    --pui-on-toast: #ffffff;
+    --pui-toast-accent: #9fe870;
+    --pui-toast-danger: #ff9ea2;
+    --pui-seg-on: #ffffff;
+    --pui-shadow-pop: 0 0 0 1px rgb(14 15 12 / .06), 0 8px 24px rgb(14 15 12 / .12);
+    --pui-shadow-modal: 0 10px 32px rgb(14 15 12 / .16), 0 40px 80px rgb(14 15 12 / .08);
+    --pui-c1: #3f8a1a;
+    --pui-c1-bg: #d8f1c6;
+    --pui-c1-fg: #214d08;
+    --pui-c2: #1c7fc4;
+    --pui-c2-bg: #d5eaf9;
+    --pui-c2-fg: #0c4a78;
+    --pui-c3: #e8701f;
+    --pui-c3-bg: #ffe2cd;
+    --pui-c3-fg: #7c3503;
+    --pui-c4: #e0609f;
+    --pui-c4-bg: #fcdeec;
+    --pui-c4-fg: #84245a;
+    --pui-c5: #d99a00;
+    --pui-c5-bg: #fdedbf;
+    --pui-c5-fg: #614700;
+    --pui-c6: #0f9f8f;
+    --pui-c6-bg: #cdf1ea;
+    --pui-c6-fg: #0a5148;
+    --pui-c7: #7c5ce6;
+    --pui-c7-bg: #e6e0fc;
+    --pui-c7-fg: #43299e;
+    --pui-c8: #d8403c;
+    --pui-c8-bg: #fcdedd;
+    --pui-c8-fg: #8f1f1d;
+    --pui-c9: #767a73;
+    --pui-c9-bg: #e6e9e3;
+    --pui-c9-fg: #41453e;
+    --pui-st-todo: var(--pui-line-strong);
+    --pui-st-doing: var(--pui-info);
+    --pui-st-blocked: var(--pui-danger);
+    --pui-st-done: var(--pui-ink);
+    --pui-prio-high: var(--pui-danger);
+    --pui-prio-mid: var(--pui-on-warn-soft);
+    --pui-prio-low: var(--pui-info);
+    --pui-prio-none: var(--pui-fg-3);
+    --pui-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231f4205' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='1.8' d='m5.5 8 4.5 4.5L14.500 8'/%3E%3C/svg%3E");
+  }
+
+  /* Color de categoría: data-tint="1" a "9". */
+  [data-tint="1"] { --pui-tint: var(--pui-c1); --pui-tint-bg: var(--pui-c1-bg); --pui-tint-fg: var(--pui-c1-fg); }
+  [data-tint="2"] { --pui-tint: var(--pui-c2); --pui-tint-bg: var(--pui-c2-bg); --pui-tint-fg: var(--pui-c2-fg); }
+  [data-tint="3"] { --pui-tint: var(--pui-c3); --pui-tint-bg: var(--pui-c3-bg); --pui-tint-fg: var(--pui-c3-fg); }
+  [data-tint="4"] { --pui-tint: var(--pui-c4); --pui-tint-bg: var(--pui-c4-bg); --pui-tint-fg: var(--pui-c4-fg); }
+  [data-tint="5"] { --pui-tint: var(--pui-c5); --pui-tint-bg: var(--pui-c5-bg); --pui-tint-fg: var(--pui-c5-fg); }
+  [data-tint="6"] { --pui-tint: var(--pui-c6); --pui-tint-bg: var(--pui-c6-bg); --pui-tint-fg: var(--pui-c6-fg); }
+  [data-tint="7"] { --pui-tint: var(--pui-c7); --pui-tint-bg: var(--pui-c7-bg); --pui-tint-fg: var(--pui-c7-fg); }
+  [data-tint="8"] { --pui-tint: var(--pui-c8); --pui-tint-bg: var(--pui-c8-bg); --pui-tint-fg: var(--pui-c8-fg); }
+  [data-tint="9"] { --pui-tint: var(--pui-c9); --pui-tint-bg: var(--pui-c9-bg); --pui-tint-fg: var(--pui-c9-fg); }
+}
+@layer components {
+  :is(.pui-on-forest, [data-scheme="forest"], .pui-card--forest, .pui-stat--forest, .pui-tile--forest, .pui-auth__brand, .pui-on-lime, [data-scheme="lime"], .pui-card--lime, .pui-stat--lime, .pui-tile--lime) { color: var(--pui-fg); }
+  :is(.pui-on-forest, .pui-on-lime, [data-scheme], .pui-auth__brand) { background: var(--pui-bg); }
+}
+
+/* ==========================================================================
+   2 · BASE
+   ========================================================================== */
+@layer base {
+  *, ::before, ::after { box-sizing: border-box; }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-optical-sizing: auto;
+  }
+  body {
+    margin: 0;
+    background: var(--pui-bg);
+    color: var(--pui-fg);
+    font: 400 var(--pui-text-md) / var(--pui-lead-md) var(--pui-font);
+    letter-spacing: -.011em;
+  }
+  button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
+  img, svg, video { display: block; max-width: 100%; }
+  /* Foco visible en todo lo enfocable: 2 px de tinta, separado 2 px. Los campos lo resuelven con su borde. */
+  :focus-visible { outline: 2px solid var(--pui-ink); outline-offset: 2px; }
+  ::selection { background: var(--pui-accent); color: var(--pui-on-accent); }
+  ::placeholder { color: var(--pui-fg-3); opacity: 1; }
+  [hidden] { display: none !important; }
+}
+
+/* ==========================================================================
+   3 · TIPOGRAFÍA
+   ========================================================================== */
+@layer components {
+  /* Titular de los sitios y de los momentos grandes (portada, login, logro). Inter Black, apretado, en mayúsculas.
+     El interlineado .98 deja lugar a las tildes en mayúscula (Á É Í Ó Ú Ñ); --tight es solo para textos sin tildes. */
+  .pui-display {
+    margin: 0;
+    font-family: var(--pui-font);
+    font-size: var(--pui-display-2);
+    font-weight: 900;
+    line-height: .98;
+    letter-spacing: -.04em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .pui-display--1 { font-size: var(--pui-display-1); }
+  .pui-display--3 { font-size: var(--pui-display-3); letter-spacing: -.035em; }
+  .pui-display--tight { line-height: .87; }
+  .pui-display--plain { text-transform: none; }
+
+  .pui-title {
+    margin: 0;
+    font-family: var(--pui-font);
+    font-size: var(--pui-text-xl);
+    line-height: var(--pui-lead-xl);
+    font-weight: 600;
+    letter-spacing: -.018em;
+    text-wrap: balance;
+  }
+  /* Título de pantalla: 28 en celular, 36 en escritorio. */
+  .pui-title--screen { font-size: var(--pui-text-2xl); line-height: var(--pui-lead-2xl); letter-spacing: -.025em; }
+  .pui-title--lg { font-size: var(--pui-text-3xl); line-height: var(--pui-lead-3xl); letter-spacing: -.028em; }
+  .pui-title--sm { font-size: var(--pui-text-lg); line-height: var(--pui-lead-lg); letter-spacing: -.014em; }
+  .pui-title--xs { font-size: var(--pui-text-md); line-height: var(--pui-lead-md); letter-spacing: -.011em; }
+  @media (min-width: 1024px) {
+    .pui-title--screen { font-size: var(--pui-text-3xl); line-height: var(--pui-lead-3xl); letter-spacing: -.028em; }
+  }
+
+  .pui-text { margin: 0; font-size: var(--pui-text-md); line-height: var(--pui-lead-md); letter-spacing: -.011em; }
+  .pui-text--lg { font-size: var(--pui-text-lg); line-height: 1.5; }
+  .pui-text--sm { font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); letter-spacing: -.006em; }
+  .pui-text--xs { font-size: var(--pui-text-xs); line-height: var(--pui-lead-xs); letter-spacing: 0; }
+  .pui-lead { margin: 0; font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); line-height: 1.45; letter-spacing: -.014em; color: var(--pui-fg-2); text-wrap: pretty; }
+  .pui-muted { color: var(--pui-fg-2); }
+  .pui-subtle { color: var(--pui-fg-3); }
+  .pui-strong { font-weight: 600; }
+  .pui-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .pui-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  /* Rótulo de grupo: oración normal, sin mayúsculas ni tracking. */
+  .pui-label-group { margin: 0; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 600; letter-spacing: -.006em; color: var(--pui-fg-2); }
+
+  .pui-link {
+    color: var(--pui-ink);
+    font-weight: 600;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: .22em;
+    border-radius: 2px;
+    transition: color var(--pui-t-1), text-decoration-thickness var(--pui-t-1);
+  }
+  .pui-link--quiet { text-decoration-line: none; }
+  @media (hover: hover) {
+    .pui-link:hover { color: var(--pui-ink-hover); text-decoration-line: underline; text-decoration-thickness: 2px; }
+  }
+
+  /* Cifras: siempre del mismo ancho en montos, tablas y contadores. */
+  .pui-num { font-variant-numeric: tabular-nums; }
+  .pui-money { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; letter-spacing: -.015em; }
+  .pui-money--in { color: var(--pui-ok); }
+  .pui-money--neg { color: var(--pui-danger); }
+  .pui-money--off { color: var(--pui-fg-3); }
+  .pui-money--lg { font-size: var(--pui-text-xl); line-height: var(--pui-lead-xl); letter-spacing: -.02em; }
+  /* Saldo grande: se achica solo si el lugar no alcanza (el contenedor define el ancho). */
+  .pui-money--hero { font-size: clamp(2rem, 1.2rem + 4.4vw, 3.25rem); line-height: 1.08; letter-spacing: -.035em; font-variant-numeric: normal; }
+  .pui-money__sym { font-size: .56em; font-weight: 600; letter-spacing: -.01em; margin-inline-end: .14em; color: var(--pui-fg-2); vertical-align: .06em; }
+  .pui-money__dec { font-size: .56em; font-weight: 600; letter-spacing: -.01em; color: var(--pui-fg-2); }
+  .pui-delta { display: inline-flex; align-items: center; gap: .25rem; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pui-delta > svg { flex: none; width: 1rem; height: 1rem; }
+  .pui-delta--good { color: var(--pui-ok); }
+  .pui-delta--bad { color: var(--pui-danger); }
+
+  .pui-kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 1.25rem; height: 1.25rem; padding: 0 .3125rem;
+    border: 1px solid var(--pui-line); border-radius: var(--pui-r-xs);
+    background: var(--pui-surface); color: var(--pui-fg-2);
+    font: 600 .6875rem/1 var(--pui-font); letter-spacing: 0;
+  }
+  @media (pointer: coarse) { .pui-kbd { display: none; } }
+  .pui-code {
+    font: 500 .875em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: .125em .375em; border-radius: var(--pui-r-xs); background: var(--pui-fog); color: var(--pui-fg);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ==========================================================================
+   4 · BOTONES Y ACCIONES
+   ========================================================================== */
+@layer components {
+  .pui-btn {
+    --_h: var(--pui-h-md); --_px: 1rem;
+    --_bg: transparent; --_bg-hover: var(--pui-hover); --_bg-press: var(--pui-press); --_fg: var(--pui-ink); --_bd: transparent;
+    appearance: none;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    flex-shrink: 0;
+    min-height: var(--_h);
+    margin: 0;
+    padding: .25rem var(--_px);
+    border: 1px solid var(--_bd);
+    border-radius: var(--pui-r-full);
+    background: var(--_bg);
+    color: var(--_fg);
+    font: 600 var(--pui-text-md) / 1.25 var(--pui-font);
+    letter-spacing: -.011em;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    transition: background-color var(--pui-t-1), border-color var(--pui-t-1), color var(--pui-t-1), transform var(--pui-t-2) var(--pui-ease);
+  }
+  .pui-btn > svg { flex: none; width: 1.25em; height: 1.25em; }
+  @media (hover: hover) { .pui-btn:hover { background: var(--_bg-hover); color: var(--_fg); } }
+  .pui-btn:active { background: var(--_bg-press); transform: scale(.97); }
+
+  .pui-btn--sm { --_h: var(--pui-h-sm); --_px: .75rem; font-size: var(--pui-text-sm); gap: .375rem; }
+  .pui-btn--lg { --_h: var(--pui-h-lg); --_px: 1.5rem; }
+  .pui-btn--xl { --_h: var(--pui-h-xl); --_px: 1.75rem; font-size: var(--pui-text-lg); }
+  /* Ancho completo: el texto largo baja de línea en vez de cortarse. */
+  .pui-btn--block { display: flex; width: 100%; white-space: normal; text-wrap: balance; }
+
+  /* Principal: la acción de la vista. Una sola por vista. */
+  .pui-btn--primary { --_bg: var(--pui-accent); --_bg-hover: var(--pui-accent-hover); --_bg-press: var(--pui-accent-press); --_fg: var(--pui-on-accent); }
+  /* Secundario: acompaña con relleno suave. */
+  .pui-btn--secondary { --_bg: var(--pui-mist); --_bg-hover: var(--pui-mist-2); --_bg-press: var(--pui-mist-2); --_fg: var(--pui-on-mist); }
+  /* Con borde: la pareja del principal (cancelar, volver, ver más). */
+  .pui-btn--outline { --_bg: transparent; --_bd: var(--pui-ink); }
+  /* Neutro: barras de herramientas y filtros. */
+  .pui-btn--neutral { --_bg: var(--pui-fog); --_bg-hover: var(--pui-fog-2); --_bg-press: var(--pui-fog-2); --_fg: var(--pui-fg); }
+  .pui-btn--ghost { --_bg: transparent; }
+  /* Tinta: acción con peso cuando el lima ya se usó. */
+  .pui-btn--ink { --_bg: var(--pui-ink); --_bg-hover: var(--pui-ink-hover); --_bg-press: var(--pui-ink-hover); --_fg: var(--pui-on-ink); }
+  .pui-btn--danger { --_bg: var(--pui-danger); --_bg-hover: var(--pui-danger-hover); --_bg-press: var(--pui-danger-hover); --_fg: var(--pui-on-danger); }
+  .pui-btn--danger-soft { --_bg: transparent; --_bg-hover: var(--pui-danger-soft); --_bg-press: var(--pui-danger-soft); --_fg: var(--pui-danger); }
+  /* Texto subrayado: segunda acción al lado de un principal en los sitios. */
+  .pui-btn--link { --_px: .25rem; --_bg-hover: transparent; --_bg-press: transparent; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; border-radius: var(--pui-r-xs); }
+  @media (hover: hover) { .pui-btn--link:hover { color: var(--pui-ink-hover); text-decoration-thickness: 2px; } }
+
+  .pui-btn:disabled, .pui-btn[aria-disabled="true"]:not(.pui-btn--busy) {
+    --_bg: var(--pui-fog); --_bg-hover: var(--pui-fog); --_bg-press: var(--pui-fog); --_fg: var(--pui-fg-off); --_bd: transparent;
+    cursor: not-allowed; transform: none; text-decoration-color: transparent;
+  }
+  .pui-btn--ghost:disabled, .pui-btn--link:disabled, .pui-btn--danger-soft:disabled { --_bg: transparent; --_bg-hover: transparent; --_bg-press: transparent; }
+
+  /* Trabajando: conserva el ancho y muestra el giro en el centro. Poné también aria-busy="true". */
+  .pui-btn--busy { color: transparent !important; pointer-events: none; }
+  .pui-btn--busy::after {
+    content: ""; position: absolute; inset: 0; margin: auto; width: 1.125em; height: 1.125em;
+    border: 2px solid var(--_fg); border-top-color: transparent; border-radius: 50%;
+    animation: pui-spin .8s linear infinite;
+  }
+
+  /* Botón de ícono: círculo. Siempre con aria-label. */
+  .pui-iconbtn {
+    --_s: var(--pui-h-md);
+    --_bg: transparent; --_bg-hover: var(--pui-hover); --_bg-press: var(--pui-press); --_fg: var(--pui-ink);
+    appearance: none; position: relative; display: inline-grid; place-items: center; flex: none;
+    width: var(--_s); height: var(--_s); padding: 0; border: 1px solid transparent; border-radius: 50%;
+    background: var(--_bg); color: var(--_fg); text-decoration: none; cursor: pointer; touch-action: manipulation;
+    transition: background-color var(--pui-t-1), color var(--pui-t-1), transform var(--pui-t-2) var(--pui-ease);
+  }
+  .pui-iconbtn > svg { width: 1.25rem; height: 1.25rem; }
+  @media (hover: hover) { .pui-iconbtn:hover { background: var(--_bg-hover); } }
+  .pui-iconbtn:active { background: var(--_bg-press); transform: scale(.94); }
+  .pui-iconbtn--sm { --_s: var(--pui-h-sm); }
+  .pui-iconbtn--sm > svg { width: 1.125rem; height: 1.125rem; }
+  .pui-iconbtn--lg { --_s: var(--pui-h-lg); }
+  .pui-iconbtn--lg > svg { width: 1.5rem; height: 1.5rem; }
+  .pui-iconbtn--neutral { --_bg: var(--pui-fog); --_bg-hover: var(--pui-fog-2); --_bg-press: var(--pui-fog-2); --_fg: var(--pui-fg); }
+  .pui-iconbtn--mist { --_bg: var(--pui-mist); --_bg-hover: var(--pui-mist-2); --_bg-press: var(--pui-mist-2); --_fg: var(--pui-on-mist); }
+  .pui-iconbtn--accent { --_bg: var(--pui-accent); --_bg-hover: var(--pui-accent-hover); --_bg-press: var(--pui-accent-press); --_fg: var(--pui-on-accent); }
+  .pui-iconbtn--outline { border-color: var(--pui-line-strong); }
+  .pui-iconbtn[aria-pressed="true"] { --_bg: var(--pui-ink); --_bg-hover: var(--pui-ink-hover); --_bg-press: var(--pui-ink-hover); --_fg: var(--pui-on-ink); }
+  .pui-iconbtn:disabled { --_bg-hover: transparent; --_bg-press: transparent; --_fg: var(--pui-fg-off); cursor: not-allowed; transform: none; }
+  /* Zona táctil de 44 px aunque el botón se vea más chico. */
+  @media (pointer: coarse) {
+    .pui-iconbtn--sm::before, .pui-btn--sm::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+  }
+
+  /* Contador o punto pegado a un botón de ícono. */
+  .pui-dot {
+    position: absolute; top: 2px; right: 2px; min-width: 1.125rem; height: 1.125rem; padding: 0 .25rem;
+    display: inline-grid; place-items: center; border-radius: var(--pui-r-full);
+    background: var(--pui-danger); color: var(--pui-on-danger); box-shadow: 0 0 0 2px var(--pui-bg);
+    font: 600 .6875rem/1 var(--pui-font); letter-spacing: 0; font-variant-numeric: tabular-nums;
+  }
+  .pui-dot:empty { min-width: .625rem; width: .625rem; height: .625rem; padding: 0; top: 22%; right: 22%; }
+
+  /* Fila de botones: en celular ocupan todo el ancho y la principal queda arriba. */
+  .pui-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  .pui-actions--end { justify-content: flex-end; }
+  @media (max-width: 639.98px) {
+    .pui-actions--stack { flex-direction: column-reverse; align-items: stretch; }
+    .pui-actions--stack > .pui-btn { width: 100%; }
+  }
+
+  /* Acción circular con rótulo debajo: las 3 o 4 cosas que más se hacen desde el inicio. */
+  .pui-quick { display: flex; gap: .5rem; }
+  .pui-action {
+    appearance: none; flex: 1 1 0; min-width: 4.5rem; max-width: 7rem; display: flex; flex-direction: column; align-items: center; gap: .5rem;
+    margin: 0; padding: .25rem; border: 0; border-radius: var(--pui-r-md); background: none; color: var(--pui-ink); cursor: pointer; text-decoration: none;
+    font: 600 var(--pui-text-sm) / var(--pui-lead-sm) var(--pui-font); letter-spacing: -.006em; text-align: center; touch-action: manipulation;
+  }
+  .pui-action__icon {
+    display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%;
+    background: var(--pui-mist); color: var(--pui-on-mist);
+    transition: background-color var(--pui-t-1), transform var(--pui-t-2) var(--pui-ease);
+  }
+  .pui-action__icon > svg { width: 1.5rem; height: 1.5rem; }
+  .pui-action--primary .pui-action__icon { background: var(--pui-accent); color: var(--pui-on-accent); }
+  @media (hover: hover) {
+    .pui-action:hover .pui-action__icon { background: var(--pui-mist-2); }
+    .pui-action--primary:hover .pui-action__icon { background: var(--pui-accent-hover); }
+  }
+  .pui-action:active .pui-action__icon { transform: scale(.94); }
+  .pui-action:disabled { color: var(--pui-fg-off); cursor: not-allowed; }
+  .pui-action:disabled .pui-action__icon { background: var(--pui-fog); color: var(--pui-fg-off); transform: none; }
+}
+
+/* ==========================================================================
+   5 · FORMULARIOS
+   ========================================================================== */
+@layer components {
+  .pui-form { display: grid; gap: 1.25rem; }
+  /* Campos lado a lado si entran; si no, uno debajo del otro. */
+  .pui-form__row { display: grid; gap: 1.25rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; }
+
+  .pui-field { display: flex; flex-direction: column; gap: .375rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .pui-field__label { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding: 0; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 600; letter-spacing: -.006em; color: var(--pui-fg); }
+  .pui-field__opt { font-weight: 400; color: var(--pui-fg-3); }
+  .pui-field__hint { margin: 0; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); letter-spacing: -.006em; color: var(--pui-fg-3); }
+  .pui-field__error { display: flex; align-items: flex-start; gap: .375rem; margin: 0; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 500; letter-spacing: -.006em; color: var(--pui-danger); }
+  .pui-field__error > svg { flex: none; width: 1rem; height: 1rem; margin-top: .125rem; }
+
+  /* Campo: sirve para input, select, textarea y para el botón que abre un selector propio. */
+  .pui-input {
+    --_bd: var(--pui-line-strong); --_focus: var(--pui-ink);
+    appearance: none;
+    display: block; width: 100%; min-width: 0; min-height: var(--pui-h-lg); margin: 0;
+    padding: .625rem .875rem;
+    border: 1px solid var(--_bd); border-radius: var(--pui-r-sm);
+    background-color: var(--pui-surface); color: var(--pui-fg);
+    font: 400 var(--pui-text-md) / 1.5 var(--pui-font); letter-spacing: -.011em; text-align: start;
+    transition: border-color var(--pui-t-1), box-shadow var(--pui-t-1), background-color var(--pui-t-1);
+  }
+  @media (hover: hover) { .pui-input:hover:not(:disabled) { --_bd: var(--pui-fg-2); } }
+  .pui-input:focus, .pui-input[aria-expanded="true"], .pui-input[data-state="open"] {
+    outline: 2px solid transparent; /* visible en alto contraste */
+    border-color: var(--_focus); box-shadow: inset 0 0 0 1px var(--_focus);
+  }
+  .pui-input[aria-invalid="true"], .pui-input:user-invalid { --_bd: var(--pui-danger); --_focus: var(--pui-danger); }
+  .pui-input:disabled, .pui-input[aria-disabled="true"] { --_bd: transparent; background-color: var(--pui-fog); color: var(--pui-fg-off); -webkit-text-fill-color: var(--pui-fg-off); opacity: 1; cursor: not-allowed; }
+  .pui-input[readonly] { --_bd: transparent; background-color: var(--pui-fog); }
+  .pui-input--sm { min-height: var(--pui-h-md); padding-block: .375rem; }
+  .pui-input--lg { min-height: var(--pui-h-xl); padding: .875rem 1rem; font-size: var(--pui-text-lg); }
+  .pui-input--num { font-variant-numeric: tabular-nums; }
+  .pui-input--num::-webkit-inner-spin-button, .pui-input--num::-webkit-outer-spin-button { appearance: none; margin: 0; }
+  .pui-input--num[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+  .pui-input::-webkit-date-and-time-value { text-align: start; min-height: 1.5em; }
+  .pui-input::-webkit-search-cancel-button { display: none; }
+  textarea.pui-input { min-height: 6rem; resize: vertical; field-sizing: content; max-height: 60vh; }
+
+  /* Lista desplegable: select nativo, o button que abre un menú (Radix u otro). */
+  .pui-select { padding-inline-end: 2.5rem; background-image: var(--pui-chevron); background-repeat: no-repeat; background-position: right .75rem center; background-size: 1.25rem; cursor: pointer; text-overflow: ellipsis; }
+  button.pui-select { display: flex; align-items: center; gap: .5rem; white-space: nowrap; overflow: hidden; }
+  button.pui-select[data-placeholder] { color: var(--pui-fg-3); }
+  .pui-select > svg:last-child:not(:first-child) { display: none; } /* si la librería ya dibuja su flecha */
+  .pui-select option { background: var(--pui-surface); color: var(--pui-fg); }
+
+  /* Campo con agregado: $ delante, unidad detrás, ícono o botón adentro. */
+  .pui-group {
+    --_bd: var(--pui-line-strong); --_focus: var(--pui-ink);
+    display: flex; align-items: center; min-height: var(--pui-h-lg); border: 1px solid var(--_bd); border-radius: var(--pui-r-sm); background: var(--pui-surface); color: var(--pui-fg);
+    transition: border-color var(--pui-t-1), box-shadow var(--pui-t-1);
+  }
+  .pui-group > .pui-input { flex: 1 1 0; min-height: calc(var(--pui-h-lg) - 2px); border: 0; background-color: transparent; box-shadow: none; outline: none; }
+  .pui-group > .pui-group__add:first-child + .pui-input { padding-inline-start: .375rem; }
+  .pui-group > .pui-input:has(+ .pui-group__add) { padding-inline-end: .375rem; }
+  .pui-group__add { flex: none; display: inline-flex; align-items: center; gap: .25rem; padding-inline: .875rem; color: var(--pui-fg-3); font-weight: 500; white-space: nowrap; }
+  .pui-group__add:first-child { padding-inline-end: 0; }
+  .pui-group__add:last-child { padding-inline-start: 0; }
+  .pui-group__add > svg { width: 1.25rem; height: 1.25rem; }
+  .pui-group > .pui-iconbtn { margin-inline: .25rem; }
+  @media (hover: hover) { .pui-group:hover { --_bd: var(--pui-fg-2); } }
+  .pui-group:focus-within { border-color: var(--_focus); box-shadow: inset 0 0 0 1px var(--_focus); }
+  .pui-group:has(> .pui-input[aria-invalid="true"]) { --_bd: var(--pui-danger); --_focus: var(--pui-danger); }
+  .pui-group:has(> .pui-input:disabled) { --_bd: transparent; background: var(--pui-fog); }
+
+  /* Buscar: píldora con lupa. */
+  .pui-search { position: relative; display: flex; align-items: center; min-width: 0; }
+  .pui-search > svg { position: absolute; inset-inline-start: 1rem; width: 1.25rem; height: 1.25rem; color: var(--pui-fg-3); pointer-events: none; }
+  .pui-search > .pui-input { border-radius: var(--pui-r-full); padding-inline: 2.875rem 2.75rem; }
+  .pui-search > .pui-input--sm { padding-inline-start: 2.625rem; }
+  .pui-search__end { position: absolute; inset-inline-end: .375rem; display: inline-flex; align-items: center; gap: .25rem; }
+  .pui-search > .pui-kbd { position: absolute; inset-inline-end: .875rem; }
+  .pui-search:focus-within > .pui-kbd { display: none; }
+
+  /* Monto grande y editable: el centro de la pantalla al cargar un gasto, un cobro o una transferencia.
+     --pui-len (cantidad de caracteres) lo achica para que siempre entre; el componente de React lo pone solo. */
+  .pui-amount { container-type: inline-size; display: block; width: 100%; }
+  .pui-amount__box {
+    --_fs: clamp(1.75rem, calc(92cqi / (max(var(--pui-len, 4), 3) * .62 + .8)), 4rem);
+    display: flex; align-items: baseline; justify-content: center; gap: .15em; width: fit-content; max-width: 100%; margin-inline: auto; padding-block: .25rem;
+    font: 600 var(--_fs) / 1.1 var(--pui-font); letter-spacing: -.04em; color: var(--pui-fg); cursor: text;
+    border-bottom: 2px solid transparent; transition: border-color var(--pui-t-1);
+  }
+  .pui-amount--start .pui-amount__box { margin-inline: 0; justify-content: flex-start; }
+  .pui-amount__box:focus-within { border-bottom-color: var(--pui-ink); }
+  .pui-amount__sym { flex: none; font-size: .5em; letter-spacing: -.01em; color: var(--pui-fg-3); transform: translateY(-.32em); }
+  .pui-amount__input { appearance: none; min-width: 1ch; max-width: 100%; width: calc(max(var(--pui-len, 1), 1) * .64em); field-sizing: content; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; font-variant-numeric: tabular-nums; caret-color: var(--pui-ink); outline: none; }
+  @supports (field-sizing: content) { .pui-amount__input { width: auto; } }
+  .pui-amount__input::placeholder { color: var(--pui-fg-off); }
+  .pui-amount[data-kind="in"] .pui-amount__box { color: var(--pui-ok); }
+  .pui-amount:has([aria-invalid="true"]) .pui-amount__box { color: var(--pui-danger); border-bottom-color: var(--pui-danger); }
+
+  /* Casilla. Input nativo o el botón de Radix (data-state). */
+  .pui-check, .pui-radio {
+    appearance: none; position: relative; flex: none; display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin: 0; padding: 0;
+    border: 1.5px solid var(--pui-line-strong); border-radius: var(--pui-r-xs); background: var(--pui-surface); color: var(--pui-on-ink); cursor: pointer;
+    transition: background-color var(--pui-t-1), border-color var(--pui-t-1);
+  }
+  .pui-radio, .pui-check--round { border-radius: 50%; }
+  .pui-check::before { content: ""; width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--pui-tick) center / .9rem no-repeat; mask: var(--pui-tick) center / .9rem no-repeat; transform: scale(0); transition: transform var(--pui-t-2) var(--pui-ease-pop); }
+  .pui-radio::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; transform: scale(0); transition: transform var(--pui-t-2) var(--pui-ease-pop); }
+  .pui-check > *, .pui-radio > * { display: none; } /* tapa el ícono propio de la librería */
+  @media (hover: hover) { .pui-check:hover:not(:disabled), .pui-radio:hover:not(:disabled) { border-color: var(--pui-ink); } }
+  .pui-check:is(:checked, :indeterminate, [data-state="checked"], [data-state="indeterminate"], [aria-checked="true"]),
+  .pui-radio:is(:checked, [data-state="checked"], [aria-checked="true"]) { background: var(--pui-ink); border-color: var(--pui-ink); }
+  .pui-check:is(:checked, :indeterminate, [data-state="checked"], [data-state="indeterminate"], [aria-checked="true"])::before,
+  .pui-radio:is(:checked, [data-state="checked"], [aria-checked="true"])::before { transform: scale(1); }
+  .pui-check:is(:indeterminate, [data-state="indeterminate"])::before { -webkit-mask: none; mask: none; width: .625rem; height: 2px; border-radius: 1px; }
+  .pui-check[aria-invalid="true"], .pui-radio[aria-invalid="true"] { border-color: var(--pui-danger); }
+  .pui-check:disabled, .pui-radio:disabled { background: var(--pui-fog); border-color: var(--pui-fog-2); color: var(--pui-fg-off); cursor: not-allowed; }
+
+  /* Interruptor: prende o apaga algo en el momento. */
+  .pui-switch {
+    appearance: none; position: relative; flex: none; width: 3rem; height: 1.75rem; margin: 0; padding: 0; border: 0; border-radius: var(--pui-r-full);
+    background: var(--pui-line-strong); cursor: pointer; transition: background-color var(--pui-t-2);
+  }
+  .pui-switch::before {
+    content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: #fff;
+    transition: transform var(--pui-t-2) var(--pui-ease), background-color var(--pui-t-2);
+  }
+  .pui-switch > * { display: none; }
+  .pui-switch:is(:checked, [data-state="checked"], [aria-checked="true"]) { background: var(--pui-ink); }
+  .pui-switch:is(:checked, [data-state="checked"], [aria-checked="true"])::before { transform: translateX(1.25rem); background: var(--pui-on-ink); }
+  .pui-switch:disabled { background: var(--pui-fog-2); cursor: not-allowed; }
+  .pui-switch:disabled::before { background: var(--pui-fg-off); }
+
+  /* Casilla, radio o interruptor con su texto. Toda la línea responde al toque. */
+  .pui-choice { position: relative; display: flex; align-items: flex-start; gap: .75rem; padding-block: .5rem; cursor: pointer; line-height: 1.375rem; }
+  .pui-choice__body { flex: 1; min-width: 0; }
+  .pui-choice__hint { display: block; margin-top: .125rem; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); color: var(--pui-fg-3); }
+  .pui-choice--end { align-items: center; justify-content: space-between; }
+  .pui-choice:has(:disabled) { color: var(--pui-fg-off); cursor: not-allowed; }
+  /* Opción en tarjeta: elegir una cuenta, un plan, un medio de pago. */
+  .pui-choice--card { align-items: center; padding: 1rem; border: 1px solid var(--pui-line-strong); border-radius: var(--pui-r-md); background: var(--pui-surface); transition: border-color var(--pui-t-1), box-shadow var(--pui-t-1), background-color var(--pui-t-1); }
+  @media (hover: hover) { .pui-choice--card:hover { background-image: linear-gradient(var(--pui-hover), var(--pui-hover)); } }
+  .pui-choice--card:is(:has(:checked), :has([data-state="checked"]), [aria-checked="true"], [aria-pressed="true"]) { border-color: var(--pui-ink); box-shadow: inset 0 0 0 1px var(--pui-ink); }
+  .pui-choice--card:has(:focus-visible) { outline: 2px solid var(--pui-ink); outline-offset: 2px; }
+  .pui-choice--card :focus-visible { outline: none; }
+
+  /* Segmentado: elegir una de 2 a 5 vistas. Riel gris con la elegida en blanco. */
+  .pui-seg {
+    position: relative; display: flex; width: fit-content; max-width: 100%; min-width: 0; margin: 0; padding: .25rem; gap: 0; border: 0; border-radius: var(--pui-r-full); background: var(--pui-fog);
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .pui-seg::-webkit-scrollbar { display: none; }
+  .pui-seg__item {
+    appearance: none; position: relative; z-index: 1; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-height: calc(var(--pui-h-md) - .5rem); margin: 0; padding: .25rem 1rem;
+    border: 0; border-radius: var(--pui-r-full); background: transparent; color: var(--pui-fg-2); cursor: pointer; text-decoration: none; white-space: nowrap; touch-action: manipulation;
+    font: 600 var(--pui-text-sm) / 1.25rem var(--pui-font); letter-spacing: -.006em; transition: background-color var(--pui-t-2), color var(--pui-t-1);
+  }
+  .pui-seg__item > svg { width: 1.125rem; height: 1.125rem; }
+  .pui-seg__item > input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  @media (hover: hover) { .pui-seg__item:hover { color: var(--pui-fg); } }
+  .pui-seg__item:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"], [data-state="active"], [data-state="on"], :has(input:checked)) { background: var(--pui-seg-on); color: var(--pui-ink); }
+  .pui-seg__item:has(input:focus-visible) { outline: 2px solid var(--pui-ink); outline-offset: -2px; }
+  .pui-seg__item:focus-visible { outline-offset: -2px; }
+  .pui-seg__item:disabled { color: var(--pui-fg-off); cursor: not-allowed; }
+  .pui-seg--block { width: 100%; }
+  .pui-seg--block > .pui-seg__item { flex: 1 1 0; min-width: max-content; padding-inline: .75rem; }
+  .pui-seg--lg > .pui-seg__item { min-height: calc(var(--pui-h-lg) - .5rem); padding-inline: 1.25rem; font-size: var(--pui-text-md); }
+  /* Con indicador que se desliza: el componente mide la opción y pasa --_x y --_w. */
+  .pui-seg__thumb { position: absolute; z-index: 0; inset-block: .25rem; left: 0; width: var(--_w, 0); border-radius: var(--pui-r-full); background: var(--pui-seg-on); transform: translateX(var(--_x, 0)); transition: transform var(--pui-t-3) var(--pui-ease), width var(--pui-t-3) var(--pui-ease); }
+  .pui-seg[data-thumb] > .pui-seg__item { background: transparent !important; }
+  /* En los sitios, la elegida va en lima (como el Personal / Empresa de la referencia). */
+  .pui-seg--accent { --pui-seg-on: var(--pui-accent); }
+  .pui-seg--accent > .pui-seg__item:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"], [data-state="active"], [data-state="on"], :has(input:checked)) { color: var(--pui-on-accent); }
+
+  /* Menos y más. */
+  .pui-stepper { display: flex; width: fit-content; align-items: center; gap: .25rem; padding: .25rem; border-radius: var(--pui-r-full); background: var(--pui-fog); }
+  .pui-stepper > .pui-iconbtn { --_s: calc(var(--pui-h-md) - .25rem); --_bg: var(--pui-seg-on); }
+  .pui-stepper > .pui-iconbtn:disabled { --_bg: transparent; }
+  .pui-stepper__value { min-width: 2.5rem; padding: 0 .25rem; border: 0; background: none; color: var(--pui-fg); text-align: center; font: 600 var(--pui-text-md) / 1.5 var(--pui-font); font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; field-sizing: content; }
+  .pui-stepper__value::-webkit-inner-spin-button, .pui-stepper__value::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+  /* Fichas: filtrar, elegir una categoría, ver lo elegido. */
+  .pui-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; list-style: none; }
+  /* Una sola línea que se desliza; el margen negativo deja que las fichas lleguen al borde de la pantalla. */
+  .pui-chips--scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: calc(var(--pui-bleed, 0px) * -1); padding-inline: var(--pui-bleed, 0px); padding-block: .25rem; }
+  .pui-chips--scroll::-webkit-scrollbar { display: none; }
+  .pui-chip {
+    appearance: none; position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: .375rem; min-height: var(--pui-h-sm); max-width: 100%; margin: 0; padding: .125rem .75rem;
+    border: 1px solid var(--pui-line-strong); border-radius: var(--pui-r-full); background: transparent; color: var(--pui-fg); text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+    font: 500 var(--pui-text-sm) / 1.25rem var(--pui-font); letter-spacing: -.006em; transition: background-color var(--pui-t-1), border-color var(--pui-t-1), color var(--pui-t-1);
+  }
+  .pui-chip > svg { flex: none; width: 1rem; height: 1rem; }
+  .pui-chip > input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  @media (hover: hover) { .pui-chip:hover:not(span) { background-color: var(--pui-hover); } }
+  .pui-chip:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [data-state="on"], :has(input:checked)) { border-color: var(--pui-ink); background: var(--pui-ink); color: var(--pui-on-ink); }
+  .pui-chip:has(input:focus-visible) { outline: 2px solid var(--pui-ink); outline-offset: 2px; }
+  .pui-chip:disabled { border-color: transparent; background: var(--pui-fog); color: var(--pui-fg-off); cursor: not-allowed; }
+  .pui-chip--soft { border-color: transparent; background: var(--pui-fog); }
+  @media (hover: hover) { .pui-chip--soft:hover:not(span) { background: var(--pui-fog-2); } }
+  .pui-chip--add { border-style: dashed; color: var(--pui-ink); font-weight: 600; }
+  .pui-chip[data-tint]:not([aria-pressed="true"], [aria-checked="true"], [data-state="on"], :has(input:checked)) { border-color: transparent; background: var(--pui-tint-bg); color: var(--pui-tint-fg); }
+  span.pui-chip { cursor: default; }
+  .pui-chip__x { appearance: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; margin: 0 -.375rem 0 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; position: relative; }
+  .pui-chip__x::before { content: ""; position: absolute; inset: -.5rem -.375rem; }
+  .pui-chip__x > svg { width: .875rem; height: .875rem; }
+  @media (hover: hover) { .pui-chip__x:hover { background: var(--pui-press); } }
+
+  /* Elegir varios: las fichas y el texto viven dentro del mismo campo. */
+  .pui-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; min-height: var(--pui-h-lg); padding: .4375rem .5rem; border: 1px solid var(--pui-line-strong); border-radius: var(--pui-r-sm); background: var(--pui-surface); cursor: text; }
+  .pui-tags:focus-within { border-color: var(--pui-ink); box-shadow: inset 0 0 0 1px var(--pui-ink); }
+  .pui-tags > input { flex: 1 1 6rem; min-width: 4rem; min-height: 2rem; padding: 0 .375rem; border: 0; background: none; outline: none; font: 400 var(--pui-text-md) / 1.5 var(--pui-font); color: var(--pui-fg); }
+
+  /* Código o enlace para copiar. */
+  .pui-copy { display: flex; align-items: center; gap: .5rem; min-height: var(--pui-h-xl); padding: .375rem .375rem .375rem 1rem; border-radius: var(--pui-r-md); background: var(--pui-fog); }
+  .pui-copy__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pui-copy--code .pui-copy__text { font-size: var(--pui-text-xl); letter-spacing: .12em; }
+
+  /* Soltar o elegir archivos. */
+  .pui-drop { position: relative; display: grid; justify-items: center; gap: .5rem; padding: 2rem 1.25rem; border: 1.5px dashed var(--pui-line-strong); border-radius: var(--pui-r-md); background: transparent; color: var(--pui-fg-2); text-align: center; cursor: pointer; transition: border-color var(--pui-t-1), background-color var(--pui-t-1); }
+  .pui-drop > input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .pui-drop > svg { width: 1.75rem; height: 1.75rem; color: var(--pui-ink); }
+  .pui-drop:is(:hover, [data-over="true"]) { border-color: var(--pui-ink); background: var(--pui-hover); }
+  .pui-drop:has(:focus-visible) { outline: 2px solid var(--pui-ink); outline-offset: 2px; }
+
+  /* Deslizador. */
+  .pui-range { --_p: 50%; appearance: none; width: 100%; height: 1.75rem; margin: 0; background: transparent; cursor: pointer; }
+  .pui-range::-webkit-slider-runnable-track { height: .375rem; border-radius: var(--pui-r-full); background: linear-gradient(to right, var(--pui-ink) var(--_p), var(--pui-fog-2) var(--_p)); }
+  .pui-range::-moz-range-track { height: .375rem; border-radius: var(--pui-r-full); background: var(--pui-fog-2); }
+  .pui-range::-moz-range-progress { height: .375rem; border-radius: var(--pui-r-full); background: var(--pui-ink); }
+  .pui-range::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -.5625rem; border: 2px solid var(--pui-surface); border-radius: 50%; background: var(--pui-ink); }
+  .pui-range::-moz-range-thumb { width: 1.25rem; height: 1.25rem; border: 2px solid var(--pui-surface); border-radius: 50%; background: var(--pui-ink); }
+}
+
+/* ==========================================================================
+   6 · TARJETAS, LISTAS Y DATOS
+   ========================================================================== */
+@layer components {
+  /* Tarjeta: plana. Con borde fino, o de color sin borde. Nunca con sombra. */
+  .pui-card { position: relative; display: block; min-width: 0; padding: 1rem; border: 1px solid var(--pui-line); border-radius: var(--pui-r-md); background: var(--pui-surface); color: var(--pui-fg); text-decoration: none; text-align: start; }
+  @media (min-width: 640px) { .pui-card { padding: 1.25rem; } }
+  .pui-card--fog { border-color: transparent; background: var(--pui-fog); }
+  .pui-card--mist { border-color: transparent; background: var(--pui-mist); color: var(--pui-on-mist); }
+  .pui-card--forest, .pui-card--lime { border-color: transparent; background: var(--pui-bg); }
+  .pui-card--lg { padding: clamp(1.25rem, 1rem + 1.6vw, 2.25rem); border-radius: var(--pui-r-lg); }
+  .pui-card--flush { padding: 0; overflow: hidden; }
+  .pui-card--dashed { border-style: dashed; border-color: var(--pui-line-strong); background: transparent; }
+  .pui-card__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+  .pui-card__foot { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; }
+  /* Tarjeta que se toca (a, button) o que se elige (aria-pressed, aria-checked, aria-selected). */
+  button.pui-card { width: 100%; font: inherit; }
+  a.pui-card, button.pui-card, .pui-card--link { cursor: pointer; transition: border-color var(--pui-t-1), box-shadow var(--pui-t-1), background-color var(--pui-t-1); }
+  @media (hover: hover) {
+    a.pui-card:hover, button.pui-card:hover, .pui-card--link:hover { background-image: linear-gradient(var(--pui-hover), var(--pui-hover)); }
+  }
+  .pui-card:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { border-color: var(--pui-ink); box-shadow: inset 0 0 0 1px var(--pui-ink); }
+
+  /* Grilla de tarjetas: cuatro, tres, dos o una según el lugar. */
+  .pui-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--pui-min, 16rem)), 1fr)); }
+  .pui-stack { display: grid; gap: var(--pui-gap, 1.5rem); grid-template-columns: minmax(0, 1fr); align-content: start; }
+
+  /* Encabezado de sección: título y una acción a la derecha. */
+  .pui-section-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.5rem; margin-bottom: .5rem; }
+
+  /* Indicador: el número se ajusta al ancho de la tarjeta ($ 99.999.999 entra en media pantalla de celular). */
+  .pui-stats { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr)); }
+  /* En celular van de a dos; si queda uno suelto, ocupa toda la línea. */
+  @media (max-width: 639.98px) { .pui-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pui-stats > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  @media (min-width: 1024px) { .pui-stats { gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); } }
+  .pui-stat { container-type: inline-size; display: flex; flex-direction: column; gap: .25rem; min-width: 0; padding: 1rem; border: 1px solid transparent; border-radius: var(--pui-r-md); background: var(--pui-fog); color: var(--pui-fg); text-decoration: none; }
+  .pui-stat--outline { border-color: var(--pui-line); background: var(--pui-surface); }
+  .pui-stat--forest, .pui-stat--lime { background: var(--pui-bg); }
+  .pui-stat__label { display: flex; align-items: center; gap: .5rem; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); letter-spacing: -.006em; color: var(--pui-fg-2); }
+  .pui-stat__label > svg { flex: none; width: 1.125rem; height: 1.125rem; }
+  .pui-stat__value { font-size: clamp(1.125rem, 13.2cqi, 2rem); line-height: 1.2; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; font-variant-numeric: proportional-nums; }
+  .pui-stat__foot { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .5rem; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); color: var(--pui-fg-3); }
+
+  /* Lista de filas. La fila tiene tres partes: lo de adelante, el texto y lo de atrás. */
+  .pui-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+  .pui-list--divided > * + * { border-top: 1px solid var(--pui-line); }
+  .pui-list--card { overflow: hidden; border: 1px solid var(--pui-line); border-radius: var(--pui-r-md); background: var(--pui-surface); }
+  .pui-list--card > * + * { border-top: 1px solid var(--pui-line); }
+  .pui-list--card .pui-row { border-radius: 0; }
+  .pui-row {
+    appearance: none; position: relative; display: flex; align-items: center; gap: .875rem; width: 100%; min-width: 0; min-height: 4rem; margin: 0; padding: .625rem .75rem;
+    border: 0; border-radius: var(--pui-r-md); background: transparent; color: var(--pui-fg); font: inherit; letter-spacing: inherit; text-align: start; text-decoration: none; transition: background-color var(--pui-t-1);
+  }
+  a.pui-row, button.pui-row, .pui-row--link { cursor: pointer; }
+  @media (hover: hover) { a.pui-row:hover, button.pui-row:hover, .pui-row--link:hover { background: var(--pui-hover); } }
+  a.pui-row:active, button.pui-row:active, .pui-row--link:active { background: var(--pui-press); }
+  .pui-row:is(:focus-visible) { outline-offset: -2px; }
+  .pui-row:is([aria-selected="true"], [aria-current="true"], [data-selected="true"]) { background: var(--pui-mist); color: var(--pui-on-mist); }
+  .pui-row--dense { min-height: 3rem; padding-block: .375rem; gap: .75rem; }
+  .pui-row--top { align-items: flex-start; }
+  .pui-row__lead { flex: none; display: inline-flex; align-items: center; }
+  .pui-row__body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+  .pui-row__title { font-size: var(--pui-text-md); line-height: var(--pui-lead-md); font-weight: 600; letter-spacing: -.011em; overflow-wrap: anywhere; }
+  .pui-row--plain .pui-row__title { font-weight: 400; }
+  .pui-row__sub { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .5rem; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); letter-spacing: -.006em; color: var(--pui-fg-3); }
+  .pui-row:is([aria-selected="true"], [aria-current="true"], [data-selected="true"]) .pui-row__sub { color: inherit; opacity: .82; }
+  .pui-row__trail { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: .5rem; max-width: 50%; text-align: end; }
+  .pui-row__trail--stack { flex-direction: column; align-items: flex-end; gap: 0; }
+  .pui-row__trail > svg, .pui-row__chev { flex: none; width: 1.25rem; height: 1.25rem; color: var(--pui-fg-3); }
+  /* Acciones que aparecen al pasar; en pantallas táctiles están siempre, o van en el menú de la fila. */
+  @media (hover: hover) {
+    .pui-row__hover { opacity: 0; transition: opacity var(--pui-t-1); }
+    .pui-row:hover .pui-row__hover, .pui-row:focus-within .pui-row__hover { opacity: 1; }
+  }
+  .pui-row--done .pui-row__title { color: var(--pui-fg-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .pui-row--off { color: var(--pui-fg-3); }
+  /* Se va: se cierra y deja subir a las de abajo. Quitá la fila en animationend. */
+  .pui-row--leaving { overflow: hidden; pointer-events: none; animation: pui-row-out var(--pui-t-3) var(--pui-ease) forwards; }
+  .pui-day { position: sticky; top: var(--pui-sticky-top, 0px); z-index: 1; margin: 0; padding: .75rem .75rem .375rem; background: var(--pui-bg); font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 600; color: var(--pui-fg-2); }
+
+  /* Tabla. Con --cards, en celular cada fila pasa a ser una ficha: poné data-label en cada td y data-title en la celda que la nombra. */
+  .pui-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--pui-line); border-radius: var(--pui-r-md); background: var(--pui-surface); }
+  .pui-table { width: 100%; border-collapse: collapse; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); letter-spacing: -.006em; }
+  .pui-table th { padding: .75rem 1rem; border-bottom: 1px solid var(--pui-line); background: var(--pui-bg-soft); color: var(--pui-fg-2); font-weight: 600; text-align: start; white-space: nowrap; }
+  .pui-table td { height: 3.5rem; padding: .625rem 1rem; border-bottom: 1px solid var(--pui-line); vertical-align: middle; }
+  .pui-table tbody tr:last-child > td { border-bottom: 0; }
+  .pui-table tbody tr[data-href], .pui-table--hover tbody tr { transition: background-color var(--pui-t-1); }
+  .pui-table tbody tr[data-href] { cursor: pointer; }
+  @media (hover: hover) { .pui-table tbody tr[data-href]:hover, .pui-table--hover tbody tr:hover { background: var(--pui-hover); } }
+  .pui-table tbody tr[aria-selected="true"] { background: var(--pui-mist); color: var(--pui-on-mist); }
+  .pui-table .is-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pui-table tfoot td { border-top: 1px solid var(--pui-line-strong); border-bottom: 0; font-weight: 600; }
+  @media (max-width: 767.98px) {
+    .pui-table-wrap:has(> .pui-table--cards) { overflow: visible; border: 0; border-radius: 0; background: none; }
+    .pui-table--cards, .pui-table--cards tbody { display: grid; gap: .75rem; }
+    .pui-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .pui-table--cards tr { display: grid; gap: .375rem; padding: 1rem; border: 1px solid var(--pui-line); border-radius: var(--pui-r-md); background: var(--pui-surface); }
+    .pui-table--cards td { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; height: auto; padding: 0; border: 0; text-align: end; }
+    .pui-table--cards td[data-label]::before { content: attr(data-label); flex: none; color: var(--pui-fg-3); text-align: start; font-weight: 400; }
+    .pui-table--cards td[data-title] { display: block; order: -1; text-align: start; font-size: var(--pui-text-md); line-height: var(--pui-lead-md); font-weight: 600; }
+    .pui-table--cards td:empty { display: none; }
+  }
+
+  /* Detalle: pares de dato y valor (un pedido, una cuenta, un turno). */
+  .pui-dl { display: grid; margin: 0; }
+  .pui-dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding-block: .625rem; }
+  .pui-dl > div + div { border-top: 1px solid var(--pui-line); }
+  .pui-dl--plain > div + div { border-top: 0; }
+  .pui-dl dt { flex: none; max-width: 55%; color: var(--pui-fg-2); }
+  .pui-dl dd { margin: 0; min-width: 0; text-align: end; font-weight: 600; overflow-wrap: anywhere; }
+  .pui-dl__total > * { font-size: var(--pui-text-lg); color: var(--pui-fg) !important; font-weight: 600; }
+
+  /* Colores de categoría: data-tint="1" a "9" en fichas, avatares, puntos y barras. */
+  .pui-swatch { flex: none; display: inline-block; width: .625rem; height: .625rem; border-radius: 50%; background: var(--pui-tint, var(--pui-fg-3)); }
+  .pui-swatch--lg { width: 1.5rem; height: 1.5rem; }
+
+  /* Avatar de persona (círculo) y logo de cuenta o app (cuadrado blando). */
+  .pui-avatar { --_s: 2.5rem; position: relative; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); overflow: hidden; border-radius: 50%; background: var(--pui-tint-bg, var(--pui-mist)); color: var(--pui-tint-fg, var(--pui-on-mist)); font: 600 calc(var(--_s) * .38) / 1 var(--pui-font); letter-spacing: -.01em; text-transform: uppercase; user-select: none; }
+  .pui-avatar > img { width: 100%; height: 100%; object-fit: cover; }
+  .pui-avatar > svg { width: 50%; height: 50%; }
+  .pui-avatar--xs { --_s: 1.5rem; } .pui-avatar--sm { --_s: 2rem; } .pui-avatar--lg { --_s: 3rem; } .pui-avatar--xl { --_s: 4.5rem; }
+  .pui-avatar--sq { border-radius: 28%; }
+  .pui-avatar--fog { background: var(--pui-fog); color: var(--pui-fg); }
+  .pui-avatars { display: inline-flex; }
+  .pui-avatars > .pui-avatar { box-shadow: 0 0 0 2px var(--pui-bg); }
+  .pui-avatars > .pui-avatar + .pui-avatar { margin-inline-start: -.375rem; }
+  .pui-badged { position: relative; display: inline-flex; }
+  .pui-badged > .pui-badged__mark { position: absolute; right: -.25rem; bottom: -.25rem; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--pui-ink); color: var(--pui-on-ink); box-shadow: 0 0 0 2px var(--pui-bg); }
+  .pui-badged__mark > svg { width: .75rem; height: .75rem; }
+
+  /* Insignia: estado de algo. Siempre con palabra; el color acompaña. */
+  .pui-badge { --_b: var(--pui-fog); --_f: var(--pui-fg-2); --_d: var(--pui-fg-3); display: inline-flex; align-items: center; gap: .375rem; min-height: 1.5rem; max-width: 100%; padding: .125rem .625rem; border-radius: var(--pui-r-full); background: var(--_b); color: var(--_f); font: 600 .8125rem / 1.25rem var(--pui-font); letter-spacing: -.004em; white-space: nowrap; }
+  .pui-badge > svg { flex: none; width: .875rem; height: .875rem; }
+  .pui-badge--dot::before { content: ""; flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--_d); }
+  .pui-badge--ok { --_b: var(--pui-ok-soft); --_f: var(--pui-on-ok-soft); --_d: var(--pui-ok); }
+  .pui-badge--warn { --_b: var(--pui-warn-soft); --_f: var(--pui-on-warn-soft); --_d: var(--pui-on-warn-soft); }
+  .pui-badge--danger { --_b: var(--pui-danger-soft); --_f: var(--pui-on-danger-soft); --_d: var(--pui-danger); }
+  .pui-badge--info { --_b: var(--pui-info-soft); --_f: var(--pui-on-info-soft); --_d: var(--pui-info); }
+  .pui-badge--ink { --_b: var(--pui-ink); --_f: var(--pui-on-ink); --_d: var(--pui-on-ink); }
+  .pui-badge--accent { --_b: var(--pui-accent); --_f: var(--pui-on-accent); --_d: var(--pui-on-accent); }
+  .pui-badge--outline { --_b: transparent; --_f: var(--pui-fg-2); box-shadow: inset 0 0 0 1px var(--pui-line-strong); }
+  .pui-badge[data-tint] { --_b: var(--pui-tint-bg); --_f: var(--pui-tint-fg); --_d: var(--pui-tint); }
+  .pui-badge--sm { min-height: 1.25rem; padding: 0 .5rem; font-size: var(--pui-text-xs); line-height: 1.125rem; }
+  .pui-count { display: inline-grid; place-items: center; min-width: 1.375rem; height: 1.375rem; padding: 0 .4375rem; border-radius: var(--pui-r-full); background: var(--pui-fog); color: var(--pui-fg-2); font: 600 var(--pui-text-xs) / 1 var(--pui-font); font-variant-numeric: tabular-nums; }
+
+  /* Avance. <div class="pui-progress" role="progressbar" aria-valuenow="40" style="--p:40%"><i></i></div> */
+  .pui-progress { height: .5rem; overflow: hidden; border-radius: var(--pui-r-full); background: var(--pui-fog-2); }
+  .pui-progress > i { display: block; width: var(--p, 0%); min-width: .5rem; height: 100%; border-radius: inherit; background: var(--pui-ink); transition: width var(--pui-t-4) var(--pui-ease); }
+  .pui-progress--thin { height: .25rem; }
+  .pui-progress--accent > i { background: var(--pui-accent); }
+  .pui-progress--warn > i { background: var(--pui-warn); }
+  .pui-progress--over > i { background: var(--pui-danger); }
+  /* Anillo: <svg class="pui-ring" viewBox="0 0 36 36" style="--p:.62"><circle class="pui-ring__track" …r="16"/><circle class="pui-ring__bar" …r="16" pathLength="1"/></svg> */
+  .pui-ring { width: var(--pui-ring, 6rem); height: var(--pui-ring, 6rem); transform: rotate(-90deg); }
+  .pui-ring circle { fill: none; stroke-width: 3.2; }
+  .pui-ring__track { stroke: var(--pui-fog-2); }
+  .pui-ring__bar { stroke: var(--pui-ink); stroke-linecap: round; stroke-dasharray: var(--p, 0) 1; transition: stroke-dasharray var(--pui-t-5) var(--pui-ease); }
+  /* Proporción por categoría: partes separadas por 2 px, con su leyenda debajo. */
+  .pui-prop { display: flex; gap: 2px; height: .75rem; overflow: hidden; border-radius: var(--pui-r-full); background: var(--pui-fog); }
+  .pui-prop > i { flex: var(--v, 1) 1 0; min-width: 4px; background: var(--pui-tint, var(--pui-fg-3)); transition: flex-grow var(--pui-t-4) var(--pui-ease); }
+  .pui-legend { display: flex; flex-wrap: wrap; gap: .375rem 1rem; margin: 0; padding: 0; list-style: none; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); color: var(--pui-fg-2); }
+  .pui-legend > li { display: inline-flex; align-items: center; gap: .5rem; }
+
+  .pui-divider { height: 1px; margin: 0; border: 0; background: var(--pui-line); }
+
+  /* Paso a paso en vertical: el recorrido de un pedido, un reclamo o un trámite. */
+  .pui-timeline { display: grid; margin: 0; padding: 0; list-style: none; }
+  .pui-timeline > li { position: relative; padding: 0 0 1.25rem 2.25rem; }
+  .pui-timeline > li::before { content: ""; position: absolute; left: .25rem; top: .25rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--pui-bg); box-shadow: inset 0 0 0 2px var(--pui-line-strong); }
+  .pui-timeline > li:not(:last-child)::after { content: ""; position: absolute; left: calc(.75rem - 1px); top: 1.5rem; bottom: 0; width: 2px; background: var(--pui-fog-2); }
+  .pui-timeline > li[data-done]::before { background: var(--pui-ink); box-shadow: none; }
+  .pui-timeline > li[data-done]:not(:last-child)::after { background: var(--pui-ink); }
+  .pui-timeline > li[aria-current="step"]::before { background: var(--pui-bg); box-shadow: inset 0 0 0 5px var(--pui-ink); }
+}
+
+/* ==========================================================================
+   7 · ESTRUCTURA Y NAVEGACIÓN
+   Celular (< 640) y tablet (640 a 1023): barra superior + barra inferior.
+   Escritorio (≥ 1024): barra lateral fija. Con .pui-app--rail, la tablet ancha (≥ 768) usa la barra lateral angosta.
+   ========================================================================== */
+@layer components {
+  .pui-skip { position: fixed; z-index: var(--pui-z-toast); top: .75rem; left: .75rem; padding: .625rem 1rem; border-radius: var(--pui-r-full); background: var(--pui-ink); color: var(--pui-on-ink); font-weight: 600; text-decoration: none; transform: translateY(-200%); transition: transform var(--pui-t-2) var(--pui-ease); }
+  .pui-skip:focus { transform: none; }
+
+  .pui-app { --pui-bleed: 1rem; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: var(--pui-bg); }
+  .pui-main { flex: 1 1 auto; min-width: 0; width: 100%; padding: .5rem 1rem calc(var(--pui-tab-h) + env(safe-area-inset-bottom) + 1.5rem); }
+  .pui-main--full { padding: 0; }
+  .pui-page { width: 100%; max-width: var(--pui-page-w); margin-inline: auto; }
+  .pui-page--narrow { max-width: 45rem; }
+  .pui-page--form { max-width: 34rem; }
+  .pui-side { display: none; }
+  @media (min-width: 640px) { .pui-app { --pui-bleed: 1.5rem; } .pui-main { padding-inline: 1.5rem; } }
+  @media (min-width: 1024px) {
+    .pui-app { --pui-bleed: 0px; display: grid; grid-template-columns: var(--pui-side-w) minmax(0, 1fr); }
+    .pui-app > .pui-side { display: flex; }
+    .pui-app > .pui-topbar, .pui-app > .pui-tabbar, .pui-app > .pui-fab { display: none; }
+    .pui-main { grid-column: 2; padding: 2rem clamp(1.5rem, 3vw, 3rem) 4rem; }
+    .pui-main--full { padding: 0; }
+  }
+
+  /* Barra lateral */
+  .pui-side { flex-direction: column; gap: .25rem; position: sticky; top: 0; z-index: var(--pui-z-nav); height: 100vh; height: 100dvh; padding: 1rem .75rem; overflow: hidden; border-inline-end: 1px solid var(--pui-line); background: var(--pui-bg); }
+  .pui-side__scroll { flex: 1 1 0; min-height: 0; margin-inline: -.75rem; padding: .25rem .75rem 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--pui-fog-2) transparent; }
+  .pui-side__foot { padding-top: .75rem; border-top: 1px solid var(--pui-line); }
+  .pui-side--soft { border-inline-end: 0; background: var(--pui-bg-soft); }
+
+  .pui-brand { display: inline-flex; align-items: center; gap: .625rem; min-height: 3rem; padding: .25rem .5rem; border-radius: var(--pui-r-sm); color: var(--pui-fg); text-decoration: none; font-size: var(--pui-text-lg); line-height: 1.2; font-weight: 700; letter-spacing: -.025em; }
+  /* Ícono de la app: baldosa bosque con el glifo en lima. El SVG va adentro y usa currentColor. */
+  .pui-appmark { --_s: 2.25rem; flex: none; display: inline-grid; place-items: center; width: var(--_s); height: var(--_s); border-radius: 28%; background: #163300; color: #9fe870; }
+  .pui-appmark > svg, .pui-appmark > img { width: 100%; height: 100%; }
+  .pui-appmark--sm { --_s: 1.75rem; } .pui-appmark--lg { --_s: 3.5rem; } .pui-appmark--xl { --_s: 5rem; }
+  .pui-appmark--lime { background: #9fe870; color: #163300; }
+  [data-theme="dark"] .pui-appmark:not(.pui-appmark--lime) { background: #234a08; }
+
+  .pui-nav { display: grid; gap: .125rem; margin: 0; padding: 0; list-style: none; }
+  .pui-nav__label { margin: 1.25rem 0 .25rem; padding-inline: .75rem; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 600; letter-spacing: -.006em; color: var(--pui-fg-3); }
+  .pui-navitem {
+    appearance: none; position: relative; display: flex; align-items: center; gap: .75rem; width: 100%; min-width: 0; min-height: 2.75rem; margin: 0; padding: .375rem .75rem; border: 0; border-radius: var(--pui-r-full); background: transparent;
+    color: var(--pui-fg-2); text-decoration: none; text-align: start; cursor: pointer; font: 500 var(--pui-text-md) / 1.375rem var(--pui-font); letter-spacing: -.011em; transition: background-color var(--pui-t-1), color var(--pui-t-1);
+  }
+  .pui-navitem > svg { flex: none; width: 1.375rem; height: 1.375rem; }
+  .pui-navitem__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pui-navitem__end { flex: none; display: inline-flex; align-items: center; gap: .25rem; color: var(--pui-fg-3); font-size: var(--pui-text-sm); font-variant-numeric: tabular-nums; }
+  .pui-navitem--sm { min-height: 2.375rem; font-size: .9375rem; }
+  .pui-navitem--sub { padding-inline-start: 2.25rem; }
+  @media (hover: hover) { .pui-navitem:hover { background: var(--pui-hover); color: var(--pui-fg); } }
+  .pui-navitem:focus-visible { outline-offset: -2px; }
+  .pui-navitem:is([aria-current="page"], [aria-current="true"], [data-active="true"]) { background: var(--pui-mist); color: var(--pui-on-mist); font-weight: 600; }
+  .pui-navitem:is([aria-current="page"], [aria-current="true"], [data-active="true"]) .pui-navitem__end { color: inherit; }
+  /* Flecha de una carpeta que se abre: girala con aria-expanded en el botón. */
+  .pui-caret { flex: none; width: 1.125rem; height: 1.125rem; transition: transform var(--pui-t-2) var(--pui-ease); }
+  [aria-expanded="true"] > .pui-caret, [open] > summary .pui-caret, [data-state="open"] > .pui-caret { transform: rotate(90deg); }
+  .pui-caret--down { transform: none; }
+  [aria-expanded="true"] > .pui-caret--down, [open] > summary .pui-caret--down, [data-state="open"] > .pui-caret--down { transform: rotate(180deg); }
+  /* Se abre y se cierra con altura real: <div class="pui-fold" data-open="true"><div>…</div></div> */
+  .pui-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--pui-t-3) var(--pui-ease); }
+  .pui-fold > * { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility var(--pui-t-3); }
+  .pui-fold[data-open="true"] { grid-template-rows: 1fr; }
+  .pui-fold[data-open="true"] > * { visibility: visible; }
+
+  /* Cuenta: quién está adentro. Abre el menú con perfil, tema y salir. */
+  .pui-account { appearance: none; display: flex; align-items: center; gap: .75rem; width: 100%; min-width: 0; margin: 0; padding: .5rem; border: 0; border-radius: var(--pui-r-md); background: transparent; color: var(--pui-fg); font: inherit; text-align: start; cursor: pointer; }
+  @media (hover: hover) { .pui-account:hover { background: var(--pui-hover); } }
+  .pui-account > svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--pui-fg-3); }
+  .pui-account__body { flex: 1; min-width: 0; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); }
+  .pui-account__name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pui-account__sub { display: block; color: var(--pui-fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Barra angosta: íconos con su palabra debajo. */
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .pui-app--rail { --pui-bleed: 0px; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); }
+    .pui-app--rail > .pui-side { display: flex; align-items: center; padding-inline: .5rem; }
+    .pui-app--rail > .pui-topbar, .pui-app--rail > .pui-tabbar { display: none; }
+    .pui-app--rail > .pui-main { grid-column: 2; padding: 1.5rem 1.5rem 3rem; }
+    .pui-app--rail .pui-side__scroll { width: 100%; margin: 0; padding-inline: 0; }
+    .pui-app--rail .pui-navitem { flex-direction: column; justify-content: center; gap: .25rem; min-height: 3.75rem; padding: .375rem .25rem; border-radius: var(--pui-r-md); font-size: var(--pui-text-xs); line-height: 1rem; letter-spacing: 0; text-align: center; }
+    .pui-app--rail .pui-navitem__label { flex: none; max-width: 100%; }
+    .pui-app--rail :is(.pui-navitem__end, .pui-nav__label, .pui-account__body, .pui-brand__name, .pui-side__wide) { display: none; }
+    .pui-app--rail .pui-account { justify-content: center; }
+  }
+
+  /* Barra superior (celular y tablet) */
+  .pui-topbar { position: sticky; top: 0; z-index: var(--pui-z-nav); display: flex; align-items: center; gap: .5rem; min-height: calc(3.5rem + env(safe-area-inset-top)); padding: env(safe-area-inset-top) .5rem 0; background: var(--pui-bg); border-bottom: 1px solid transparent; transition: border-color var(--pui-t-2); }
+  .pui-topbar[data-scrolled="true"] { border-bottom-color: var(--pui-line); }
+  .pui-topbar__title { flex: 1 1 0; min-width: 0; margin: 0; padding-inline: .5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pui-text-lg); line-height: 1.3; font-weight: 600; letter-spacing: -.018em; }
+  .pui-topbar__title--center { text-align: center; }
+  .pui-topbar__end { flex: none; display: flex; align-items: center; gap: .125rem; margin-inline-start: auto; }
+
+  /* Barra inferior: de 3 a 5 destinos. El activo se marca con una píldora de bruma y texto en tinta. */
+  .pui-tabbar { position: fixed; inset: auto 0 0; z-index: var(--pui-z-nav); display: flex; align-items: stretch; justify-content: space-around; padding: 0 max(.25rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(.25rem, env(safe-area-inset-left)); border-top: 1px solid var(--pui-line); background: var(--pui-bg); }
+  .pui-tab {
+    appearance: none; position: relative; flex: 1 1 0; min-width: 0; max-width: 9rem; height: var(--pui-tab-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; margin: 0; padding: 0; border: 0; background: none;
+    color: var(--pui-fg-3); text-decoration: none; cursor: pointer; touch-action: manipulation; font: 500 var(--pui-text-xs) / 1rem var(--pui-font); letter-spacing: -.01em;
+  }
+  .pui-tab__icon { position: relative; display: grid; place-items: center; width: 3.5rem; height: 1.875rem; border-radius: var(--pui-r-full); }
+  .pui-tab__icon::before { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: var(--pui-mist); opacity: 0; transform: scaleX(.5); transition: transform var(--pui-t-3) var(--pui-ease), opacity var(--pui-t-1); }
+  .pui-tab__icon > svg { position: relative; z-index: 1; width: 1.375rem; height: 1.375rem; }
+  .pui-tab__icon > .pui-dot { z-index: 2; top: -.125rem; right: .5rem; }
+  .pui-tab__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pui-tab:focus-visible { outline-offset: -4px; border-radius: var(--pui-r-md); }
+  .pui-tab:is([aria-current="page"], [aria-current="true"], [data-active="true"]) { color: var(--pui-ink); font-weight: 600; }
+  .pui-tab:is([aria-current="page"], [aria-current="true"], [data-active="true"]) .pui-tab__icon { color: var(--pui-on-mist); }
+  .pui-tab:is([aria-current="page"], [aria-current="true"], [data-active="true"]) .pui-tab__icon::before { opacity: 1; transform: none; }
+  /* Acción central (agregar): círculo lima dentro de la barra. */
+  .pui-tab--add .pui-tab__icon { width: 3rem; height: 3rem; background: var(--pui-accent); color: var(--pui-on-accent) !important; transition: transform var(--pui-t-2) var(--pui-ease); }
+  .pui-tab--add .pui-tab__icon::before { display: none; }
+  .pui-tab--add:active .pui-tab__icon { transform: scale(.94); }
+
+  /* Botón flotante: la acción principal en celular cuando la barra inferior no la tiene. */
+  .pui-fab { position: fixed; z-index: var(--pui-z-nav); right: max(1rem, env(safe-area-inset-right)); bottom: calc(var(--pui-tab-h) + env(safe-area-inset-bottom) + 1rem); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 3.5rem; height: 3.5rem; padding: 0 1rem; border: 0; border-radius: var(--pui-r-full); background: var(--pui-accent); color: var(--pui-on-accent); box-shadow: var(--pui-shadow-pop); cursor: pointer; text-decoration: none; font: 600 var(--pui-text-md) / 1 var(--pui-font); transition: transform var(--pui-t-2) var(--pui-ease), background-color var(--pui-t-1); }
+  .pui-fab > svg { width: 1.5rem; height: 1.5rem; }
+  .pui-fab:active { transform: scale(.95); background: var(--pui-accent-press); }
+
+  /* Encabezado de pantalla: volver, título, apoyo y acciones. */
+  .pui-pagehead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1.25rem; }
+  .pui-pagehead__body { flex: 1 1 16rem; min-width: 0; }
+  .pui-pagehead__sub { margin: .25rem 0 0; color: var(--pui-fg-2); }
+  .pui-pagehead__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  @media (min-width: 1024px) { .pui-pagehead { margin-bottom: 2rem; } }
+  /* Barra de herramientas: buscar y filtrar, arriba de una lista. */
+  .pui-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+  .pui-toolbar > .pui-search { flex: 1 1 16rem; }
+
+  .pui-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin: 0 0 .5rem; padding: 0; list-style: none; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); color: var(--pui-fg-3); }
+  .pui-crumbs > li + li::before { content: "/"; margin-inline-end: .5rem; color: var(--pui-fg-off); }
+  .pui-crumbs a { color: var(--pui-fg-2); text-decoration: none; }
+  .pui-crumbs a:hover { color: var(--pui-ink); text-decoration: underline; }
+
+  /* Pestañas: subrayado que marca la sección. Para cambiar de contenido dentro de una pantalla. */
+  .pui-tabs { position: relative; display: flex; gap: 1.5rem; margin: 0 0 1.25rem; padding: 0; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--pui-line); }
+  .pui-tabs::-webkit-scrollbar { display: none; }
+  .pui-tabs__item { appearance: none; position: relative; flex: none; display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; margin: 0; padding: 0 .125rem; border: 0; background: none; color: var(--pui-fg-2); text-decoration: none; cursor: pointer; font: 600 var(--pui-text-md) / 1.5 var(--pui-font); letter-spacing: -.011em; white-space: nowrap; }
+  .pui-tabs__item::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--pui-ink); transform: scaleX(0); transition: transform var(--pui-t-3) var(--pui-ease); }
+  @media (hover: hover) { .pui-tabs__item:hover { color: var(--pui-fg); } }
+  .pui-tabs__item:focus-visible { outline-offset: -3px; border-radius: var(--pui-r-xs); }
+  .pui-tabs__item:is([aria-selected="true"], [aria-current="page"], [data-state="active"]) { color: var(--pui-ink); }
+  .pui-tabs__item:is([aria-selected="true"], [aria-current="page"], [data-state="active"])::after { transform: none; }
+
+  /* Ir de un mes, semana o día a otro. */
+  .pui-period { display: inline-flex; align-items: center; gap: .25rem; }
+  .pui-period__label { min-width: 9.5rem; padding: 0 .25rem; text-align: center; font-weight: 600; }
+  .pui-period__label::first-letter { text-transform: uppercase; }
+
+  /* Lista y detalle. En escritorio van lado a lado; en celular el detalle se abre encima (usá .pui-panel). */
+  .pui-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1024px) {
+    .pui-split[data-open="true"] { grid-template-columns: minmax(0, 1fr) var(--pui-detail-w, 26rem); gap: 0; }
+    .pui-split__detail { position: sticky; top: 0; height: 100dvh; overflow-y: auto; border-inline-start: 1px solid var(--pui-line); background: var(--pui-bg); }
+  }
+
+  /* Cambiar de app de Patio. */
+  .pui-switcher { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; margin: 0; padding: .5rem; list-style: none; }
+  .pui-switcher__item { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .75rem .25rem; border-radius: var(--pui-r-md); color: var(--pui-fg); text-align: center; text-decoration: none; font-size: var(--pui-text-sm); line-height: 1.125rem; font-weight: 500; }
+  @media (hover: hover) { .pui-switcher__item:hover { background: var(--pui-hover); } }
+  .pui-switcher__item[aria-current="true"] { background: var(--pui-mist); color: var(--pui-on-mist); font-weight: 600; }
+}
+
+/* ==========================================================================
+   8 · CAPAS: HOJAS, DIÁLOGOS, PANELES, MENÚS Y AVISOS
+   Sirven con <dialog>, con Radix (data-state="open|closed") y con cualquier componente propio.
+   ========================================================================== */
+@layer components {
+  .pui-scrim { position: fixed; inset: 0; z-index: var(--pui-z-scrim); background: var(--pui-scrim); animation: pui-fade var(--pui-t-2) both; }
+  .pui-scrim:is([data-state="closed"], [data-closing]) { animation: pui-fade-out var(--pui-t-2) both; }
+
+  /* Diálogo: en celular es una hoja que sube desde abajo; desde 640 px, una caja centrada. */
+  .pui-modal {
+    position: fixed; inset: auto 0 0; z-index: var(--pui-z-modal); flex-direction: column; width: 100%; max-width: none; max-height: calc(100dvh - 2.5rem); margin: 0; padding: 0; overflow: hidden;
+    border: 0; border-radius: var(--pui-r-lg) var(--pui-r-lg) 0 0; background: var(--pui-surface); color: var(--pui-fg); box-shadow: var(--pui-shadow-modal); outline: none;
+  }
+  .pui-modal:not(dialog), dialog.pui-modal[open] { display: flex; animation: pui-sheet-in var(--pui-t-3) var(--pui-ease) both; }
+  .pui-modal:is([data-state="closed"], [data-closing]), dialog.pui-modal[open][data-closing] { animation: pui-sheet-out var(--pui-t-2) var(--pui-ease-in) both; }
+  dialog.pui-modal::backdrop { background: var(--pui-scrim); animation: pui-fade var(--pui-t-2) both; }
+  dialog.pui-modal[data-closing]::backdrop { animation: pui-fade-out var(--pui-t-2) both; }
+  .pui-modal__grip { flex: none; width: 2.25rem; height: .25rem; margin: .625rem auto -.125rem; border-radius: var(--pui-r-full); background: var(--pui-fog-2); }
+  .pui-modal__head { flex: none; display: flex; align-items: center; gap: .75rem; min-height: 4rem; padding: .75rem .75rem .5rem 1.25rem; }
+  .pui-modal__title { flex: 1; min-width: 0; margin: 0; font-size: var(--pui-text-xl); line-height: var(--pui-lead-xl); font-weight: 600; letter-spacing: -.018em; }
+  .pui-modal__body { flex: 1 1 auto; min-height: 0; padding: .5rem 1.25rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+  /* El pie queda siempre a la vista, aunque el contenido se deslice. */
+  .pui-modal__foot { flex: none; display: flex; flex-direction: column-reverse; gap: .625rem; padding: .75rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--pui-line); background: inherit; }
+  .pui-modal__foot > .pui-btn { width: 100%; --_h: var(--pui-h-lg); }
+  .pui-modal__body:last-child { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+  @media (min-width: 640px) {
+    .pui-modal { inset: 0; width: min(100% - 3rem, var(--pui-modal-w, 32rem)); height: fit-content; max-height: min(100dvh - 4rem, 52rem); margin: auto; border-radius: var(--pui-r-lg); }
+    .pui-modal:not(dialog), dialog.pui-modal[open] { animation-name: pui-pop-in; }
+    .pui-modal:is([data-state="closed"], [data-closing]), dialog.pui-modal[open][data-closing] { animation-name: pui-pop-out; }
+    .pui-modal__grip { display: none; }
+    .pui-modal__head { padding: 1.25rem 1rem .5rem 1.75rem; }
+    .pui-modal__body { padding: .5rem 1.75rem 1.5rem; }
+    .pui-modal__foot { flex-direction: row; justify-content: flex-end; padding: 1rem 1.75rem 1.5rem; border-top: 0; }
+    .pui-modal__foot > .pui-btn { width: auto; }
+    .pui-modal__foot--split { justify-content: space-between; }
+    .pui-modal--sm { --pui-modal-w: 25rem; } .pui-modal--lg { --pui-modal-w: 45rem; } .pui-modal--xl { --pui-modal-w: 60rem; }
+  }
+  /* Pantalla completa en celular: formularios largos. */
+  @media (max-width: 639.98px) {
+    .pui-modal--full { inset: 0; height: 100dvh; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top); }
+    .pui-modal--full .pui-modal__grip { display: none; }
+  }
+
+  /* Panel lateral: detalle o edición al costado; en celular ocupa toda la pantalla. */
+  .pui-panel { position: fixed; inset: 0; z-index: var(--pui-z-modal); flex-direction: column; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: env(safe-area-inset-top) 0 0; overflow: hidden; border: 0; background: var(--pui-surface); color: var(--pui-fg); outline: none; }
+  .pui-panel:not(dialog), dialog.pui-panel[open] { display: flex; animation: pui-side-in var(--pui-t-3) var(--pui-ease) both; }
+  .pui-panel:is([data-state="closed"], [data-closing]), dialog.pui-panel[open][data-closing] { animation: pui-side-out var(--pui-t-2) var(--pui-ease-in) both; }
+  dialog.pui-panel::backdrop { background: var(--pui-scrim); animation: pui-fade var(--pui-t-2) both; }
+  dialog.pui-panel[data-closing]::backdrop { animation: pui-fade-out var(--pui-t-2) both; }
+  @media (min-width: 640px) { .pui-panel { inset: 0 0 0 auto; width: min(100%, var(--pui-panel-w, 28rem)); border-radius: var(--pui-r-lg) 0 0 var(--pui-r-lg); box-shadow: var(--pui-shadow-modal); } }
+  .pui-panel--start { --_dir: -1; }
+  @media (min-width: 0) { .pui-panel--start { inset: 0 auto 0 0; width: min(86vw, 20rem); border-radius: 0 var(--pui-r-lg) var(--pui-r-lg) 0; background: var(--pui-bg); } }
+
+  /* Menú y selector propio. Flota pegado a lo que lo abrió. */
+  .pui-menu { z-index: var(--pui-z-pop); min-width: 12rem; max-width: min(24rem, calc(100vw - 1.5rem)); max-height: min(var(--radix-popper-available-height, 24rem), 24rem); margin: 0; padding: .5rem; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: var(--pui-r-md); background: var(--pui-surface); color: var(--pui-fg); box-shadow: var(--pui-shadow-pop); outline: none; list-style: none; animation: pui-menu-in var(--pui-t-2) var(--pui-ease) both; transform-origin: var(--radix-popper-transform-origin, top); }
+  .pui-menu[data-state="closed"] { animation: pui-fade-out var(--pui-t-1) both; }
+  .pui-menu--anchored { position: absolute; top: calc(100% + .375rem); inset-inline-start: 0; }
+  .pui-menu--end { inset-inline: auto 0; }
+  .pui-menu--up { top: auto; bottom: calc(100% + .375rem); transform-origin: bottom; }
+  .pui-menu--fit { width: 100%; min-width: 0; }
+  .pui-menu__label { padding: .5rem .75rem .25rem; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 600; color: var(--pui-fg-3); }
+  .pui-menu__sep { height: 1px; margin: .5rem .75rem; border: 0; background: var(--pui-line); }
+  .pui-option {
+    appearance: none; position: relative; display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 2.75rem; margin: 0; padding: .5rem .75rem; border: 0; border-radius: var(--pui-r-sm); background: transparent;
+    color: var(--pui-fg); text-align: start; text-decoration: none; cursor: pointer; user-select: none; outline: none; font: 400 var(--pui-text-md) / 1.375rem var(--pui-font); letter-spacing: -.011em;
+  }
+  .pui-option > svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--pui-fg-2); }
+  .pui-option__body { flex: 1; min-width: 0; }
+  .pui-option__sub { display: block; font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); color: var(--pui-fg-3); }
+  .pui-option__end { flex: none; margin-inline-start: auto; color: var(--pui-fg-3); font-size: var(--pui-text-sm); }
+  .pui-option:is([data-highlighted], [data-active="true"], :focus-visible) { background: var(--pui-hover); }
+  .pui-option:focus-visible { outline: 2px solid var(--pui-ink); outline-offset: -2px; }
+  @media (hover: hover) { .pui-option:hover { background: var(--pui-hover); } }
+  .pui-option:is([aria-selected="true"], [aria-checked="true"], [data-state="checked"]) { font-weight: 600; color: var(--pui-ink); }
+  .pui-option:is([aria-selected="true"], [aria-checked="true"], [data-state="checked"])::after { content: ""; flex: none; width: 1.125rem; height: 1.125rem; margin-inline-start: auto; background: currentColor; -webkit-mask: var(--pui-tick) center / contain no-repeat; mask: var(--pui-tick) center / contain no-repeat; }
+  .pui-option--danger, .pui-option--danger > svg { color: var(--pui-danger); }
+  .pui-option--create { color: var(--pui-ink); font-weight: 600; }
+  .pui-option--create > svg { color: inherit; }
+  .pui-option:is([disabled], [data-disabled], [aria-disabled="true"]) { color: var(--pui-fg-off); cursor: not-allowed; background: none; }
+  .pui-combo { position: relative; }
+  .pui-combo__empty { padding: .75rem; color: var(--pui-fg-3); }
+
+  .pui-tooltip { z-index: var(--pui-z-pop); max-width: 16rem; padding: .375rem .625rem; border-radius: var(--pui-r-xs); background: var(--pui-toast); color: var(--pui-on-toast); font: 500 .8125rem / 1.125rem var(--pui-font); letter-spacing: 0; animation: pui-fade var(--pui-t-1) both; pointer-events: none; }
+
+  /* Avisos flotantes: abajo al centro en celular, sobre la barra; abajo a la izquierda en escritorio. */
+  .pui-toaster { position: fixed; z-index: var(--pui-z-toast); inset: auto 0 calc(var(--pui-tab-h) + env(safe-area-inset-bottom) + .75rem); display: grid; justify-items: center; gap: .5rem; width: auto; height: fit-content; max-width: none; margin: 0; padding: 0 .75rem; overflow: visible; border: 0; background: none; color: inherit; list-style: none; pointer-events: none; }
+  /* Con una hoja abierta en celular, el aviso va arriba: abajo taparía el botón de guardar. */
+  @media (max-width: 639.98px) { :root:has(dialog[open]) .pui-toaster { inset: calc(env(safe-area-inset-top) + .75rem) 0 auto; } }
+  @media (min-width: 1024px) { .pui-toaster { inset: auto auto 1.5rem 1.5rem; justify-items: start; padding: 0; } }
+  .pui-toast { pointer-events: auto; display: flex; align-items: center; gap: .75rem; width: fit-content; max-width: min(30rem, 100%); min-height: 3rem; padding: .5rem .5rem .5rem 1rem; border-radius: var(--pui-r-md); background: var(--pui-toast); color: var(--pui-on-toast); box-shadow: var(--pui-shadow-pop); font: 500 .9375rem / 1.375rem var(--pui-font); letter-spacing: -.008em; animation: pui-toast-in var(--pui-t-3) var(--pui-ease) both; }
+  .pui-toast:is([data-state="closed"], [data-closing]) { animation: pui-toast-out var(--pui-t-2) var(--pui-ease-in) both; }
+  .pui-toast__text { flex: 1; min-width: 0; padding-block: .25rem; }
+  .pui-toast__text:last-child { padding-inline-end: .5rem; }
+  .pui-toast > svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--pui-toast-accent); }
+  .pui-toast--danger > svg { color: var(--pui-toast-danger); }
+  .pui-toast__action { appearance: none; flex: none; min-height: 2rem; padding: 0 .75rem; border: 0; border-radius: var(--pui-r-full); background: transparent; color: var(--pui-toast-accent); font: inherit; font-weight: 600; cursor: pointer; }
+  .pui-toast__action:hover { text-decoration: underline; text-underline-offset: .2em; }
+  .pui-toast :focus-visible { outline-color: var(--pui-toast-accent); }
+
+  /* Buscar todo (⌘K). Va adentro de un .pui-modal--cmd. */
+  .pui-cmd__input { display: flex; align-items: center; gap: .75rem; padding: .375rem 1rem .375rem 1.25rem; border-bottom: 1px solid var(--pui-line); }
+  .pui-cmd__input > svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--pui-fg-3); }
+  .pui-cmd__input > input { flex: 1; min-width: 0; min-height: 3.25rem; padding: 0; border: 0; background: none; color: var(--pui-fg); outline: none; font: 400 var(--pui-text-lg) / 1.5 var(--pui-font); letter-spacing: -.014em; }
+  .pui-cmd__list { flex: 1 1 auto; min-height: 0; padding: .5rem; overflow-y: auto; overscroll-behavior: contain; }
+  @media (min-width: 640px) { .pui-modal--cmd { --pui-modal-w: 38rem; inset: 12vh 0 auto; max-height: 68vh; } }
+}
+
+/* ==========================================================================
+   9 · ESTADOS: AVISOS EN PÁGINA, CARGA, VACÍO, ERROR Y PASOS
+   ========================================================================== */
+@layer components {
+  /* Aviso dentro de la página. role="status" si informa, role="alert" si frena. */
+  .pui-alert { --_b: var(--pui-info-soft); --_f: var(--pui-on-info-soft); display: flex; align-items: flex-start; gap: .75rem; padding: .875rem 1rem; border-radius: var(--pui-r-md); background: var(--_b); color: var(--_f); font-size: .9375rem; line-height: 1.375rem; letter-spacing: -.008em; }
+  .pui-alert > svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .0625rem; }
+  .pui-alert__body { flex: 1; min-width: 0; }
+  .pui-alert__title { display: block; font-weight: 600; }
+  .pui-alert a, .pui-alert .pui-link { color: inherit; font-weight: 600; }
+  .pui-alert__end { flex: none; margin: -.25rem -.25rem -.25rem 0; }
+  .pui-alert .pui-iconbtn, .pui-alert .pui-btn--ghost { --_fg: currentColor; color: inherit; }
+  .pui-alert--ok { --_b: var(--pui-ok-soft); --_f: var(--pui-on-ok-soft); }
+  .pui-alert--warn { --_b: var(--pui-warn-soft); --_f: var(--pui-on-warn-soft); }
+  .pui-alert--danger { --_b: var(--pui-danger-soft); --_f: var(--pui-on-danger-soft); }
+  .pui-alert--neutral { --_b: var(--pui-fog); --_f: var(--pui-fg); }
+  /* Franja de punta a punta: sin conexión, cuenta en prueba, mantenimiento. */
+  .pui-banner { display: flex; align-items: center; justify-content: center; gap: .5rem .75rem; flex-wrap: wrap; padding: .5rem 1rem; background: var(--pui-ink); color: var(--pui-on-ink); font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 600; text-align: center; }
+  .pui-banner--warn { background: var(--pui-warn); color: var(--pui-on-warn); }
+  .pui-banner a, .pui-banner button { color: inherit; font: inherit; text-decoration: underline; text-underline-offset: .2em; background: none; border: 0; padding: 0; cursor: pointer; }
+
+  .pui-spinner { flex: none; display: inline-block; width: 1.5rem; height: 1.5rem; border: 2.5px solid var(--pui-fog-2); border-top-color: var(--pui-ink); border-radius: 50%; animation: pui-spin .8s linear infinite; }
+  .pui-spinner--lg { width: 2.5rem; height: 2.5rem; border-width: 3.5px; }
+  .pui-loading { display: grid; place-items: center; gap: 1rem; min-height: 40vh; padding: 2rem; color: var(--pui-fg-2); text-align: center; }
+
+  /* Esqueleto: la forma de lo que viene. Copiá la medida real para que nada salte al cargar. */
+  .pui-skel { display: block; height: 1rem; border-radius: var(--pui-r-xs); background: var(--pui-fog); background-image: linear-gradient(100deg, transparent 30%, var(--pui-fog-2) 50%, transparent 70%); background-size: 220% 100%; animation: pui-shimmer 1.6s linear infinite; }
+  .pui-skel--circle { width: 2.5rem; height: 2.5rem; border-radius: 50%; }
+  .pui-skel--title { width: 55%; height: 1.75rem; border-radius: var(--pui-r-sm); }
+  .pui-skel--card { height: 7rem; border-radius: var(--pui-r-md); }
+
+  /* Vacío, error y sin permiso: qué pasa y qué hacer. Una sola acción. */
+  .pui-empty { display: grid; justify-items: center; align-content: center; gap: .5rem; max-width: 26rem; margin-inline: auto; padding: clamp(2rem, 8vh, 5rem) 1rem; text-align: center; color: var(--pui-fg-2); }
+  .pui-empty__icon { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; margin-bottom: .75rem; border-radius: 50%; background: var(--pui-mist); color: var(--pui-on-mist); }
+  .pui-empty__icon > svg { width: 2rem; height: 2rem; }
+  .pui-empty__title { margin: 0; font-size: var(--pui-text-xl); line-height: var(--pui-lead-xl); font-weight: 600; letter-spacing: -.018em; color: var(--pui-fg); text-wrap: balance; }
+  .pui-empty > p { margin: 0; text-wrap: pretty; }
+  .pui-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; margin-top: 1rem; }
+  .pui-empty--error .pui-empty__icon { background: var(--pui-danger-soft); color: var(--pui-on-danger-soft); }
+  .pui-empty--sm { padding-block: 1.5rem; }
+  .pui-empty--sm .pui-empty__icon { width: 3.25rem; height: 3.25rem; margin-bottom: .25rem; }
+  .pui-empty--sm .pui-empty__icon > svg { width: 1.5rem; height: 1.5rem; }
+  .pui-empty--sm .pui-empty__title { font-size: var(--pui-text-lg); line-height: var(--pui-lead-lg); }
+
+  /* Pasos de un flujo: "Datos · Pago · Revisión". */
+  .pui-steps { display: flex; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+  .pui-steps > li { flex: 1 1 0; min-width: 0; padding-top: .75rem; border-top: 3px solid var(--pui-fog-2); color: var(--pui-fg-3); font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: border-color var(--pui-t-3); }
+  .pui-steps > li[data-done] { border-top-color: var(--pui-ink); color: var(--pui-fg-2); }
+  .pui-steps > li[aria-current="step"] { border-top-color: var(--pui-ink); color: var(--pui-ink); font-weight: 600; }
+
+  /* Logro: la tilde que se dibuja al terminar algo. */
+  .pui-done { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: var(--pui-accent); color: var(--pui-on-accent); animation: pui-pop-in var(--pui-t-4) var(--pui-ease-pop) both; }
+  .pui-done > svg { width: 2.75rem; height: 2.75rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .pui-done path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pui-draw var(--pui-t-4) .2s var(--pui-ease) forwards; }
+}
+
+/* ==========================================================================
+   10 · PIEZAS PARTICULARES: TECLADO, PIN, ESTADO DE TAREA E INGRESO
+   ========================================================================== */
+@layer components {
+  /* Teclado de 12 teclas para montos y PIN. */
+  .pui-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem .5rem; width: 100%; max-width: 22rem; margin-inline: auto; user-select: none; touch-action: manipulation; }
+  .pui-pad__key { appearance: none; display: grid; place-items: center; min-height: 3.75rem; margin: 0; padding: 0; border: 0; border-radius: var(--pui-r-full); background: transparent; color: var(--pui-fg); cursor: pointer; font: 600 1.625rem / 1 var(--pui-font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; transition: background-color var(--pui-t-1), transform var(--pui-t-2) var(--pui-ease); touch-action: manipulation; }
+  .pui-pad__key > svg { width: 1.625rem; height: 1.625rem; }
+  @media (hover: hover) { .pui-pad__key:hover { background: var(--pui-hover); } }
+  .pui-pad__key:active { background: var(--pui-mist); transform: scale(.94); transition-duration: 0s; }
+  .pui-pad__key:disabled { color: var(--pui-fg-off); cursor: not-allowed; }
+  .pui-pin { display: flex; justify-content: center; gap: 1rem; min-height: 1rem; }
+  .pui-pin > i { width: .875rem; height: .875rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--pui-line-strong); transition: background-color var(--pui-t-1), box-shadow var(--pui-t-1), transform var(--pui-t-2) var(--pui-ease-pop); }
+  .pui-pin > i[data-on] { background: var(--pui-ink); box-shadow: none; transform: scale(1.1); }
+  .pui-pin--error { animation: pui-shake var(--pui-t-3) both; }
+  .pui-pin--error > i { box-shadow: inset 0 0 0 1.5px var(--pui-danger); background: var(--pui-danger); }
+  /* Código de verificación: una caja por número. */
+  .pui-otp { display: flex; gap: .5rem; }
+  .pui-otp > .pui-input { width: 3rem; min-height: 3.5rem; padding: 0; text-align: center; font-size: var(--pui-text-xl); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* Estado de una tarea. button o span con data-status="todo | doing | blocked | done". */
+  .pui-st { appearance: none; position: relative; flex: none; display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--pui-st-todo); cursor: pointer; }
+  span.pui-st { cursor: default; }
+  .pui-st::before { content: ""; position: absolute; inset: 2px; border: 2px solid currentColor; border-radius: 50%; transition: background-color var(--pui-t-2), border-color var(--pui-t-2); }
+  .pui-st::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; }
+  button.pui-st:hover::before { background: var(--pui-hover); border-color: var(--pui-ink); }
+  .pui-st[data-status="doing"] { color: var(--pui-st-doing); }
+  .pui-st[data-status="doing"]::after { background: conic-gradient(currentColor 50%, transparent 0); }
+  .pui-st[data-status="blocked"] { color: var(--pui-st-blocked); }
+  .pui-st[data-status="blocked"]::after { inset: 11px 6px; border-radius: 1px; background: currentColor; }
+  .pui-st[data-status="done"] { color: var(--pui-st-done); }
+  .pui-st[data-status="done"]::before { background: currentColor; }
+  .pui-st[data-status="done"]::after { inset: 5px; border-radius: 0; background: var(--pui-on-ink); -webkit-mask: var(--pui-tick) center / contain no-repeat; mask: var(--pui-tick) center / contain no-repeat; animation: pui-tick var(--pui-t-2) var(--pui-ease-pop) both; }
+  @media (pointer: coarse) { button.pui-st { margin: -.625rem; width: 2.75rem; height: 2.75rem; } button.pui-st::before { inset: 12px; } button.pui-st::after { inset: 16px; } button.pui-st[data-status="blocked"]::after { inset: 21px 16px; } button.pui-st[data-status="done"]::after { inset: 15px; } }
+  /* Prioridad y vencimiento: palabra o ícono con su color. */
+  .pui-prio[data-prio="high"] { color: var(--pui-prio-high); } .pui-prio[data-prio="mid"] { color: var(--pui-prio-mid); } .pui-prio[data-prio="low"] { color: var(--pui-prio-low); } .pui-prio { color: var(--pui-prio-none); }
+  .pui-due { font-variant-numeric: tabular-nums; }
+  .pui-due[data-due="late"], .pui-due[data-due="soon"] { color: var(--pui-danger); font-weight: 600; }
+  .pui-due[data-due="near"] { color: var(--pui-on-warn-soft); font-weight: 600; }
+  .pui-due[data-due="today"] { color: var(--pui-ink); font-weight: 600; }
+
+  /* Ingreso: el mismo para todas las apps. En escritorio, mitad bosque con el titular y mitad con el formulario. */
+  .pui-auth { display: grid; min-height: 100vh; min-height: 100dvh; background: var(--pui-bg); }
+  .pui-auth__brand { display: none; }
+  .pui-auth__main { display: flex; flex-direction: column; min-width: 0; padding: calc(1rem + env(safe-area-inset-top)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom)); }
+  .pui-auth__form { width: 100%; max-width: 25rem; margin: auto; padding-block: 1.5rem; display: grid; gap: 1.5rem; }
+  .pui-auth__or { display: flex; align-items: center; gap: 1rem; color: var(--pui-fg-3); font-size: var(--pui-text-sm); }
+  .pui-auth__or::before, .pui-auth__or::after { content: ""; flex: 1; height: 1px; background: var(--pui-line); }
+  @media (min-width: 900px) {
+    .pui-auth { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+    .pui-auth__brand { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; overflow: hidden; margin: .75rem 0 .75rem .75rem; padding: clamp(2rem, 4vw, 3.5rem); border-radius: var(--pui-r-lg); }
+    .pui-auth__main { padding: 2rem; }
+  }
+}
+
+/* ==========================================================================
+   11 · SITIOS: PORTADA, FRANJAS, TARJETAS GRANDES, PREGUNTAS Y PIE
+   Para patioapps.com y las páginas de presentación de cada app.
+   ========================================================================== */
+@layer components {
+  .pui-site { font-size: var(--pui-text-lg); line-height: 1.5; overflow-x: clip; }
+  .pui-wrap { width: 100%; max-width: calc(var(--pui-page-w) + var(--pui-gutter) * 2); margin-inline: auto; padding-inline: var(--pui-gutter); }
+  .pui-wrap--wide { max-width: calc(90rem + var(--pui-gutter) * 2); }
+  .pui-band { padding-block: clamp(4rem, 2.5rem + 6vw, 8rem); }
+  .pui-band--tight { padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem); }
+  .pui-band--fog { background: var(--pui-fog); }
+  /* Franja o tarjeta que se separa de los bordes con esquinas de 28. */
+  .pui-inset { margin-inline: clamp(.5rem, 1.2vw, 1rem); border-radius: var(--pui-r-lg); overflow: clip; }
+
+  /* Barra superior del sitio: marca, selector, enlaces y las dos acciones. */
+  .pui-sitebar { position: sticky; top: 0; z-index: var(--pui-z-nav); background: var(--pui-bg); border-bottom: 1px solid transparent; transition: border-color var(--pui-t-2), transform var(--pui-t-3) var(--pui-ease); }
+  .pui-sitebar[data-scrolled="true"] { border-bottom-color: var(--pui-line); }
+  .pui-sitebar[data-hidden="true"] { transform: translateY(-100%); }
+  .pui-sitebar__in { display: flex; align-items: center; gap: 1rem; min-height: 4.5rem; }
+  .pui-sitebar__links { display: none; align-items: center; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+  .pui-sitebar__end { display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; }
+  @media (min-width: 960px) { .pui-sitebar__links { display: flex; } .pui-sitebar__menu { display: none; } }
+  .pui-sitelink { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.5rem; padding: .25rem .875rem; border-radius: var(--pui-r-full); color: var(--pui-ink); font: 600 var(--pui-text-md) / 1.5 var(--pui-font); letter-spacing: -.011em; text-decoration: none; white-space: nowrap; transition: background-color var(--pui-t-1); }
+  @media (hover: hover) { .pui-sitelink:hover { background: var(--pui-hover); } }
+  .pui-sitelink[aria-current="page"] { background: var(--pui-mist); color: var(--pui-on-mist); }
+
+  .pui-hero { display: grid; justify-items: center; gap: clamp(1.25rem, 1rem + 1vw, 2rem); padding-block: clamp(3.5rem, 2rem + 7vw, 7.5rem); text-align: center; }
+  .pui-hero > .pui-lead { max-width: 38rem; }
+  .pui-hero--start { justify-items: start; text-align: start; }
+  .pui-hero__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem 1.5rem; }
+  .pui-hero--start .pui-hero__actions { justify-content: flex-start; }
+  .pui-display--0 { font-size: var(--pui-display-0); letter-spacing: -.05em; }
+
+  /* Dos columnas que alternan texto e imagen. */
+  .pui-duo { display: grid; align-items: center; gap: clamp(2rem, 1rem + 4vw, 5rem); }
+  @media (min-width: 900px) { .pui-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pui-duo--flip > :first-child { order: 2; } }
+  .pui-duo__text { display: grid; gap: 1.25rem; justify-items: start; }
+
+  /* Mosaico: 12 columnas desde 900 px. El ancho de cada pieza va en --span. */
+  .pui-mosaic { display: grid; gap: clamp(.75rem, .5rem + .8vw, 1.5rem); grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 600px) { .pui-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 900px) { .pui-mosaic { grid-template-columns: repeat(12, minmax(0, 1fr)); } .pui-mosaic > * { grid-column: span var(--span, 4); } }
+  .pui-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 2.5rem; min-height: clamp(16rem, 14rem + 10vw, 26rem); padding: clamp(1.5rem, 1rem + 1.6vw, 2.5rem); overflow: hidden; border-radius: var(--pui-r-lg); background: var(--pui-fog); color: var(--pui-fg); text-decoration: none; }
+  .pui-tile--mist { background: var(--pui-mist); color: var(--pui-on-mist); }
+  .pui-tile--line { background: var(--pui-bg); box-shadow: inset 0 0 0 1px var(--pui-line); }
+  .pui-tile--forest, .pui-tile--lime { background: var(--pui-bg); }
+
+  /* Cinta que corre. Duplicá el contenido adentro de dos .pui-marquee__row; js/patio-motion.js lo hace solo. */
+  .pui-marquee { display: flex; overflow: hidden; }
+  .pui-marquee__row { flex: none; display: flex; align-items: center; gap: var(--pui-marquee-gap, 3rem); padding-inline-end: var(--pui-marquee-gap, 3rem); min-width: 100%; animation: pui-marquee var(--pui-marquee-t, 28s) linear infinite; }
+  .pui-marquee--back .pui-marquee__row { animation-direction: reverse; }
+  .pui-marquee:is(:hover, :focus-within) .pui-marquee__row { animation-play-state: paused; }
+
+  /* Preguntas: details nativo, funciona sin JavaScript. */
+  .pui-faq { border-top: 1px solid var(--pui-line); }
+  .pui-faq > details { border-bottom: 1px solid var(--pui-line); interpolate-size: allow-keywords; }
+  .pui-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.375rem .25rem; cursor: pointer; list-style: none; font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); line-height: 1.35; font-weight: 600; letter-spacing: -.018em; }
+  .pui-faq summary::-webkit-details-marker { display: none; }
+  .pui-faq summary > svg { flex: none; width: 1.5rem; height: 1.5rem; }
+  .pui-faq details > :not(summary) { max-width: 44rem; margin: 0; padding: 0 .25rem 1.5rem; color: var(--pui-fg-2); }
+  .pui-faq details::details-content { height: 0; overflow: clip; transition: height var(--pui-t-3) var(--pui-ease), content-visibility var(--pui-t-3) allow-discrete; }
+  .pui-faq details[open]::details-content { height: auto; }
+
+  .pui-foot { padding-block: clamp(3rem, 2rem + 4vw, 6rem) 2rem; background: var(--pui-bg); }
+  .pui-foot__cols { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+  .pui-foot__cols ul { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+  .pui-foot a { color: var(--pui-fg); text-decoration: none; }
+  .pui-foot a:hover { text-decoration: underline; text-underline-offset: .2em; }
+  .pui-foot__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; margin-top: clamp(2rem, 1rem + 4vw, 4rem); padding-top: 1.5rem; border-top: 1px solid var(--pui-line); font-size: var(--pui-text-sm); line-height: var(--pui-lead-sm); color: var(--pui-fg-2); }
+}
+
+/* ==========================================================================
+   12 · MOVIMIENTO
+   En las apps, corto y con motivo: 120 a 320 ms. En los sitios, generoso: 560 a 900 ms al entrar en pantalla.
+   Los keyframes van fuera de las capas porque no compiten por especificidad.
+   ========================================================================== */
+@keyframes pui-spin { to { transform: rotate(1turn); } }
+@keyframes pui-fade { from { opacity: 0; } }
+@keyframes pui-fade-out { to { opacity: 0; } }
+@keyframes pui-sheet-in { from { transform: translateY(100%); } }
+@keyframes pui-sheet-out { to { transform: translateY(100%); } }
+@keyframes pui-pop-in { from { opacity: 0; transform: translateY(.5rem) scale(.97); } }
+@keyframes pui-pop-out { to { opacity: 0; transform: scale(.98); } }
+@keyframes pui-side-in { from { transform: translateX(calc(100% * var(--_dir, 1))); } }
+@keyframes pui-side-out { to { transform: translateX(calc(100% * var(--_dir, 1))); } }
+@keyframes pui-menu-in { from { opacity: 0; transform: translateY(-.25rem) scale(.98); } }
+@keyframes pui-toast-in { from { opacity: 0; transform: translateY(1rem) scale(.97); } }
+@keyframes pui-toast-out { to { opacity: 0; transform: translateY(.5rem); } }
+@keyframes pui-shimmer { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+@keyframes pui-draw { to { stroke-dashoffset: 0; } }
+@keyframes pui-tick { from { transform: scale(0) rotate(-12deg); } }
+@keyframes pui-shake { 20%, 60% { transform: translateX(-.5rem); } 40%, 80% { transform: translateX(.5rem); } }
+@keyframes pui-rise { from { opacity: 0; transform: translateY(var(--pui-rise, 1rem)); } }
+@keyframes pui-marquee { to { transform: translateX(-100%); } }
+@keyframes pui-row-out { from { max-height: 6rem; opacity: 1; } 40% { opacity: 0; } to { max-height: 0; min-height: 0; padding-block: 0; opacity: 0; } }
+@keyframes pui-count { from { transform: translateY(.4em); opacity: 0; } }
+
+@layer components {
+  /* Entrada escalonada de una lista: hasta 8 elementos, después entran juntos. */
+  .pui-rise > * { animation: pui-rise var(--pui-t-4) var(--pui-ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+  .pui-rise > :nth-child(2) { --i: 1; } .pui-rise > :nth-child(3) { --i: 2; } .pui-rise > :nth-child(4) { --i: 3; } .pui-rise > :nth-child(5) { --i: 4; }
+  .pui-rise > :nth-child(6) { --i: 5; } .pui-rise > :nth-child(7) { --i: 6; } .pui-rise > :nth-child(8) { --i: 7; } .pui-rise > :nth-child(n+9) { --i: 8; }
+
+  /* Aparecer al entrar en pantalla. js/patio-motion.js pone .is-in; sin JavaScript todo se ve desde el principio (.pui-js en <html>). */
+  .pui-js [data-reveal] { opacity: 0; transform: translateY(var(--pui-rise, 1.5rem)); }
+  .pui-js [data-reveal="left"] { transform: translateX(-2rem); }
+  .pui-js [data-reveal="right"] { transform: translateX(2rem); }
+  .pui-js [data-reveal="scale"] { transform: scale(.94); }
+  .pui-js [data-reveal="fade"] { transform: none; }
+  .pui-js [data-reveal].is-in { opacity: 1; transform: none; transition: opacity var(--pui-t-4) var(--pui-ease), transform var(--pui-t-5) var(--pui-ease); transition-delay: var(--pui-delay, 0ms); }
+  /* Titular que sube palabra por palabra detrás de una máscara. */
+  .pui-words { display: inline; }
+  .pui-word { display: inline-block; overflow: clip; overflow-clip-margin: .12em; vertical-align: top; padding-top: .08em; margin-top: -.08em; }
+  .pui-word > span { display: inline-block; }
+  .pui-js [data-words] .pui-word > span { transform: translateY(110%); }
+  .pui-js [data-words].is-in .pui-word > span { transform: none; transition: transform var(--pui-t-5) var(--pui-ease); transition-delay: calc(var(--i, 0) * 60ms + var(--pui-delay, 0ms)); }
+
+  /* Cambio de pantalla suave donde el navegador lo permite. */
+  .pui-vt { view-transition-name: pui-main; }
+}
+
+/* Menos movimiento: todo aparece en su lugar, sin recorridos. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --pui-t-1: 1ms; --pui-t-2: 1ms; --pui-t-3: 1ms; --pui-t-4: 1ms; --pui-t-5: 1ms; }
+  .pui-marquee__row, .pui-skel { animation: none !important; }
+  .pui-marquee { overflow-x: auto; }
+  .pui-spinner, .pui-btn--busy::after { animation-duration: 1.6s !important; }
+  .pui-js [data-reveal], .pui-js [data-words] .pui-word > span { opacity: 1 !important; transform: none !important; }
+  .pui-rise > * { animation: none !important; }
+}
+/* Alto contraste del sistema: que lo elegido y los límites se sigan viendo. */
+@media (forced-colors: active) {
+  .pui-btn, .pui-chip, .pui-card, .pui-stat, .pui-seg, .pui-badge, .pui-modal, .pui-menu, .pui-toast { border: 1px solid ButtonText; }
+  .pui-navitem[aria-current], .pui-tab[aria-current], .pui-seg__item[aria-pressed="true"], .pui-chip[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+/* Impresión: tinta sobre papel y sin barras. */
+@media print {
+  .pui-side, .pui-topbar, .pui-tabbar, .pui-fab, .pui-toaster, .pui-scrim, .pui-noprint { display: none !important; }
+  .pui-app { display: block; } .pui-main { padding: 0; }
+  .pui-card, .pui-stat, .pui-table-wrap { break-inside: avoid; }
+}

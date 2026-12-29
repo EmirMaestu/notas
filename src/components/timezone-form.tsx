@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { updateTimezoneAction } from '@/app/app/actions';
-import { pill } from './ui';
+import { SaveStatus, SettingRow } from './setting-row';
+import { selectField } from './ui';
 
 /** `zones` se calcula en el servidor para evitar diferencias de hidratación entre ICU del servidor y del navegador. */
 export function TimezoneForm({ current, zones }: { current: string; zones: string[] }) {
@@ -26,19 +27,13 @@ export function TimezoneForm({ current, zones }: { current: string; zones: strin
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <span className={pill}>
-        <span className="truncate">{value}</span><span aria-hidden="true" className="text-[10px]">▾</span>
-        <select
-          value={value} onChange={(e) => change(e.target.value)} aria-label="Zona horaria"
-          className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-        >
-          {zones.map((z) => <option key={z} value={z}>{z}</option>)}
+    <div>
+      <SettingRow label="Zona horaria" hint="Define cuándo empieza y termina tu día.">
+        <select value={value} onChange={(e) => change(e.target.value)} aria-label="Zona horaria" className={`${selectField} sm:w-72`}>
+          {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
         </select>
-      </span>
-      <span role="status" className={`meta-10 ${message?.ok === false ? 'text-danger' : 'text-muted'}`}>
-        {pending ? 'Guardando…' : message?.text}
-      </span>
+      </SettingRow>
+      <SaveStatus pending={pending} message={message} />
     </div>
   );
 }

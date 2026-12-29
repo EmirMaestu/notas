@@ -1,10 +1,13 @@
 'use client';
 
-import { ArrowLeft, RotateCcw, X } from 'lucide-react';
+import {
+  AlarmClock, ArrowLeft, Bell, Calendar, ChevronDown, ChevronRight, Copy, Ellipsis, Flag, Goal, LayoutTemplate, List as ListIcon, Maximize2,
+  Minimize2, Plus, Repeat, RotateCcw, Ruler, Sparkles, Tag, Trash2, UserRound, Workflow, X, type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
-import { isValidIsoDate, isValidTime } from '@/core/dates';
+import { addDays, isValidIsoDate, isValidTime } from '@/core/dates';
 import type { Folder, ListWithRole } from '@/core/lists';
 import type { ListMember } from '@/core/members';
 import { reminderLabel, reminderOptionsFor, type ReminderOption } from '@/core/reminder-options';
@@ -13,26 +16,22 @@ import { ESTIMATES, type Estimate, type TaskState } from '@/core/events';
 import type { MilestoneWithProgress } from '@/core/saved-views';
 import type { DetailData } from './task-page';
 import { ActivityPanel, LinksPanel } from './issues/detail-panels';
-import { PRIORITY_GLYPH, glyphOf, type Glyph } from './issues/status';
+import { PRIORITY, glyphOf, type Glyph } from './issues/status';
 import type { ActionResult } from '@/lib/action-result';
 import { groupListsByFolder } from '@/lib/list-groups';
-import { createdViaClient, formatAgo, formatRowDate, formatShortDate, localTime, trashNote } from '@/lib/format';
+import { createdViaClient, formatAgo, formatDetailDate, formatShortDate, localTime, trashNote } from '@/lib/format';
 import { useSyncedField } from '@/lib/synced-field';
-import { moveTaskAction, restoreTaskAction, setTaskStateAction, updateTaskAction } from '@/app/app/actions';
-import { MarkdownEditor } from './markdown-editor';
+import { moveTaskAction, restoreTaskAction, setTaskStateAction, templateFromTaskAction, updateTaskAction } from '@/app/app/actions';
 import { useShell } from './app-shell';
+import { Avatar } from './avatar';
+import { MarkdownEditor } from './markdown-editor';
+import { Menu } from './menu';
 import { Segmented } from './segmented';
-import { useMediaQuery } from '@/lib/use-media-query';
 import { Steps } from './steps';
 import { TagEditor } from './tag-editor';
 import { useToast } from './toast';
-import { useWorkspace } from './workspace-context';
-
-/** Píldora de propiedad: Geist 12, borde tinta; al pasar sube y se inclina (rebote). Lleva un control nativo invisible encima. */
-const PILL = 'relative inline-flex h-[30px] items-center gap-1.5 rounded-full border border-fg px-[11px] text-[12px] font-medium leading-none tabular-nums transition-[transform,background-color] duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] hover:-translate-y-0.5 hover:-rotate-1 hover:bg-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg max-md:h-11 max-md:px-3.5 max-md:text-[13px]';
-const PILL_EMPTY = 'border-dashed !border-muted text-muted';
-/** Input o select nativo transparente encima de la píldora: conserva el selector del sistema y el teclado. */
-const OVERLAY = 'absolute inset-0 h-full w-full cursor-pointer opacity-0';
+import { button, iconButton } from './ui';
+import { SAVE_ERROR, useWorkspace } from './workspace-context';
 
 const RECURRENCES: [string, string][] = [
   ['', 'No se repite'], ['daily', 'Todos los días'], ['weekdays', 'Días hábiles'], ['weekly', 'Cada semana'],
@@ -41,23 +40,37 @@ const RECURRENCES: [string, string][] = [
 const PRIORITIES: [number, string][] = [[0, 'Sin prioridad'], [1, 'Baja'], [3, 'Media'], [5, 'Alta']];
 
 type Extra = 'time' | 'recurrence' | 'reminder' | 'estimate' | 'milestone' | 'tags' | 'links';
-const EXTRA_LABEL: Record<Extra, string> = {
-  time: 'Hora', recurrence: 'Repetir', reminder: 'Recordatorio', estimate: 'Tamaño', milestone: 'Hito', tags: 'Etiquetas', links: 'Dependencias',
+const EXTRA: Record<Extra, { label: string; icon: LucideIcon }> = {
+  time: { label: 'Hora', icon: AlarmClock }, recurrence: { label: 'Repetir', icon: Repeat }, reminder: { label: 'Recordatorio', icon: Bell },
+  tags: { label: 'Etiquetas', icon: Tag }, milestone: { label: 'Hito', icon: Goal }, estimate: { label: 'Tamaño', icon: Ruler },
+  links: { label: 'Dependencias', icon: Workflow },
 };
 
-const STATE_ITEMS: { key: Glyph; label: string; bg: string; fg: string }[] = [
-  { key: 'todo', label: 'Por hacer', bg: 'var(--fg)', fg: 'var(--bg)' },
-  { key: 'prog', label: 'En curso', bg: 'var(--st-prog)', fg: 'var(--bg)' },
-  { key: 'blocked', label: 'Bloqueada', bg: 'var(--danger)', fg: 'var(--bg)' },
-  { key: 'done', label: 'Hecha', bg: 'var(--done-bg)', fg: 'var(--done-fg)' },
+const STATE_ITEMS: { key: Glyph; label: string }[] = [
+  { key: 'todo', label: 'Por hacer' }, { key: 'prog', label: 'En curso' }, { key: 'blocked', label: 'Bloqueada' }, { key: 'done', label: 'Hecha' },
 ];
 const GLYPH_STATE: Partial<Record<Glyph, TaskState>> = { todo: 'todo', prog: 'in_progress', done: 'done' };
 
-/** «Hoy 09/12», «Lun 07/12» o «21/12». */
-function pillDate(iso: string, today: string): string {
-  const dm = `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-  const word = formatRowDate(iso, today).split(' ')[0];
-  return /^\d/.test(word) ? dm : `${word[0]}${word.slice(1).toLowerCase()} ${dm}`;
+/**
+ * Una propiedad: ícono, nombre y valor. `children` es un control nativo invisible (`overlay-control`) que cubre la fila,
+ * así se usa el selector del sistema y anda igual con teclado y en el teléfono.
+ */
+function Prop({ icon: Icon, label, value, empty, late, title, action, children }: {
+  icon: LucideIcon; label: string; value: React.ReactNode; empty?: boolean; late?: boolean; title?: string;
+  /** Botones a la derecha, por encima del control. */
+  action?: React.ReactNode; children: React.ReactNode;
+}) {
+  return (
+    <div className="prop" title={title}>
+      <Icon size={18} aria-hidden="true" className="shrink-0 text-muted" />
+      <span aria-hidden="true" className="w-28 shrink-0 text-muted">{label}</span>
+      <span aria-hidden="true" className={`flex min-w-0 flex-1 items-center gap-2 ${late ? 'font-semibold text-danger' : empty ? 'text-muted' : 'font-medium'}`}>
+        <span className="flex min-w-0 items-center gap-2 truncate">{value}</span>
+      </span>
+      {children}
+      {action ? <span className="relative flex shrink-0 gap-1">{action}</span> : <ChevronDown size={16} aria-hidden="true" className="prop-more" />}
+    </div>
+  );
 }
 
 function openPicker(e: React.MouseEvent<HTMLInputElement | HTMLSelectElement>) {
@@ -100,7 +113,7 @@ export function TaskDetail({
 }) {
   const inTrash = task.deletedAt !== null;
   const pathname = usePathname();
-  const { closeDetail, trash, hide, consumeEditTitle } = useWorkspace();
+  const { closeDetail, trash, hide, consumeEditTitle, taskHref } = useWorkspace();
   const { user } = useShell();
   const toast = useToast();
   const { value: title, setValue: setTitle, baseline: titleBase } = useSyncedField(task.title);
@@ -113,14 +126,11 @@ export function TaskDetail({
   const [reminder, setReminder] = useState<ReminderOption | ''>(task.reminder ?? '');
   const [glyph, setGlyph] = useState<Glyph | null>(null);
   const [revealed, setRevealed] = useState<Set<Extra>>(() => new Set());
-  const [moreOpen, setMoreOpen] = useState(false);
-  const isDesktop = useMediaQuery('(min-width: 768px)', true);
   const [activityOpen, setActivityOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
-  const moreRef = useRef<HTMLDivElement>(null);
   useAutoGrow(titleRef, title);
 
   useEffect(() => setDate(task.dueDate ?? ''), [task.dueDate]);
@@ -143,7 +153,6 @@ export function TaskDetail({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
-      if (moreOpen) { setMoreOpen(false); return; }
       const active = document.activeElement;
       if (active instanceof HTMLElement && rootRef.current?.contains(active) && (active.isContentEditable || active.matches('input, textarea, select'))) {
         active.blur();
@@ -153,19 +162,11 @@ export function TaskDetail({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [closeDetail, expanded, onToggleExpanded, moreOpen]);
-
-  // El menú «+ Más» se cierra al hacer clic afuera.
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onDown = (e: PointerEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };
-    window.addEventListener('pointerdown', onDown);
-    return () => window.removeEventListener('pointerdown', onDown);
-  }, [moreOpen]);
+  }, [closeDetail, expanded, onToggleExpanded]);
 
   const run = (fn: () => Promise<ActionResult<unknown>>, after?: () => void, onFail?: () => void) =>
     startTransition(async () => {
-      const result = await fn();
+      const result = await fn().catch((): ActionResult<unknown> => ({ ok: false, error: SAVE_ERROR }));
       setError(result.ok ? null : result.error);
       if (result.ok) after?.();
       else onFail?.();
@@ -226,8 +227,11 @@ export function TaskDetail({
       () => setAssigneeId(task.assigneeId ?? ''),
     );
   }
+  function setDueDate(value: string | null) {
+    setDate(value ?? '');
+    save({ dueDate: value }, () => setDate(task.dueDate ?? ''));
+  }
   function reveal(extra: Extra) {
-    setMoreOpen(false);
     setRevealed((prev) => new Set(prev).add(extra));
     // El control recién aparecido toma el foco (y abre su selector, donde se puede).
     setTimeout(() => {
@@ -241,7 +245,7 @@ export function TaskDetail({
     if (g === 'blocked') {
       if (task.blockedBy.length === 0) {
         reveal('links');
-        toast({ tone: 'ai', message: 'Decí a qué tarea espera: elegí «Bloqueada por» y su ID' });
+        toast({ tone: 'ok', message: 'Abajo, en Dependencias, poné el ID de la tarea que espera.' });
       }
       return;
     }
@@ -257,65 +261,76 @@ export function TaskDetail({
   const createdWhen = `el ${formatShortDate(task.createdAt, timezone)} a las ${localTime(task.createdAt, timezone)}`;
   const ancestors = detail?.ancestors ?? [];
 
+  function copyId() {
+    void navigator.clipboard?.writeText(task.shortId).then(
+      () => toast({ tone: 'ok', message: `${task.shortId} copiado` }),
+      () => toast({ tone: 'error', message: 'El navegador no dejó copiar.' }),
+    );
+  }
+
   const header = (
-    <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line pl-[18px] pr-2 max-md:h-12 max-md:pl-2">
-      <button type="button" onClick={closeDetail} aria-label="Cerrar detalle" className="grid h-9 w-9 place-items-center text-fg lg:hidden">
-        <ArrowLeft size={18} aria-hidden="true" />
+    <div className="flex h-16 shrink-0 items-center gap-1 pl-2 pr-3 max-lg:mt-[env(safe-area-inset-top)] lg:pl-6">
+      <button type="button" onClick={closeDetail} aria-label="Cerrar detalle" className={iconButton('md', 'lg:hidden')}>
+        <ArrowLeft size={22} aria-hidden="true" />
       </button>
-      <nav aria-label="Ubicación" className="meta-10 relative flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden whitespace-nowrap text-muted">
-        {folderName && <span className="hidden shrink-0 sm:inline">{folderName} ›</span>}
+      <nav aria-label="Ubicación" className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden whitespace-nowrap text-body text-muted">
         {currentList && (
-          <Link href={`/app/list/${currentList.id}`} className="link-wipe truncate hover:text-fg max-md:font-bold max-md:text-fg">
-            {currentList.isInbox ? 'Bandeja' : currentList.name}
+          <Link href={`/app/list/${currentList.id}`} className="flex min-w-0 items-center gap-2 rounded-full py-1.5 pr-1 font-medium text-soft hover:text-fg">
+            <span aria-hidden="true" className="pui-swatch" style={{ backgroundColor: currentList.color ?? undefined }} />
+            <span className="truncate">{folderName ? `${folderName} › ` : ''}{currentList.isInbox ? 'Bandeja' : currentList.name}</span>
           </Link>
         )}
         {ancestors.map((a) => (
-          <span key={a.id} className="flex min-w-0 items-center gap-1.5">
-            <span aria-hidden="true">›</span>
-            <Link href={`${pathname}?t=${a.id}`} scroll={false} title={a.title} className="link-wipe truncate hover:text-fg">{a.shortId}</Link>
+          <span key={a.id} className="flex min-w-0 items-center gap-1">
+            <ChevronRight size={14} aria-hidden="true" className="shrink-0" />
+            <Link href={taskHref(a.id)} scroll={false} title={a.title} className="truncate hover:text-fg">{a.title}</Link>
           </span>
         ))}
-        <span aria-hidden="true" className="max-md:hidden">·</span>
-        <button
-          type="button" title="Copiar ID"
-          onClick={() => { void navigator.clipboard?.writeText(task.shortId); toast({ tone: 'ai', message: `${task.shortId} copiado` }); }}
-          className="shrink-0 uppercase hover:text-fg max-md:order-last max-md:ml-auto max-md:pr-2"
-        >
-          {task.shortId}<span className="sr-only"> (copiar ID)</span>
-        </button>
-        {aiClient && (
-          <>
-            <span aria-hidden="true">·</span>
-            <span title={`Creada por ${aiClient} ${createdWhen}`} className="shrink-0 animate-sticker bg-neon px-1 py-0.5 font-bold text-ink [--tilt:0deg]">
-              IA<span className="sr-only">: creada por {aiClient}, {createdWhen}</span>
-            </span>
-          </>
-        )}
       </nav>
-      <button
-        type="button" onClick={closeDetail} aria-label="Cerrar detalle" title="Cerrar (Esc)"
-        className="hidden h-8 w-8 place-items-center text-fg transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] hover:rotate-90 lg:grid"
-      >
-        <X size={16} aria-hidden="true" />
+      {!inTrash && (
+        <>
+          {onToggleExpanded && (
+            <button
+              type="button" onClick={onToggleExpanded} aria-label={expanded ? 'Achicar el detalle' : 'Ver a pantalla completa'}
+              title={expanded ? 'Achicar' : 'Pantalla completa'} className={iconButton('md', 'max-lg:hidden')}
+            >
+              {expanded ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+            </button>
+          )}
+          <Menu
+            label="Más acciones" title={task.title} align="end"
+            items={() => [
+              { key: 'copy', label: 'Copiar ID', icon: <Copy size={18} />, hint: task.shortId, onSelect: copyId },
+              {
+                key: 'template', label: 'Guardar como plantilla', icon: <LayoutTemplate size={18} />,
+                onSelect: () => run(() => templateFromTaskAction(task.id), () => toast({ tone: 'ok', message: 'Guardada como plantilla' })),
+              },
+              { key: 'trash', label: 'Mandar a la papelera', icon: <Trash2 size={18} />, danger: true, separator: true, onSelect: () => trash(task) },
+            ]}
+            trigger={(props) => (
+              <button {...props} type="button" aria-label="Más acciones" className={iconButton('md')}><Ellipsis size={20} aria-hidden="true" /></button>
+            )}
+          />
+        </>
+      )}
+      <button type="button" onClick={closeDetail} aria-label="Cerrar detalle" title="Cerrar (Esc)" className={iconButton('md', 'max-lg:hidden')}>
+        <X size={20} aria-hidden="true" />
       </button>
     </div>
   );
   const errorBox = error && (
-    <p role="alert" className="animate-pop-in border border-danger bg-danger-bg px-3 py-2.5 text-[13px] font-semibold text-danger">{error}</p>
+    <p role="alert" className="animate-fade-in pui-alert pui-alert--danger">{error}</p>
   );
 
   if (inTrash) {
     return (
       <div ref={rootRef} className="flex h-full flex-col">
         {header}
-        <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-[18px]">
-          <h2 className="font-display text-[26px] font-bold uppercase leading-none text-muted">{task.title}</h2>
-          <p className="text-[13.5px] text-muted">Esta tarea está en la papelera. {trashNote(task.deletedAt!, new Date(now))}.</p>
-          <button
-            type="button" onClick={() => run(() => restoreTaskAction(task.id), () => { hide(task.id); closeDetail(); })}
-            className="patio-btn patio-btn-solid h-9 self-start px-4"
-          >
-            <RotateCcw size={13} aria-hidden="true" />
+        <div className="relative flex min-h-0 flex-1 flex-col items-start gap-4 overflow-y-auto px-4 pt-2 lg:px-6">
+          <h2 className="text-title text-muted [overflow-wrap:anywhere]">{task.title}</h2>
+          <p className="text-body text-soft">Esta tarea está en la papelera. {trashNote(task.deletedAt!, new Date(now))} días.</p>
+          <button type="button" onClick={() => run(() => restoreTaskAction(task.id), () => { hide(task.id); closeDetail(); })} className={button('primary', 'md')}>
+            <RotateCcw size={18} aria-hidden="true" />
             Restaurar
           </button>
           {errorBox}
@@ -329,10 +344,9 @@ export function TaskDetail({
   const done = task.status === 'completed';
   const current = glyph ?? (glyphOf(task) === 'canceled' ? 'done' : glyphOf(task));
   const shownDate = isValidIsoDate(date) ? date : task.dueDate;
-  const dateTone = !shownDate ? PILL_EMPTY : shownDate < today && !done ? '!border-danger text-danger' : '';
   const shownTime = isValidTime(time) ? time : task.dueTime;
   const assignee = members.find((m) => m.id === assigneeId) ?? (task.assignee?.id === assigneeId ? task.assignee : null);
-  const prio = PRIORITY_GLYPH[priority];
+  const prio = PRIORITY[priority];
   const links = detail?.links;
   const linkCount = links ? links.blockedBy.length + links.blocks.length + links.relates.length + links.duplicateOf.length + links.duplicates.length + links.spawnedFrom.length + links.spawned.length : 0;
   const has: Record<Extra, boolean> = {
@@ -344,7 +358,7 @@ export function TaskDetail({
     tags: task.tags.length + task.otherTags.length > 0 || revealed.has('tags'),
     links: linkCount > 0 || revealed.has('links'),
   };
-  const hidden = (Object.keys(EXTRA_LABEL) as Extra[]).filter((k) => !has[k] && !(k === 'links' && !detail) && !(k === 'time' && !task.dueDate));
+  const hidden = (Object.keys(EXTRA) as Extra[]).filter((k) => !has[k] && !(k === 'links' && !detail) && !(k === 'time' && !task.dueDate));
   const milestone = milestones.find((m) => m.id === task.milestoneId);
   const events = detail?.events ?? [];
 
@@ -353,99 +367,111 @@ export function TaskDetail({
       {header}
 
       <div className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className={`mx-auto flex w-full flex-col gap-[18px] p-[18px] pb-10 ${expanded ? 'max-w-[820px] lg:px-10 lg:pt-10' : ''}`}>
-          {isDesktop ? (
-            <Segmented
-              label="Estado" value={current} onChange={changeState} className="self-start"
-              items={STATE_ITEMS.map((s) => ({ key: s.key, label: s.label, activeBg: s.bg, activeFg: s.fg }))}
+        <div className={`mx-auto flex w-full flex-col gap-6 px-4 pb-10 pt-1 lg:px-6 ${expanded ? 'max-w-[820px] lg:pt-6' : ''}`}>
+          <div className="flex flex-col gap-4">
+            <textarea
+              ref={titleRef} rows={1} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Título"
+              onBlur={saveTitle}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+              className={`w-full resize-none bg-transparent text-title! outline-none [field-sizing:content] focus-visible:outline-none lg:text-2xl! lg:tracking-tight! ${done ? 'text-muted line-through' : ''}`}
             />
-          ) : (
-            <div role="radiogroup" aria-label="Estado" className="grid grid-cols-4 border border-fg">
-              {STATE_ITEMS.map((s) => {
-                const on = s.key === current;
-                return (
-                  <button
-                    key={s.key} type="button" role="radio" aria-checked={on} onClick={() => changeState(s.key)}
-                    className="h-12 border-l border-fg font-mono text-[10px] font-bold uppercase tracking-[.1em] transition-colors duration-200 first:border-l-0"
-                    style={on ? { background: s.bg, color: s.fg } : undefined}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+            <Segmented
+              label="Estado" value={current} onChange={changeState} className="pui-seg--block"
+              items={STATE_ITEMS.map((s) => ({ key: s.key, label: s.label }))}
+            />
+          </div>
 
-          <textarea
-            ref={titleRef} rows={1} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Título"
-            onBlur={saveTitle}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-            className={`w-full animate-title resize-none bg-transparent font-display text-[26px] font-bold uppercase leading-none outline-none [field-sizing:content] [text-wrap:pretty] focus-visible:outline-none max-md:text-[22px] ${done ? 'text-muted line-through' : ''}`}
-          />
-
-          <div className="flex flex-wrap gap-1.5">
-            <label className={`${PILL} stagger ${dateTone}`} style={{ '--i': 0 } as React.CSSProperties}>
-              <span aria-hidden="true">{shownDate ? pillDate(shownDate, today) : 'Fecha'}</span>
+          <div className="-mx-3 flex flex-col">
+            <Prop
+              icon={Calendar} label="Fecha" value={shownDate ? formatDetailDate(shownDate, today) : 'Sin fecha'} empty={!shownDate}
+              late={Boolean(shownDate && shownDate < today && !done)}
+              action={shownDate ? (
+                <button type="button" onClick={() => setDueDate(null)} aria-label="Quitar la fecha" title="Quitar la fecha" className={iconButton('sm')}>
+                  <X size={16} aria-hidden="true" />
+                </button>
+              ) : (
+                <>
+                  <button type="button" onClick={() => setDueDate(today)} className={button('neutral', 'sm')}>Hoy</button>
+                  <button type="button" onClick={() => setDueDate(addDays(today, 1))} className={button('neutral', 'sm')}>Mañana</button>
+                </>
+              )}
+            >
               <input
-                type="date" value={date} aria-label="Fecha" className={OVERLAY} onClick={openPicker}
+                type="date" value={date} aria-label="Fecha" className="overlay-control" onClick={openPicker}
                 onChange={(e) => { setDate(e.target.value); commitDate(e.target, false); }}
                 onBlur={(e) => commitDate(e.target, true)}
               />
-            </label>
+            </Prop>
             {has.time && (
-              <label className={`${PILL} animate-pop-in ${shownTime ? '' : PILL_EMPTY}`}>
-                <span aria-hidden="true" className="font-mono">{shownTime ?? '--:--'}</span>
+              <Prop
+                icon={AlarmClock} label="Hora" value={shownTime ?? 'Todo el día'} empty={!shownTime}
+                action={shownTime ? (
+                  <button
+                    type="button" aria-label="Quitar la hora" title="Quitar la hora" className={iconButton('sm')}
+                    onClick={() => { setTime(''); save({ dueTime: null }, () => setTime(task.dueTime ?? '')); }}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                ) : undefined}
+              >
                 <input
-                  data-extra="time" type="time" value={time} aria-label="Hora" className={OVERLAY} onClick={openPicker}
+                  data-extra="time" type="time" value={time} aria-label="Hora" className="overlay-control" onClick={openPicker}
                   onChange={(e) => { setTime(e.target.value); commitTime(e.target, false); }}
                   onBlur={(e) => commitTime(e.target, true)}
                 />
-              </label>
+              </Prop>
             )}
-            <label className={`${PILL} stagger ${prio ? '' : PILL_EMPTY}`} style={{ '--i': 2 } as React.CSSProperties}>
-              {prio ? <><b aria-hidden="true" className="font-mono font-bold" style={{ color: prio[1] }}>{prio[0]}</b><span aria-hidden="true">{prio[2]}</span></> : <span aria-hidden="true">Prioridad</span>}
+            <Prop
+              icon={Flag} label="Prioridad" empty={!prio}
+              value={prio ? <><Flag size={16} fill="currentColor" style={{ color: prio.color }} />{prio.label}</> : 'Sin prioridad'}
+            >
               <select
-                aria-label="Prioridad" value={priority} className={OVERLAY}
+                aria-label="Prioridad" value={priority} className="overlay-control"
                 onChange={(e) => { const p = Number(e.target.value); setPriority(p); save({ priority: p }, () => setPriority(task.priority)); }}
               >
                 {PRIORITIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
-            </label>
-            <label className={`${PILL} stagger`} style={{ '--i': 3 } as React.CSSProperties}>
-              <span aria-hidden="true" className="max-w-[150px] truncate">{currentList?.isInbox ? 'Bandeja' : currentList?.name}</span>
-              <select aria-label="Lista" value={listId} onChange={(e) => move(e.target.value)} className={OVERLAY}>
+            </Prop>
+            <Prop icon={ListIcon} label="Lista" value={<span className="truncate">{currentList?.isInbox ? 'Bandeja' : currentList?.name}</span>}>
+              <select aria-label="Lista" value={listId} onChange={(e) => move(e.target.value)} className="overlay-control">
                 {groupListsByFolder(lists, folders).map((g) => {
                   const options = g.lists.map((l) => <option key={l.id} value={l.id}>{l.isInbox ? 'Bandeja' : l.name}</option>);
                   return g.label === null ? options : <optgroup key={g.label} label={g.label}>{options}</optgroup>;
                 })}
               </select>
-            </label>
+            </Prop>
             {members.length > 0 && (
-              <label className={`${PILL} stagger ${assignee ? '' : PILL_EMPTY}`} style={{ '--i': 4 } as React.CSSProperties}>
-                <span aria-hidden="true">{assignee ? assignee.name || assignee.email.split('@')[0] : 'Asignar'}</span>
-                <select aria-label="Asignada a" value={assigneeId} onChange={(e) => assign(e.target.value)} className={OVERLAY}>
+              <Prop
+                icon={UserRound} label="Asignada a" empty={!assignee}
+                value={assignee ? <><Avatar person={assignee} size={24} /><span className="truncate">{assignee.name || assignee.email.split('@')[0]}</span></> : 'Nadie'}
+              >
+                <select aria-label="Asignada a" value={assigneeId} onChange={(e) => assign(e.target.value)} className="overlay-control">
                   <option value="">Sin asignar</option>
                   {members.map((m) => <option key={m.id} value={m.id}>{m.name || m.email}</option>)}
                 </select>
-              </label>
+              </Prop>
             )}
             {has.recurrence && (
-              <label className={`${PILL} animate-pop-in`}>
-                <span aria-hidden="true">↻ {RECURRENCES.find(([v]) => v === (task.recurrence ?? ''))?.[1] ?? task.recurrence}</span>
+              <Prop
+                icon={Repeat} label="Repetir" empty={!task.recurrence}
+                value={RECURRENCES.find(([v]) => v === (task.recurrence ?? ''))?.[1] ?? task.recurrence}
+              >
                 <select
-                  data-extra="recurrence" aria-label="Repetir" value={task.recurrence ?? ''} className={OVERLAY}
+                  data-extra="recurrence" aria-label="Repetir" value={task.recurrence ?? ''} className="overlay-control"
                   onChange={(e) => save({ recurrence: e.target.value || null, ...(e.target.value && !task.dueDate ? { dueDate: today } : {}) })}
                 >
                   {RECURRENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   {task.recurrence && !RECURRENCES.some(([v]) => v === task.recurrence) && <option value={task.recurrence}>{task.recurrence}</option>}
                 </select>
-              </label>
+              </Prop>
             )}
             {has.reminder && (
-              <label className={`${PILL} animate-pop-in ${task.dueDate ? '' : 'opacity-60'}`} title={task.dueDate ? undefined : 'Poné una fecha para usar recordatorios'}>
-                <span aria-hidden="true">⏰ {reminder ? reminderLabel(reminder, user.allDayReminderTime) : 'Sin recordatorio'}</span>
+              <Prop
+                icon={Bell} label="Recordatorio" empty={!reminder}
+                value={<span className="truncate">{!task.dueDate ? 'Primero poné una fecha' : reminder ? reminderLabel(reminder, user.allDayReminderTime) : 'Sin recordatorio'}</span>}
+              >
                 <select
-                  data-extra="reminder" aria-label="Recordatorio" value={reminder} disabled={!task.dueDate} className={OVERLAY}
+                  data-extra="reminder" aria-label="Recordatorio" value={reminder} disabled={!task.dueDate} className="overlay-control"
                   onChange={(e) => {
                     const next = e.target.value;
                     setReminder(next as ReminderOption | '');
@@ -455,101 +481,99 @@ export function TaskDetail({
                   <option value="">Sin recordatorio</option>
                   {reminderChoices.map((o) => <option key={o} value={o}>{reminderLabel(o, user.allDayReminderTime)}</option>)}
                 </select>
-              </label>
+              </Prop>
+            )}
+            {has.milestone && (
+              <Prop icon={Goal} label="Hito" empty={!milestone} value={<span className="truncate">{milestone?.name ?? 'Sin hito'}</span>}>
+                <select data-extra="milestone" aria-label="Hito" value={task.milestoneId ?? ''} className="overlay-control" onChange={(e) => save({ milestoneId: e.target.value || null })}>
+                  <option value="">Sin hito</option>
+                  {milestones.map((m) => <option key={m.id} value={m.id}>{m.name}{m.dueDate ? ` · ${m.dueDate.slice(8, 10)}/${m.dueDate.slice(5, 7)}` : ''}</option>)}
+                </select>
+              </Prop>
             )}
             {has.estimate && (
-              <label className={`${PILL} animate-pop-in`}>
-                <span aria-hidden="true">Tamaño {task.estimate ?? '—'}</span>
+              <Prop icon={Ruler} label="Tamaño" empty={!task.estimate} value={task.estimate ?? 'Sin estimar'}>
                 <select
-                  data-extra="estimate" aria-label="Tamaño" value={task.estimate ?? ''} className={OVERLAY}
+                  data-extra="estimate" aria-label="Tamaño" value={task.estimate ?? ''} className="overlay-control"
                   onChange={(e) => save({ estimate: (e.target.value || null) as Estimate | null })}
                 >
                   <option value="">Sin estimar</option>
                   {ESTIMATES.map((e) => <option key={e} value={e}>{e}</option>)}
                 </select>
-              </label>
+              </Prop>
             )}
-            {has.milestone && (
-              <label className={`${PILL} animate-pop-in`}>
-                <span aria-hidden="true" className="h-2 w-2 rotate-45 bg-neon" />
-                <span aria-hidden="true" className="max-w-[140px] truncate">{milestone?.name ?? 'Sin hito'}</span>
-                <select data-extra="milestone" aria-label="Hito" value={task.milestoneId ?? ''} className={OVERLAY} onChange={(e) => save({ milestoneId: e.target.value || null })}>
-                  <option value="">Sin hito</option>
-                  {milestones.map((m) => <option key={m.id} value={m.id}>{m.name}{m.dueDate ? ` · ${m.dueDate.slice(8, 10)}/${m.dueDate.slice(5, 7)}` : ''}</option>)}
-                </select>
-              </label>
+            {has.tags && (
+              <div className="flex min-h-12 items-start gap-3 px-3 py-2 text-body-lg">
+                <Tag size={18} aria-hidden="true" className="mt-[7px] shrink-0 text-muted" />
+                <span aria-hidden="true" className="mt-[5px] w-28 shrink-0 text-muted">Etiquetas</span>
+                <TagEditor tags={task.tags} otherTags={task.otherTags} onChange={(tags, onFail) => save({ tags }, onFail)} autoFocus={revealed.has('tags') && task.tags.length === 0} />
+              </div>
             )}
             {hidden.length > 0 && (
-              <div ref={moreRef} className="relative">
-                <button
-                  type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={moreOpen} aria-haspopup="menu"
-                  className={`${PILL} stagger ${PILL_EMPTY} hover:!border-fg hover:text-fg`} style={{ '--i': 5 } as React.CSSProperties}
-                >
-                  + Más
-                </button>
-                {moreOpen && (
-                  <ul role="menu" className="absolute left-0 top-[calc(100%+6px)] z-20 min-w-[180px] origin-top-left animate-pop-in border border-fg bg-surface py-1 shadow-[3px_3px_0_var(--shadow-color)]">
-                    {hidden.map((k, i) => (
-                      <li key={k} role="none" className="stagger" style={{ '--i': i } as React.CSSProperties}>
-                        <button
-                          type="button" role="menuitem" onClick={() => reveal(k)}
-                          className="flex h-9 w-full items-center px-3.5 text-left text-[13px] transition-colors hover:bg-neon hover:text-ink"
-                        >
-                          {EXTRA_LABEL[k]}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              <div className="px-1 pt-1">
+                <Menu
+                  label="Más detalles" title="Más detalles"
+                  items={() => hidden.map((k) => {
+                    const { label, icon: Icon } = EXTRA[k];
+                    return { key: k, label, icon: <Icon size={18} />, onSelect: () => reveal(k) };
+                  })}
+                  trigger={(props) => (
+                    <button {...props} type="button" className={button('ghost', 'md', 'px-3!')}>
+                      <Plus size={18} aria-hidden="true" />
+                      Más detalles
+                    </button>
+                  )}
+                />
               </div>
             )}
           </div>
 
           {task.dueDate && task.childLatestDue && task.childLatestDue > task.dueDate && (
-            <p className="meta-10 -mt-2 text-st-prog">Un paso vence el {task.childLatestDue.slice(8, 10)}/{task.childLatestDue.slice(5, 7)}, después que la tarea</p>
+            <p className="pui-alert pui-alert--warn">
+              Un paso vence el {task.childLatestDue.slice(8, 10)}/{task.childLatestDue.slice(5, 7)}, después que la tarea.
+            </p>
           )}
 
-          {has.tags && (
-            <div className="-mt-1 animate-fade-in" data-extra-wrap="tags">
-              <TagEditor tags={task.tags} otherTags={task.otherTags} onChange={(tags, onFail) => save({ tags }, onFail)} autoFocus={revealed.has('tags') && task.tags.length === 0} />
-            </div>
-          )}
-
-          <div className="border-t border-line pt-3.5 text-[13.5px] leading-[1.55]">
+          <section aria-label="Notas de la tarea" className="rounded-card border border-line px-4 py-3.5 text-body-lg transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:shadow-[inset_0_0_0_1px_var(--accent)]">
             <MarkdownEditor
               value={description} onChange={setDescription} onBlur={saveDescription} label="Descripción"
-              placeholder="Agregar una descripción… (admite Markdown)" minHeight={expanded ? '40vh' : undefined}
+              placeholder="Agregar una descripción" minHeight={expanded ? '30vh' : undefined}
             />
-          </div>
+          </section>
 
           <Steps task={task} descendants={detail?.descendants ?? []} onError={setError} />
 
-          {has.links && links && (
-            <div className="animate-fade-in border-t border-line pt-3.5">
-              <LinksPanel task={task} links={links} focusInput={revealed.has('links')} />
-            </div>
-          )}
+          {has.links && links && <LinksPanel task={task} links={links} focusInput={revealed.has('links')} />}
 
           {errorBox}
 
-          <div className={`grid transition-[grid-template-rows] duration-[420ms] ease-[cubic-bezier(.76,0,.24,1)] ${activityOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} inert={!activityOpen}>
-            <div className="min-h-0 overflow-hidden">
-              {detail && activityOpen && <div className="border-t border-line pt-3.5"><ActivityPanel task={task} events={events} now={now} timezone={timezone} /></div>}
-            </div>
-          </div>
+          {detail && (
+            <section aria-label="Actividad" className="border-t border-line pt-2">
+              <button
+                type="button" onClick={() => setActivityOpen((v) => !v)} aria-expanded={activityOpen}
+                className="-mx-3 flex min-h-11 w-[calc(100%+24px)] items-center gap-2 rounded-card px-3 text-left transition-colors hover:bg-hover"
+              >
+                <span className="text-heading">Actividad</span>
+                <span className="text-body text-muted">{events.length}</span>
+                <ChevronDown aria-hidden="true" className="pui-caret pui-caret--down ml-auto size-5 text-muted" />
+              </button>
+              {activityOpen && <div className="animate-fade-in pt-3"><ActivityPanel task={task} events={events} now={now} timezone={timezone} /></div>}
+            </section>
+          )}
         </div>
       </div>
 
-      <div className="meta-10 flex shrink-0 items-center justify-between gap-3 border-t border-line px-[18px] py-3 text-muted">
-        <button type="button" onClick={() => setActivityOpen((v) => !v)} aria-expanded={activityOpen} className="flex items-center gap-1 uppercase transition-colors hover:text-fg">
-          <span aria-hidden="true" className={`inline-block transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] ${activityOpen ? 'rotate-90' : ''}`}>▸</span>
-          Actividad · {events.length}
-        </button>
-        <span aria-live="polite" className="hidden truncate sm:inline">
-          {saving ? 'Guardando…' : `Modificada ${formatAgo(task.updatedAt, new Date(now), timezone)}`}
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line py-2 pl-4 pr-2 text-caption text-muted max-lg:pb-[calc(8px+env(safe-area-inset-bottom))] lg:pl-6">
+        <span aria-live="polite" className="flex min-w-0 items-center gap-1.5">
+          {aiClient && (
+            <span title={`Creada por ${aiClient} ${createdWhen}`} className="flex shrink-0 items-center gap-1 font-medium text-soft">
+              <Sparkles size={14} aria-hidden="true" />{aiClient}<span aria-hidden="true">·</span>
+            </span>
+          )}
+          <span className="truncate">{saving ? 'Guardando…' : `Modificada ${formatAgo(task.updatedAt, new Date(now), timezone)}`}</span>
         </span>
-        <button type="button" onClick={() => trash(task)} aria-label="Mandar a la papelera" className="link-wipe uppercase text-danger">
-          A la papelera
+        <button type="button" onClick={() => trash(task)} aria-label="Mandar a la papelera" title="Mandar a la papelera" className={iconButton('md', 'text-danger!')}>
+          <Trash2 size={18} aria-hidden="true" />
         </button>
       </div>
     </div>

@@ -1,7 +1,8 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { ListWithRole } from '@/core/lists';
 import type { TaskWithDetails } from '@/core/tasks';
 import { deleteTaskAction, restoreTaskAction } from '@/app/app/actions';
 import { useToast } from './toast';
@@ -10,6 +11,8 @@ import { useToast } from './toast';
 export const SAVE_ERROR = 'No se pudo guardar. Probá de nuevo.';
 
 export interface WorkspaceActions {
+  /** Listas del usuario (para mover desde el menú de la fila). */
+  lists: ListWithRole[];
   /** Filas que están saliendo de la vista (completadas, a la papelera o restauradas). */
   hidden: ReadonlySet<string>;
   hide: (taskId: string) => void;
@@ -18,11 +21,13 @@ export interface WorkspaceActions {
   trash: (task: TaskWithDetails) => void;
   /** Abre el detalle; con `editTitle` el detalle enfoca el título al montarse (atajo E). */
   openTask: (taskId: string, opts?: { editTitle?: boolean }) => void;
+  /** Dirección del detalle de una tarea sin salir de la vista (conserva tablero y filtros). */
+  taskHref: (taskId: string) => string;
   /** Cierra el detalle y devuelve el foco a la fila. */
   closeDetail: () => void;
   /** true una sola vez después de `openTask(…, { editTitle: true })`. */
   consumeEditTitle: () => boolean;
-  /** Tareas que una IA tocó hace instantes: destellan en neón una vez. */
+  /** Tareas que una IA tocó hace instantes: se resaltan una vez. */
   flashIds: ReadonlySet<string>;
 }
 
@@ -40,11 +45,18 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export function WorkspaceProvider({
-  tasks, selectedId, flash, children,
-}: { tasks: TaskWithDetails[]; selectedId?: string; flash?: string[]; children: React.ReactNode }) {
+  tasks, lists, selectedId, flash, children,
+}: { tasks: TaskWithDetails[]; lists: ListWithRole[]; selectedId?: string; flash?: string[]; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const params = useSearchParams();
   const toast = useToast();
+  // La vista de atrás, con su modo y sus filtros pero sin la tarea abierta.
+  const rest = new URLSearchParams(params);
+  rest.delete('t');
+  const query = rest.toString();
+  const base = query ? `${pathname}?${query}` : pathname;
+  const taskHref = useCallback((id: string) => `${pathname}?${query ? `${query}&` : ''}t=${id}`, [pathname, query]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const editTitle = useRef(false);
   const returnFocusTo = useRef<string | null>(null);
@@ -68,13 +80,13 @@ export function WorkspaceProvider({
 
   const closeDetail = useCallback(() => {
     returnFocusTo.current = selectedId ?? null;
-    router.push(pathname, { scroll: false });
-  }, [router, pathname, selectedId]);
+    router.push(base, { scroll: false });
+  }, [router, base, selectedId]);
 
   const openTask = useCallback((id: string, opts?: { editTitle?: boolean }) => {
     editTitle.current = opts?.editTitle ?? false;
-    router.push(`${pathname}?t=${id}`, { scroll: false });
-  }, [router, pathname]);
+    router.push(taskHref(id), { scroll: false });
+  }, [router, taskHref]);
 
   const consumeEditTitle = useCallback(() => {
     const value = editTitle.current;
@@ -111,7 +123,7 @@ export function WorkspaceProvider({
       const at = links.findIndex((l) => l.dataset.taskLink === task.id);
       const neighbour = at === -1 ? undefined : links[at + 1] ?? links[at - 1];
       returnFocusTo.current = neighbour?.dataset.taskLink ?? '';
-      router.push(pathname, { scroll: false });
+      router.push(base, { scroll: false });
     }
     void (async () => {
       let error: string | null = null;
@@ -128,15 +140,15 @@ export function WorkspaceProvider({
       }
       toast({ tone: 'trash', message: 'Tarea enviada a la papelera', action: { label: 'Deshacer', onClick: () => void undo(task.id) } });
     })();
-  }, [hide, unhide, undo, toast, router, pathname, selectedId]);
+  }, [hide, unhide, undo, toast, router, base, selectedId]);
   useEffect(() => { trashRef.current = trash; }, [trash]);
 
   const flashKey = (flash ?? []).join(',');
   const flashIds = useMemo<ReadonlySet<string>>(() => new Set(flashKey ? flashKey.split(',') : []), [flashKey]);
 
   const value = useMemo<WorkspaceActions>(
-    () => ({ hidden, hide, unhide, trash, openTask, closeDetail, consumeEditTitle, flashIds }),
-    [hidden, hide, unhide, trash, openTask, closeDetail, consumeEditTitle, flashIds],
+    () => ({ lists, hidden, hide, unhide, trash, openTask, taskHref, closeDetail, consumeEditTitle, flashIds }),
+    [lists, hidden, hide, unhide, trash, openTask, taskHref, closeDetail, consumeEditTitle, flashIds],
   );
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
