@@ -3,6 +3,7 @@ import { getList } from '@/core/lists';
 import { getDb } from '@/db';
 import { TaskPage } from '@/components/task-page';
 import { requireUser } from '@/lib/auth';
+import { withIcon } from '@/lib/emoji';
 
 export default async function ListPage({
   params, searchParams,
@@ -10,7 +11,7 @@ export default async function ListPage({
   const { id } = await params;
   const { t, m } = await searchParams;
   const user = await requireUser();
-  const list = await getList(await getDb(), user.id, id).catch(() => null);
+  const list = await getList(await getDb(), user.id, id).then(withIcon, () => null);
   if (!list) notFound();
   return <TaskPage title={list.name} filter={{ listId: list.id }} context={{ listId: list.id }} selectedTaskId={t} mode={m} />;
 }

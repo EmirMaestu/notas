@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { addDays } from '@/core/dates';
 import { formatRange } from '@/lib/format';
 import { updateTaskAction } from '@/app/app/actions';
+import { EmojiText } from '../icons';
 import { PriorityFlag } from '../issues/status';
 import { useToast } from '../toast';
 import { SAVE_ERROR } from '../workspace-context';
@@ -66,7 +67,7 @@ export function WeekCalendar({ monday, today, offset, tasks }: { monday: string;
                     <li key={t.id}>
                       <Link href={`/app/t/${t.id}`} className="row">
                         <span aria-hidden="true" className="pui-swatch" style={{ backgroundColor: t.color ?? undefined }} />
-                        <span className={`min-w-0 flex-1 text-body-lg font-medium ${t.done ? 'text-muted line-through' : ''}`}>{t.title}</span>
+                        <span className={`min-w-0 flex-1 text-body-lg font-medium ${t.done ? 'text-muted line-through' : ''}`}><EmojiText>{t.title}</EmojiText></span>
                         <PriorityFlag priority={t.priority} />
                         {t.dueTime && <span className="shrink-0 text-body text-muted">{t.dueTime}</span>}
                       </Link>
@@ -103,7 +104,7 @@ export function WeekCalendar({ monday, today, offset, tasks }: { monday: string;
                     onDragStart={(e) => { e.dataTransfer.setData(DRAG, t.id); e.dataTransfer.effectAllowed = 'move'; }}
                     className={`board-card stagger p-2! text-body ${t.done ? 'text-muted' : ''}`} style={{ '--i': n + i } as React.CSSProperties}
                   >
-                    <span className={`line-clamp-4 font-medium [overflow-wrap:anywhere] ${t.done ? 'line-through' : ''}`}>{t.title}</span>
+                    <span className={`line-clamp-4 font-medium [overflow-wrap:anywhere] ${t.done ? 'line-through' : ''}`}><EmojiText>{t.title}</EmojiText></span>
                     <span className="mt-1.5 flex min-h-4 items-center gap-1.5 text-tiny text-muted">
                       <span aria-hidden="true" className="pui-swatch size-2!" style={{ backgroundColor: t.color ?? undefined }} />
                       {t.dueTime && <span>{t.dueTime}</span>}

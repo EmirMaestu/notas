@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 import { addDays } from '@/core/dates';
 import { formatDayMonth, formatDueLabel } from '@/lib/format';
 import { planTodayAction, setTaskStateAction, updateTaskAction } from '@/app/app/actions';
+import { EmojiText } from '../icons';
 import { EmptyNote, EmptyState } from '../empty-state';
 import { PriorityFlag, ProgressBar } from '../issues/status';
 import { useToast } from '../toast';
@@ -65,7 +66,7 @@ function Row({ task, today, index, onDone }: { task: ReviewTask; today: string; 
         <div className="row stagger max-sm:flex-col max-sm:items-stretch max-sm:gap-2 max-sm:py-3" style={{ '--i': index } as React.CSSProperties}>
           <Link href={`/app/t/${task.id}`} className="flex min-w-0 flex-1 items-start gap-3 rounded-field">
             <span className="min-w-0 flex-1">
-              <span className="block text-body-lg font-medium sm:truncate">{task.title}</span>
+              <span className="block text-body-lg font-medium sm:truncate"><EmojiText>{task.title}</EmojiText></span>
               <span className="flex flex-wrap items-center gap-x-3 text-body text-muted">
                 {late && <span className="font-semibold text-danger">Venció {formatDueLabel(task.dueDate!, today).toLowerCase()}</span>}
                 <span>{task.list}</span>

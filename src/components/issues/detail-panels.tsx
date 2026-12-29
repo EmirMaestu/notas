@@ -10,6 +10,7 @@ import { formatAgo } from '@/lib/format';
 import {
   addCommentAction, linkTasksAction, undoEventAction, unlinkTasksAction,
 } from '@/app/app/actions';
+import { EmojiText } from '../icons';
 import { Avatar } from '../avatar';
 import { useToast } from '../toast';
 import { button, field, iconButton, selectField } from '../ui';
@@ -44,7 +45,7 @@ function LinkedTask({ r, onRemove }: { r: TaskRef & { linkId: string }; onRemove
     <li className="group flex min-h-11 items-center gap-3 rounded-field px-3 transition-colors hover:bg-hover">
       <StateIcon state={r.state} size={18} label={STATE_LABEL[r.state]} />
       <Link href={taskHref(r.id)} scroll={false} className={`flex min-w-0 flex-1 items-center self-stretch text-body-lg ${closed ? 'text-muted line-through' : ''}`}>
-        <span className="truncate">{r.title}</span>
+        <span className="truncate"><EmojiText>{r.title}</EmojiText></span>
       </Link>
       <span className="shrink-0 text-caption text-muted">{r.shortId}</span>
       <button type="button" onClick={onRemove} aria-label={`Quitar vínculo con ${r.shortId}`} title="Quitar vínculo" className={iconButton('sm', 'reveal -mr-1.5')}>

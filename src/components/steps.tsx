@@ -10,6 +10,8 @@ import {
   addSubtaskAction, breakdownAction, createChildrenAction, deleteSubtaskAction, promoteSubtaskAction, setTaskStateAction,
   updateSubtaskAction,
 } from '@/app/app/actions';
+import { splitLeadingEmoji } from '@/lib/emoji';
+import { EmojiText, ICONS } from './icons';
 import { ProgressBar, StateGlyph, glyphOf } from './issues/status';
 import { useToast } from './toast';
 import { button, iconButton } from './ui';
@@ -23,13 +25,15 @@ const CHECK = "relative grid h-5 w-5 shrink-0 place-items-center rounded-full be
 /** Paso de checklist: círculo, título editable y, al pasar, el botón que lo convierte en tarea. */
 function ChecklistStep({ subtask, index, run }: { subtask: Subtask; index: number; run: Run }) {
   const { value: title, setValue: setTitle, baseline } = useSyncedField(subtask.title);
+  const lead = splitLeadingEmoji(title);
+  const LeadIcon = lead.icon && ICONS[lead.icon];
   const [done, setDone] = useState(subtask.done);
   const [pop, setPop] = useState(false);
   useEffect(() => setDone(subtask.done), [subtask.done]);
 
   function saveTitle() {
     const clean = title.trim();
-    if (!clean) { setTitle(baseline.current); return; }
+    if (!clean || (!lead.rest.trim() && splitLeadingEmoji(baseline.current).rest)) { setTitle(baseline.current); return; }
     setTitle(clean);
     if (clean === baseline.current) return;
     const previous = baseline.current;
@@ -51,9 +55,14 @@ function ChecklistStep({ subtask, index, run }: { subtask: Subtask; index: numbe
       >
         <span className={pop ? 'glyph-pop' : ''}><StateGlyph glyph={done ? 'done' : 'todo'} size={20} /></span>
       </button>
+      {LeadIcon && <LeadIcon size={18} aria-hidden="true" className="shrink-0 text-soft" />}
       <input
-        value={title} onChange={(e) => setTitle(e.target.value)} aria-label={`Editar subtarea ${index + 1}`}
-        onBlur={saveTitle} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        value={lead.rest} onChange={(e) => setTitle(lead.prefix + e.target.value)} aria-label={`Editar subtarea ${index + 1}`}
+        onBlur={saveTitle}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Backspace' && lead.prefix && e.currentTarget.selectionEnd === 0) { e.preventDefault(); setTitle(lead.rest); }
+        }}
         data-done={done || undefined}
         className={`min-w-0 flex-1 truncate bg-transparent text-body-lg outline-none focus-visible:outline-none ${done ? 'text-muted line-through' : ''}`}
       />
@@ -99,7 +108,7 @@ function ChildStep({ task, run }: { task: TaskWithDetails; run: Run }) {
         href={taskHref(task.id)} scroll={false}
         className={`flex min-w-0 flex-1 self-stretch items-center ${done ? 'text-muted line-through' : ''}`}
       >
-        <span className="truncate">{task.title}</span>
+        <span className="truncate"><EmojiText>{task.title}</EmojiText></span>
       </Link>
       <span className="shrink-0 text-caption text-muted">{task.shortId}</span>
     </li>
@@ -177,7 +186,7 @@ export function Steps({ task, descendants, onError }: { task: TaskWithDetails; d
                       return { ...p, picked };
                     })}
                   />
-                  {t}
+                  <span><EmojiText>{t}</EmojiText></span>
                 </label>
               </li>
             ))}
