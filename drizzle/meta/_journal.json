@@ -71,6 +71,13 @@
       "when": 1798257914621,
       "tag": "0009_yielding_lady_bullseye",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798559000000,
+      "tag": "0010_iconos",
+      "breakpoints": true
     }
   ]
 }

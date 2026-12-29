@@ -28,7 +28,7 @@ export interface DetailData {
 }
 
 /** Filtro de carpeta de Hoy: una carpeta, las compartidas o todo. */
-export interface FolderFilter { key: string; label: string }
+export interface FolderFilter { key: string; label: string; icon?: string | null }
 
 /** Tareas que una IA tocó en los últimos 3 minutos (destello neón al llegar). */
 async function recentAiTouches(db: DB, ids: string[]): Promise<string[]> {
@@ -147,7 +147,7 @@ export async function TaskPage({
     if (withLists.length > 0 || hasShared) {
       folderOptions = [
         { key: '', label: 'Todo' },
-        ...withLists.slice(0, 4).map((f) => ({ key: f.id, label: f.name })),
+        ...withLists.slice(0, 4).map((f) => ({ key: f.id, label: f.name, icon: f.icon })),
         ...(hasShared ? [{ key: 'shared', label: 'Compartidas' }] : []),
       ];
     }

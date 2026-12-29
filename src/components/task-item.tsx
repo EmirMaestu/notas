@@ -11,6 +11,7 @@ import type { TaskWithDetails, UpdateTaskInput } from '@/core/tasks';
 import type { ActionResult } from '@/lib/action-result';
 import { createdViaClient, formatDueLabel, localTime, stepsOf, trashNote } from '@/lib/format';
 import { moveTaskAction, planTodayAction, restoreTaskAction, setParentAction, toggleTaskAction, updateTaskAction } from '@/app/app/actions';
+import { EmojiText, ListMark } from './icons';
 import { Avatar } from './avatar';
 import { GLYPH_LABEL, PRIORITY, PriorityFlag, StateGlyph, glyphOf } from './issues/status';
 import { Menu, type MenuItem } from './menu';
@@ -178,7 +179,7 @@ function TaskItemImpl({
         key: 'move', label: 'Mover a', icon: <ArrowRightLeft size={18} />,
         items: lists.map((l) => ({
           key: l.id, label: l.isInbox ? 'Bandeja' : l.name, checked: l.id === task.listId,
-          icon: <span className="pui-swatch" style={{ backgroundColor: l.color ?? undefined }} />,
+          icon: <ListMark icon={l.icon} color={l.color} size={18} />,
           onSelect: () => { if (l.id !== task.listId) void attempt(() => moveTaskAction(task.id, l.id), `Movida a ${l.isInbox ? 'Bandeja' : l.name}`); },
         })),
       }] : []),
@@ -275,7 +276,7 @@ function TaskItemImpl({
           >
             <span className="min-w-0 flex-1">
               <span className={`block text-body-lg font-medium lg:truncate max-lg:line-clamp-2 ${done || inTrash ? 'text-muted' : ''}`}>
-                <span data-done={done || undefined} className="strike">{task.title}</span>
+                <span data-done={done || undefined} className="strike"><EmojiText>{task.title}</EmojiText></span>
               </span>
               {(hasDetails || when) && (
                 <span className={`mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted lg:flex-nowrap lg:overflow-hidden ${hasDetails ? '' : 'sm:hidden'}`}>
@@ -284,12 +285,12 @@ function TaskItemImpl({
                   {waiting && (
                     <span title={`Espera a ${task.blockedBy.map((b) => `${b.shortId} ${b.title}`).join(', ')}`} className="flex min-w-0 items-center gap-1 font-medium text-danger">
                       <Lock size={13} aria-hidden="true" className="shrink-0" />
-                      <span className="truncate">Espera a {waiting.title}</span>
+                      <span className="truncate">Espera a <EmojiText>{waiting.title}</EmojiText></span>
                     </span>
                   )}
                   {list && (
                     <span className="flex min-w-0 shrink-0 items-center gap-1.5">
-                      <span aria-hidden="true" className="pui-swatch size-2!" style={{ backgroundColor: list.color ?? undefined }} />
+                      <ListMark icon={list.icon} color={list.color} size={14} className={list.icon ? '' : 'size-2!'} />
                       <span className="max-w-40 truncate">{list.isInbox ? 'Bandeja' : list.name}</span>
                     </span>
                   )}

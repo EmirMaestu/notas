@@ -7,7 +7,9 @@ import type { Folder, ListOwner, ListWithRole } from '@/core/lists';
 import {
   createFolderAction, createListAction, deleteListAction, leaveListAction, updateListAction,
 } from '@/app/app/actions';
+import { ListMark } from './icons';
 import { ConfirmDialog } from './confirm-dialog';
+import { IconPicker } from './icon-picker';
 import { ListMembers } from './list-members';
 import { Modal } from './modal';
 import { Switch } from './switch';
@@ -32,10 +34,6 @@ function suggestKey(name: string): string {
   return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase();
 }
 
-function ColorDot({ color }: { color: string | null }) {
-  return <span aria-hidden="true" className="pui-swatch" style={{ backgroundColor: color ?? undefined }} />;
-}
-
 export function ListDialog({
   list, folders, owner, currentUserId, onClose,
 }: {
@@ -51,6 +49,7 @@ export function ListDialog({
   const colorLabelId = useId();
   const [name, setName] = useState(list?.name ?? '');
   const [color, setColor] = useState<string | null>(list ? list.color : LIST_COLORS[0].value);
+  const [icon, setIcon] = useState<string | null>(list?.icon ?? null);
   const [folderId, setFolderId] = useState(list?.folderId ?? '');
   const [key, setKey] = useState(list?.key ?? '');
   const [keyTouched, setKeyTouched] = useState(Boolean(list));
@@ -83,11 +82,11 @@ export function ListDialog({
         setFolderId(created.data.id);
       }
       if (list) {
-        const result = await updateListAction(list.id, { name, color, folderId: targetFolder, key: shownKey, statesEnabled });
+        const result = await updateListAction(list.id, { name, color, icon, folderId: targetFolder, key: shownKey, statesEnabled });
         if (!result.ok) return setError(result.error);
         onClose();
       } else {
-        const result = await createListAction({ name, color, folderId: targetFolder, key: shownKey || undefined, statesEnabled });
+        const result = await createListAction({ name, color, icon, folderId: targetFolder, key: shownKey || undefined, statesEnabled });
         if (!result.ok) return setError(result.error);
         onClose();
         router.push(`/app/list/${result.data.id}`);
@@ -125,7 +124,7 @@ export function ListDialog({
   if (list && list.role === 'member') {
     return (
       <Modal
-        title={list.name} titleAdornment={<ColorDot color={list.color} />} onClose={onClose}
+        title={list.name} titleAdornment={<ListMark icon={list.icon} color={list.color} size={20} />} onClose={onClose}
         description={`${owner ? `${owner.name || owner.email} compartió esta lista con vos.` : 'Esta lista está compartida con vos.'} Solo quien la creó puede cambiarla o borrarla.`}
         footer={(
           <button type="button" onClick={() => setConfirm('leave')} disabled={pending} className={button('danger-soft')}>
@@ -175,7 +174,7 @@ export function ListDialog({
                 <button
                   key={value} type="button" role="radio" aria-checked={checked} aria-label={colorName} title={colorName}
                   onClick={() => setColor(value)} style={{ backgroundColor: value }}
-                  className={`grid h-9 w-9 place-items-center rounded-full text-white transition-shadow duration-150 ${checked ? 'shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--accent)]' : 'hover:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--line)]'}`}
+                  className={`grid h-9 w-9 place-items-center rounded-full text-white transition-shadow duration-150 ${checked ? 'shadow-[0_0_0_2px_var(--pui-surface),0_0_0_4px_var(--accent)]' : 'hover:shadow-[0_0_0_2px_var(--pui-surface),0_0_0_4px_var(--pui-line-strong)]'}`}
                 >
                   {checked && <Check size={18} strokeWidth={3} aria-hidden="true" className="drop-shadow-[0_0_1px_rgb(0_0_0/.55)]" />}
                 </button>
@@ -183,6 +182,7 @@ export function ListDialog({
             })}
           </div>
         </div>
+        <IconPicker value={icon} onChange={setIcon} color={color} />
         <label className={fieldLabel}>
           Carpeta
           <select value={folderId} onChange={(e) => setFolderId(e.target.value)} aria-label="Carpeta" className={selectField}>

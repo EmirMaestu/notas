@@ -133,11 +133,11 @@ export async function deleteSubtaskAction(subtaskId: string) {
 }
 
 export async function createListAction(input: {
-  name: string; color: string | null; folderId: string | null; key?: string; statesEnabled?: boolean;
+  name: string; color: string | null; icon?: string | null; folderId: string | null; key?: string; statesEnabled?: boolean;
 }) {
   return act(async (db, user) => {
     const list = await createList(db, user.id, {
-      name: input.name, color: input.color, folderId: input.folderId, key: input.key, statesEnabled: input.statesEnabled,
+      name: input.name, color: input.color, icon: input.icon, folderId: input.folderId, key: input.key, statesEnabled: input.statesEnabled,
     });
     return { id: list.id };
   });
@@ -145,8 +145,8 @@ export async function createListAction(input: {
 
 export async function updateListAction(listId: string, input: UpdateListInput) {
   return act(async (db, user) => {
-    const { name, color, folderId, sortOrder, key, statesEnabled } = input;
-    await updateList(db, user.id, listId, { name, color, folderId, sortOrder, key, statesEnabled });
+    const { name, color, icon, folderId, sortOrder, key, statesEnabled } = input;
+    await updateList(db, user.id, listId, { name, color, icon, folderId, sortOrder, key, statesEnabled });
   });
 }
 
@@ -188,8 +188,8 @@ export async function createFolderAction(name: string) {
   });
 }
 
-export async function renameFolderAction(folderId: string, name: string) {
-  return act(async (db, user) => { await renameFolder(db, user.id, folderId, name); });
+export async function renameFolderAction(folderId: string, name: string, icon?: string | null) {
+  return act(async (db, user) => { await renameFolder(db, user.id, folderId, name, icon); });
 }
 
 export async function deleteFolderAction(folderId: string) {

@@ -7,6 +7,7 @@ import type { ListWithRole } from '@/core/lists';
 import type { TaskWithDetails } from '@/core/tasks';
 import { stepsOf } from '@/lib/format';
 import { setTaskStateAction } from '@/app/app/actions';
+import { EmojiText, ListMark } from './icons';
 import { ProgressBar } from './issues/status';
 import { useToast } from './toast';
 import { button } from './ui';
@@ -53,9 +54,9 @@ export function NowCard({ task, lists, selected }: { task: TaskWithDetails; list
             href={taskHref(task.id)} scroll={false} data-task-link={task.id}
             className={`mt-1 block text-title text-balance outline-none [overflow-wrap:anywhere] before:absolute before:inset-0 before:rounded-[inherit] before:content-[''] focus-visible:before:outline-2 focus-visible:before:outline-offset-2 focus-visible:before:outline-accent ${done ? 'line-through opacity-70' : ''}`}
           >
-            {task.title}
+            <EmojiText>{task.title}</EmojiText>
           </Link>
-          {list && <p className="mt-1 text-body text-soft">{list.isInbox ? 'Bandeja' : list.name}</p>}
+          {list && <p className="mt-1 text-body text-soft">{list.icon && <ListMark icon={list.icon} className="mr-1.5 inline align-[-.15em]" />}{list.isInbox ? 'Bandeja' : list.name}</p>}
         </div>
         <button type="button" onClick={finish} disabled={pending || done} className={button('primary', 'md', 'relative')}>
           <Check aria-hidden="true" />

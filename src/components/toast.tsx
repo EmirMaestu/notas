@@ -2,6 +2,7 @@
 
 import { CircleAlert, CircleCheck, Sparkles, Trash2, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { EmojiText } from './icons';
 
 /** ok: salió bien · trash: fue a la papelera · ai: lo hizo una IA · error: no se pudo. */
 export type ToastTone = 'ok' | 'trash' | 'ai' | 'error';
@@ -66,7 +67,7 @@ function Toast({ toast, onDone }: { toast: ToastState; onDone: () => void }) {
       className={`pui-toast ${toast.tone === 'error' ? 'pui-toast--danger' : ''}`}
     >
       <Icon aria-hidden="true" />
-      <span className="pui-toast__text line-clamp-3 py-0! [margin-block:.25rem]">{toast.message}</span>
+      <span className="pui-toast__text line-clamp-3 py-0! [margin-block:.25rem]"><EmojiText>{toast.message}</EmojiText></span>
       {toast.action && (
         <button type="button" onClick={() => { toast.action!.onClick(); onDone(); }} className="pui-toast__action">
           {toast.action.label}

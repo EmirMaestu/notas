@@ -6,6 +6,7 @@ import { useState, useTransition } from 'react';
 import type { TaskState } from '@/core/events';
 import { formatChipDate } from '@/lib/format';
 import { deleteMilestoneAction } from '@/app/app/actions';
+import { EmojiText } from '../icons';
 import { ConfirmDialog } from '../confirm-dialog';
 import { EmptyState } from '../empty-state';
 import { ProgressBar, StateIcon } from '../issues/status';
@@ -66,7 +67,7 @@ export function MilestoneBoard({ milestones, today }: { milestones: MilestoneCar
             <article key={m.id} className="pui-card">
               <header className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-heading [overflow-wrap:anywhere]">{m.name}</h2>
+                  <h2 className="text-heading [overflow-wrap:anywhere]"><EmojiText>{m.name}</EmojiText></h2>
                   <p className={`mt-0.5 text-body ${late ? 'font-semibold text-danger' : 'text-muted'}`}>
                     {m.dueDate ? formatChipDate(m.dueDate, today) : 'Sin fecha'}{late ? ', atrasado' : ''}
                   </p>
@@ -94,7 +95,7 @@ export function MilestoneBoard({ milestones, today }: { milestones: MilestoneCar
                     <li key={t.id}>
                       <Link href={`/app/t/${t.id}`} className="flex min-h-10 items-center gap-3 rounded-field px-2 text-body transition-colors hover:bg-hover">
                         <StateIcon state={t.state} size={18} />
-                        <span className={`min-w-0 flex-1 truncate ${t.state === 'done' || t.state === 'canceled' ? 'text-muted line-through' : ''}`}>{t.title}</span>
+                        <span className={`min-w-0 flex-1 truncate ${t.state === 'done' || t.state === 'canceled' ? 'text-muted line-through' : ''}`}><EmojiText>{t.title}</EmojiText></span>
                         <span className="shrink-0 text-tiny text-muted">{t.shortId}</span>
                       </Link>
                     </li>

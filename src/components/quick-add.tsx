@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, useTransition } from 'react';
 import { parseQuickAdd, quickAddHighlights, type QuickAddResult, type TextRange } from '@/core/quick-add';
 import { formatChipDate } from '@/lib/format';
 import { quickAddAction, type QuickAddContext } from '@/app/app/actions';
+import { ListMark } from './icons';
 import type { QuickAddTarget } from './app-shell';
 import { PRIORITY } from './issues/status';
 import { useToast } from './toast';
@@ -166,7 +167,7 @@ export function QuickAdd({ target, today, placeholder }: { target: QuickAddTarge
         <div className="flex animate-fade-in flex-wrap items-center gap-1.5 px-4 pb-3" aria-live="polite">
           <DetectedChips preview={preview} today={today} />
           <span className="pui-chip pui-chip--soft">
-            <span aria-hidden="true" className="pui-swatch" style={{ backgroundColor: target.destination.color ?? undefined }} />
+            <ListMark icon={target.destination.icon} color={target.destination.color} size={14} />
             <span className="sr-only">Va a </span>
             {preview.parent ? 'La lista de esa tarea' : target.destination.name}
           </span>

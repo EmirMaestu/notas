@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition } from 'react';
 import type { Folder, ListOwner, ListWithRole } from '@/core/lists';
 import type { PublicUser } from '@/core/users';
 import { deleteFolderAction } from '@/app/app/actions';
+import { EmojiText, ListMark } from './icons';
 import { openCommandPalette, useShell } from './app-shell';
 import { Avatar } from './avatar';
 import { BrandMark } from './brand';
@@ -63,7 +64,7 @@ function ListRow({
         href={`/app/list/${list.id}`} aria-current={active ? 'page' : undefined}
         className={`pui-navitem pui-navitem--sm ${nested ? 'pui-navitem--sub' : ''}`}
       >
-        <span aria-hidden="true" className="pui-swatch mx-1.5" style={{ backgroundColor: list.color ?? undefined }} />
+        <span className="grid w-5.5 shrink-0 place-items-center"><ListMark icon={list.icon} color={list.color} size={22} badge /></span>
         <span className="pui-navitem__label">
           {list.name}
           {list.shared && <span className="sr-only"> (compartida)</span>}
@@ -222,6 +223,7 @@ export function Sidebar({
                 <div className="group relative">
                   <button type="button" onClick={() => toggleFolder(folder.id)} aria-expanded={!isCollapsed} className="pui-navitem pui-navitem--sm">
                     <ChevronRight aria-hidden="true" className="pui-caret mx-0.5 size-4.5! text-muted" />
+                    {folder.icon && <ListMark icon={folder.icon} size={18} className="size-4.5!" />}
                     <span className="pui-navitem__label font-semibold">{folder.name}</span>
                     {isCollapsed && total > 0 && (
                       <span aria-hidden="true" className="pui-navitem__end transition-opacity duration-150 group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:mr-9 pointer-coarse:opacity-100!">{countLabel(total)}</span>
@@ -230,7 +232,7 @@ export function Sidebar({
                   <Menu
                     label={`Opciones de ${folder.name}`} title={folder.name} align="end"
                     items={() => [
-                      { key: 'rename', label: 'Cambiar nombre', icon: <Pencil size={18} />, onSelect: () => setFolderToRename(folder) },
+                      { key: 'rename', label: 'Editar carpeta', icon: <Pencil size={18} />, onSelect: () => setFolderToRename(folder) },
                       { key: 'delete', label: 'Borrar carpeta', icon: <Trash2 size={18} />, danger: true, onSelect: () => setFolderToDelete(folder) },
                     ]}
                     trigger={(props) => (
@@ -257,7 +259,7 @@ export function Sidebar({
                 <li key={v.id}>
                   <Link href={`/app/views/${v.id}`} aria-current={pathname === `/app/views/${v.id}` ? 'page' : undefined} className="pui-navitem pui-navitem--sm">
                     <ListFilter aria-hidden="true" className="mx-0.5 size-4.5! text-muted" />
-                    <span className="pui-navitem__label">{v.name}</span>
+                    <span className="pui-navitem__label"><EmojiText>{v.name}</EmojiText></span>
                   </Link>
                 </li>
               ))}

@@ -110,6 +110,14 @@
   .toast-close { --_bg-hover: color-mix(in srgb, currentColor 16%, transparent); --_bg-press: color-mix(in srgb, currentColor 24%, transparent); --_fg: currentColor; }
   /* El menú flotante lo ubica components/menu.tsx. */
   .menu-float { position: fixed; min-width: 14.5rem; max-width: 20rem; }
+  /* Icono de lista: el color de la lista mezclado con el del texto, para que se lea en los dos temas. */
+  .list-icon { flex: none; color: color-mix(in oklab, var(--list-color, var(--pui-fg-2)) 55%, var(--pui-fg)); }
+  .list-badge { display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: color-mix(in oklab, var(--list-color, var(--pui-fg-3)) 26%, var(--pui-surface)); color: var(--pui-fg); }
+  .icon-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: .25rem; max-height: 11.5rem; overflow-y: auto; overscroll-behavior: contain; padding: .5rem; border-radius: var(--pui-r-sm); background: var(--pui-bg-soft); }
+  .icon-option { display: grid; place-items: center; height: 2.75rem; border-radius: var(--pui-r-sm); color: var(--pui-fg-2); transition: background-color .15s, color .15s; }
+  .icon-option:hover { background: var(--hover); color: var(--pui-fg); }
+  .icon-option[aria-checked="true"] { background: var(--pui-ink); color: var(--pui-on-ink); }
+  .text-icon { display: inline-block; width: 1.05em; height: 1.05em; margin-inline-end: .12em; vertical-align: -.16em; }
   .menu-icon { display: grid; place-items: center; width: 1.25rem; flex: none; color: var(--pui-fg-2); }
   .pui-option--danger .menu-icon { color: inherit; }
 

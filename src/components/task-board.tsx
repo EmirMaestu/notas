@@ -7,6 +7,7 @@ import type { TaskState } from '@/core/events';
 import type { TaskWithDetails } from '@/core/tasks';
 import { formatDueLabel, stepsOf } from '@/lib/format';
 import { setTaskStateAction } from '@/app/app/actions';
+import { EmojiText } from './icons';
 import { Avatar } from './avatar';
 import { PriorityFlag, StateGlyph, glyphOf, type Glyph } from './issues/status';
 import { DRAG_TYPE } from './task-item';
@@ -101,10 +102,10 @@ export function TaskBoard({ tasks, selectedId, today }: { tasks: TaskWithDetails
                     className={`board-card stagger ${flashIds.has(t.id) ? 'row-flash' : ''}`} data-selected={t.id === selectedId || undefined}
                     style={{ '--i': n++ } as React.CSSProperties}
                   >
-                    <span className={`block text-body-lg font-medium [overflow-wrap:anywhere] ${g === 'done' ? 'text-muted line-through' : ''}`}>{t.title}</span>
+                    <span className={`block text-body-lg font-medium [overflow-wrap:anywhere] ${g === 'done' ? 'text-muted line-through' : ''}`}><EmojiText>{t.title}</EmojiText></span>
                     {waiting && (
                       <span className="mt-1.5 flex items-center gap-1 text-caption font-medium text-danger">
-                        <Lock size={13} aria-hidden="true" className="shrink-0" /><span className="truncate">Espera a {waiting.title}</span>
+                        <Lock size={13} aria-hidden="true" className="shrink-0" /><span className="truncate">Espera a <EmojiText>{waiting.title}</EmojiText></span>
                       </span>
                     )}
                     <span className="mt-2.5 flex min-h-5 items-center gap-2.5 text-caption text-muted">

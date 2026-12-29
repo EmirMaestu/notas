@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell
       user={user} today={today} unread={notices}
-      lists={lists.map((l) => ({ id: l.id, name: l.name, key: l.key, color: l.color, isInbox: l.isInbox }))}
+      lists={lists.map((l) => ({ id: l.id, name: l.name, key: l.key, color: l.color, icon: l.icon, isInbox: l.isInbox }))}
       extras={{ tags: tags.map((t) => t.name), views: views.map((v) => ({ id: v.id, name: v.name })), assigned, notices }}
       sidebar={(
         <Sidebar
