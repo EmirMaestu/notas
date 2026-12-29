@@ -79,6 +79,8 @@ function MenuPanel({
   const panel = useRef<HTMLDivElement>(null);
   // El segundo nivel se guarda por clave: si la lista se vuelve a armar mientras está abierto, sigue ahí.
   const [subKey, setSubKey] = useState<string | null>(null);
+  // Dónde estaba el botón al abrir: si un scroll lo mueve, el menú quedaría flotando lejos y se cierra.
+  const anchorTop = useRef<number | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const parent = subKey ? items.find((i) => i.key === subKey) : undefined;
   const shown = parent?.items ?? items;
@@ -88,6 +90,7 @@ function MenuPanel({
     const el = panel.current;
     const a = anchor.current?.getBoundingClientRect();
     if (!el || !a) return;
+    anchorTop.current = a.top;
     const { offsetWidth: w, offsetHeight: h } = el;
     const left = Math.max(MARGIN, Math.min(align === 'end' ? a.right - w : a.left, window.innerWidth - w - MARGIN));
     const below = a.bottom + GAP;
@@ -111,7 +114,10 @@ function MenuPanel({
       onClose(false);
     };
     const onScroll = (e: Event) => {
-      if (!sheet && !(e.target instanceof Node && panel.current?.contains(e.target))) onClose(false);
+      if (sheet || (e.target instanceof Node && panel.current?.contains(e.target))) return;
+      // El aviso de un scroll anterior puede llegar recién abierto el menú, con el botón ya quieto: ese no cuenta.
+      const top = anchor.current?.getBoundingClientRect().top;
+      if (top === undefined || anchorTop.current === null || Math.abs(top - anchorTop.current) > 1) onClose(false);
     };
     const onResize = () => { if (!sheet) onClose(false); };
     window.addEventListener('pointerdown', onDown, true);

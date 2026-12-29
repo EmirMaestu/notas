@@ -18,6 +18,9 @@ test('notificaciones: /sw.js, recordatorio en el detalle y preferencias en Confi
   await page.getByRole('link', { name: /Pagar la luz/ }).click();
   // El recordatorio está en «Más detalles» hasta que tiene valor.
   await page.getByRole('button', { name: 'Más detalles' }).click();
+  // Un aviso de scroll atrasado (nada se movió) no tiene que cerrar el menú recién abierto.
+  await expect(page.getByRole('menuitem', { name: 'Recordatorio' })).toBeVisible();
+  await page.getByLabel('Detalle de la tarea').locator('.overflow-y-auto').dispatchEvent('scroll');
   await page.getByRole('menuitem', { name: 'Recordatorio' }).click();
   const reminder = page.getByLabel('Recordatorio', { exact: true });
   await expect(reminder).toBeEnabled();
