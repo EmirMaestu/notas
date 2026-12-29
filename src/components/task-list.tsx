@@ -1,11 +1,11 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { Folder, ListWithRole } from '@/core/lists';
+import type { ListWithRole } from '@/core/lists';
 import type { TaskWithDetails } from '@/core/tasks';
-import { listDisplayName } from '@/lib/list-groups';
 import { createdViaClient } from '@/lib/format';
-import { DRAG_TYPE, TaskItem, type RowMeta, type TaskItemVariant } from './task-item';
+import { DRAG_TYPE, TaskItem, type TaskItemVariant } from './task-item';
 import { useToast } from './toast';
 import { useWorkspace } from './workspace-context';
 
@@ -15,7 +15,7 @@ export interface TaskSection {
   /** Pista a la derecha del título («Quedaron sin cerrar»). */
   hint?: string;
   tasks: TaskWithDetails[];
-  /** Plegada al entrar (Hechas): se despliega con ▸. */
+  /** Plegada al entrar (Hechas). */
   folded?: boolean;
   /** Título en rojo (vencidas). */
   late?: boolean;
@@ -26,13 +26,13 @@ export interface TaskSection {
 }
 
 export function TaskList({
-  sections, selectedId, today, now, timezone, lists, folders, metaKind, variant, empty, compact, currentUserId,
+  sections, selectedId, today, now, timezone, lists, showList, variant, empty, currentUserId,
 }: {
   sections: TaskSection[]; selectedId?: string; today: string; now: string; timezone: string;
-  lists: ListWithRole[]; folders: Folder[];
-  /** Columna de 128 px: la lista (vistas mixtas), los pasos (dentro de una lista) o nada. */
-  metaKind: 'list' | 'steps' | 'none';
-  variant: TaskItemVariant; empty: React.ReactNode; compact: boolean; currentUserId: string;
+  lists: ListWithRole[];
+  /** Decir de qué lista es cada tarea (en las vistas que mezclan varias). */
+  showList: boolean;
+  variant: TaskItemVariant; empty: React.ReactNode; currentUserId: string;
 }) {
   const all = sections.flatMap((s) => s.tasks);
   const seen = useRef<Set<string> | null>(null);
@@ -58,17 +58,9 @@ export function TaskList({
   if (sections.every((s) => s.tasks.length === 0)) return <>{empty}</>;
 
   const listInfo = new Map(lists.map((l) => [l.id, l]));
-  const foldersById = new Map(folders.map((f) => [f.id, f]));
-  const metaFor = (t: TaskWithDetails): RowMeta => {
-    if (metaKind === 'steps') return { kind: 'steps' };
-    if (metaKind === 'none') return { kind: 'none' };
-    const info = listInfo.get(t.listId);
-    return info ? { kind: 'list', name: info.isInbox ? 'Bandeja' : listDisplayName(info, foldersById).split(' › ').at(-1)!, color: info.color } : { kind: 'none' };
-  };
-
   let n = 0;
   return (
-    <div className="flex flex-col gap-[22px]">
+    <div className="flex flex-col gap-8">
       {sections.map((section) => {
         if (section.tasks.length === 0) return null;
         return (
@@ -76,7 +68,7 @@ export function TaskList({
             {section.tasks.map((task) => (
               <TaskItem
                 key={task.id} task={task} selected={task.id === selectedId} today={today} now={now} timezone={timezone}
-                variant={variant} meta={metaFor(task)} index={n++} compact={compact} currentUserId={currentUserId}
+                variant={variant} list={showList ? listInfo.get(task.listId) : undefined} index={n++} currentUserId={currentUserId}
               />
             ))}
           </Section>
@@ -89,15 +81,12 @@ export function TaskList({
 function Section({ section, children }: { section: TaskSection; children: React.ReactNode }) {
   const [over, setOver] = useState(false);
   const [open, setOpen] = useState(!section.folded);
-  const count = section.tasks.length;
   const head = (
     <>
-      <span className={`font-display text-[18px] font-bold uppercase leading-none ${section.late ? 'text-danger' : ''}`}>
-        {section.folded && <span aria-hidden="true" className={`mr-1 inline-block transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] ${open ? 'rotate-90' : ''}`}>▸</span>}
-        {section.label}
-      </span>
-      <span className="meta-10 text-muted">{count}</span>
-      {section.hint && <span className="meta-10 ml-auto hidden text-muted sm:inline">{section.hint}</span>}
+      {section.folded && <ChevronRight aria-hidden="true" className="pui-caret -ml-0.5 text-muted" />}
+      <span className={`text-heading ${section.late ? 'text-danger' : ''}`}>{section.label}</span>
+      <span className="text-body text-muted">{section.tasks.length}</span>
+      {section.hint && <span className="ml-auto hidden text-caption text-muted sm:inline">{section.hint}</span>}
     </>
   );
   return (
@@ -116,27 +105,19 @@ function Section({ section, children }: { section: TaskSection; children: React.
         e.preventDefault();
         section.onDropTask(id);
       }}
-      className={over ? 'outline-2 outline-offset-4 outline-dashed outline-fg' : undefined}
+      className={over ? 'rounded-card outline-2 outline-offset-4 outline-dashed outline-accent' : undefined}
     >
-      {!section.bare && (
-        section.folded ? (
-          <h2>
-            <button
-              type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-              className={`flex w-full items-baseline gap-2.5 border-b pb-2 text-left transition-colors duration-200 ${open ? 'border-fg' : 'border-line text-muted hover:text-fg'}`}
-            >
-              {head}
-            </button>
-          </h2>
-        ) : (
-          <h2 className="flex items-baseline gap-2.5 border-b border-fg pb-2">{head}</h2>
-        )
-      )}
-      <div
-        className={`grid transition-[grid-template-rows] duration-[420ms] ease-[cubic-bezier(.76,0,.24,1)] ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
-        inert={!open}
-      >
-        <ul className={`flex min-h-0 flex-col overflow-hidden ${section.bare ? 'border-t border-line' : ''}`}>{children}</ul>
+      {!section.bare && (section.folded ? (
+        <h2>
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 rounded-card px-3 text-left transition-colors hover:bg-hover">
+            {head}
+          </button>
+        </h2>
+      ) : (
+        <h2 className="flex min-h-11 items-center gap-2 px-3">{head}</h2>
+      ))}
+      <div className="pui-fold" data-open={open} inert={!open}>
+        <ul className="flex flex-col">{children}</ul>
       </div>
     </section>
   );

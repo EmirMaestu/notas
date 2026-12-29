@@ -3,6 +3,7 @@
 import { useState, type MouseEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { deletePushSubscriptionAction } from '@/app/app/actions';
+import { button } from './ui';
 
 /** Lo más que se espera por la baja del dispositivo: cerrar sesión no puede quedar colgado por esto. */
 const FORGET_TIMEOUT_MS = 4000;
@@ -39,7 +40,7 @@ export function LogoutButton() {
 
   const busy = pending || forgetting;
   return (
-    <button type="submit" onClick={onClick} disabled={busy} className="patio-btn h-8 px-4 text-[10px]">
+    <button type="submit" onClick={onClick} disabled={busy} aria-busy={busy} className={button('neutral', 'md', 'max-sm:w-full')}>
       {busy ? 'Cerrando sesión…' : 'Cerrar sesión'}
     </button>
   );

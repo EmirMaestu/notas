@@ -7,14 +7,6 @@ import { getLists } from '@/lib/data';
 import { PageFrame } from '@/components/pages/page-frame';
 import { ReviewClose, ReviewSteps, ReviewTabs, type ReviewStep, type ReviewTask } from '@/components/pages/review';
 
-/** Semana ISO del día (para «[ semana 50 ]»). */
-function isoWeek(iso: string): number {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 3);
-  const jan4 = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
-  return 1 + Math.round(((d.getTime() - jan4.getTime()) / 864e5 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
-}
-
 /**
  * Revisión semanal: un paso por pantalla (vencidas, bloqueadas, en curso, importantes sin fecha y cierre).
  * Los pasos vacíos se marcan solos y no ocupan lugar.
@@ -41,10 +33,10 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const byPriority = (a: TaskWithDetails, b: TaskWithDetails) => b.priority - a.priority || a.title.localeCompare(b.title);
 
   const steps: ReviewStep[] = [
-    { key: 'vencidas', label: 'Vencidas', heading: 'Vencidas: reprogramalas o cerralas', tasks: overdue.map(pick) },
-    { key: 'bloqueadas', label: 'Bloqueadas', heading: 'Bloqueadas: ¿sigue en pie lo que esperan?', tasks: blocked.sort(byPriority).map(pick) },
-    { key: 'en-curso', label: 'En curso', heading: 'En curso: ¿avanzaron esta semana?', tasks: active.sort(byPriority).map(pick) },
-    { key: 'sin-fecha', label: 'Sin fecha', heading: 'Importantes sin fecha: dales un día', tasks: undated.sort(byPriority).map(pick) },
+    { key: 'vencidas', label: 'Vencidas', heading: 'Tareas vencidas', hint: 'Dales una fecha nueva o cerralas.', tasks: overdue.map(pick) },
+    { key: 'bloqueadas', label: 'Bloqueadas', heading: 'Tareas bloqueadas', hint: '¿Sigue en pie lo que están esperando?', tasks: blocked.sort(byPriority).map(pick) },
+    { key: 'en-curso', label: 'En curso', heading: 'Tareas en curso', hint: '¿Avanzaron esta semana?', tasks: active.sort(byPriority).map(pick) },
+    { key: 'sin-fecha', label: 'Sin fecha', heading: 'Importantes sin fecha', hint: 'Elegí cuándo vas a hacerlas.', tasks: undated.sort(byPriority).map(pick) },
   ];
   const firstPending = steps.findIndex((s) => s.tasks.length > 0);
   const requested = Number.parseInt((await searchParams).s ?? '', 10);
@@ -61,8 +53,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
 
   return (
     <PageFrame
-      title="Revisión" meta={`semana ${isoWeek(today)}`}
-      stats={[{ label: `paso ${current} de 5` }, { label: `${doneWeek} hecha${doneWeek === 1 ? '' : 's'} en 7 días` }]}
+      title="Revisión" meta="Ordená la semana en cinco pasos"
+      stats={[{ label: `${doneWeek} ${doneWeek === 1 ? 'hecha' : 'hechas'} en 7 días` }]}
     >
       <ReviewTabs steps={steps} current={current} />
       {step ? (
@@ -72,7 +64,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         />
       ) : (
         <ReviewClose
-          week={isoWeek(today)} today={today} city={(user.timezone.split('/').pop() ?? '').replace(/_/g, ' ')} doneWeek={doneWeek} milestones={soon}
+          today={today} doneWeek={doneWeek} milestones={soon}
           left={{ overdue: overdue.length, blocked: blocked.length, active: active.length, undated: undated.length }}
         />
       )}

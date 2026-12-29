@@ -12,7 +12,8 @@ import { getFolders, getLists } from '@/lib/data';
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const db = await getDb();
-  const yesterday = addDays(todayIn(user.timezone), -1);
+  const today = todayIn(user.timezone);
+  const yesterday = addDays(today, -1);
   // Todo en paralelo: la barra y la paleta se arman con una tanda de consultas cortas.
   const [lists, folders, tags, owners, inbox, todayCount, assigned, notices, views, listCounts, overdue, blocked, undated] = await Promise.all([
     getLists(user.id), getFolders(user.id), listTags(db, user.id), sharedListOwners(db, user.id),
@@ -25,13 +26,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   return (
     <AppShell
-      user={user}
-      lists={lists.map((l) => ({ id: l.id, name: l.name, key: l.key, color: l.color }))}
+      user={user} today={today} unread={notices}
+      lists={lists.map((l) => ({ id: l.id, name: l.name, key: l.key, color: l.color, isInbox: l.isInbox }))}
       extras={{ tags: tags.map((t) => t.name), views: views.map((v) => ({ id: v.id, name: v.name })), assigned, notices }}
       sidebar={(
         <Sidebar
           user={user} lists={lists} folders={folders} owners={owners} listCounts={listCounts}
-          counts={{ inbox, today: todayCount, review: overdue + blocked + undated }}
+          counts={{ inbox, today: todayCount, review: overdue + blocked + undated, notices, assigned }}
+          views={views.filter((v) => v.pinned).map((v) => ({ id: v.id, name: v.name }))}
         />
       )}
     >

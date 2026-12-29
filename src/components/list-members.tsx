@@ -5,7 +5,7 @@ import type { ListMember } from '@/core/members';
 import { addListMemberAction, getListMembersAction, removeListMemberAction } from '@/app/app/actions';
 import { Avatar } from './avatar';
 import { ConfirmDialog } from './confirm-dialog';
-import { btn, field } from './ui';
+import { button, field } from './ui';
 
 /** Sección "Miembros" del diálogo de lista. El dueño invita por email y quita; un miembro solo ve. */
 export function ListMembers({
@@ -68,54 +68,48 @@ export function ListMembers({
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2.5">
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h3 id={headingId} className="text-[13px] font-semibold">Miembros</h3>
-        {members && <span className="text-meta tabular-nums text-muted">{members.length}</span>}
+        <h3 id={headingId} className="text-label">Miembros</h3>
+        {members && <span className="text-caption text-muted">{members.length}</span>}
       </div>
       {isOwner && (
         <form onSubmit={add} className="flex gap-2">
           <input
-            type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email"
-            placeholder="Agregar por email" aria-label="Email del nuevo miembro" aria-invalid={actionError !== null}
-            className={`${field} h-10 min-w-0 flex-1 bg-bg`}
+            type="email" value={email} onChange={(e) => { setEmail(e.target.value); setActionError(null); }} autoComplete="email"
+            placeholder="persona@ejemplo.com" aria-label="Email del nuevo miembro" aria-invalid={actionError !== null}
+            className={`${field} min-w-0 flex-1`}
           />
-          <button type="submit" disabled={pending || members === null} className={`${btn.secondary} h-10 px-3.5 text-[13px]`}>
-            Invitar
-          </button>
+          <button type="submit" disabled={pending || members === null} className={button('secondary', 'lg')}>Invitar</button>
         </form>
       )}
-      {actionError && <p role="alert" className="text-meta font-medium text-danger">{actionError}</p>}
+      {actionError && <p role="alert" className="text-caption font-medium text-danger">{actionError}</p>}
       {members === null && !loadError && (
         <div aria-busy="true" aria-label="Cargando miembros" className="flex flex-col">
           {[0, 1].map((i) => (
-            <div key={i} className="flex h-11 items-center gap-2.5">
-              <span className="h-[26px] w-[26px] animate-skeleton rounded-full bg-skeleton" />
-              <span className="h-3 w-40 animate-skeleton rounded-chip bg-skeleton" />
+            <div key={i} className="flex h-14 items-center gap-3">
+              <span className="pui-skel pui-skel--circle h-9! w-9!" />
+              <span className="pui-skel h-3.5! w-40" />
             </div>
           ))}
         </div>
       )}
-      {loadError && <p role="alert" className="text-[13px] text-danger">{loadError}</p>}
+      {loadError && <p role="alert" className="text-body text-danger">{loadError}</p>}
       {members && (
         <ul className="flex flex-col">
           {members.map((m) => {
             const isMe = m.id === currentUserId;
             return (
-              <li key={m.id} className="flex h-11 items-center gap-2.5">
-                <Avatar person={m} size={26} />
-                <span className="min-w-0 flex-1 truncate text-body-sm">
-                  {m.name || m.email}
-                  {!isOwner && isMe
-                    ? <span className="text-muted"> · vos</span>
-                    : m.name && <span className="text-muted"> · {m.email}</span>}
+              <li key={m.id} className="flex min-h-14 items-center gap-3">
+                <Avatar person={m} size={36} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-label">{m.name || m.email}{isMe && <span className="font-normal text-muted"> (vos)</span>}</span>
+                  {m.name && <span className="block truncate text-caption text-muted">{m.email}</span>}
                 </span>
-                {m.role === 'owner' ? (
-                  <span className="text-overline uppercase tracking-[.05em] text-muted">Dueño</span>
-                ) : isOwner && (
+                {m.role === 'owner' ? <span className="pui-badge">Dueño</span> : isOwner && (
                   <button
                     type="button" onClick={() => setToRemove(m)} disabled={pending} aria-label={`Quitar a ${m.email}`}
-                    className="rounded-nav px-2 py-1.5 text-[13px] font-semibold text-muted transition-colors duration-120 hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                    className={button('neutral', 'sm')}
                   >
                     Quitar
                   </button>

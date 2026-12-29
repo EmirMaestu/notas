@@ -1,25 +1,31 @@
 'use client';
 
+import { Bell, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useShell } from './app-shell';
+import { openCommandPalette, useShell } from './app-shell';
 import { Avatar } from './avatar';
+import { iconButton } from './ui';
 
-/** Barra de celular (oculta desde md): ☰ NOTAS a la izquierda y, a la derecha, un control de la vista o tu cuenta. */
-export function MobileHeader({ right }: { right?: React.ReactNode } = {}) {
-  const { user, drawerOpen, openDrawer } = useShell();
+/** Encabezado de celular (oculto desde lg): tu cuenta a la izquierda; buscar y novedades a la derecha. */
+export function MobileHeader() {
+  const { user, unread } = useShell();
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b border-line px-2 md:hidden">
-      <button
-        type="button" onClick={openDrawer} aria-label="Abrir menú" aria-expanded={drawerOpen} aria-controls="app-drawer"
-        className="flex h-11 items-center gap-2.5 px-2 font-mono text-[11px] font-bold uppercase tracking-[.12em]"
-      >
-        <span aria-hidden="true" className="text-[15px] leading-none">☰</span>Notas
-      </button>
-      {right ?? (
-        <Link href="/app/settings" aria-label="Tu cuenta" className="grid h-11 w-11 place-items-center">
-          <Avatar person={user} size={26} />
+    <header className="pui-topbar relative! z-20! shrink-0 pl-4! pr-2! lg:hidden">
+      <Link href="/app/settings" aria-label="Tu cuenta" className="mr-auto rounded-full">
+        <Avatar person={user} size={36} />
+      </Link>
+      <div className="pui-topbar__end">
+        <button type="button" onClick={openCommandPalette} aria-label="Buscar" className={iconButton('md')}>
+          <Search aria-hidden="true" />
+        </button>
+        <Link
+          href="/app/notices" aria-label={unread > 0 ? `Novedades: ${unread} sin leer` : 'Novedades'}
+          className={iconButton('md')}
+        >
+          <Bell aria-hidden="true" />
+          {unread > 0 && <span aria-hidden="true" className="pui-dot" />}
         </Link>
-      )}
+      </div>
     </header>
   );
 }

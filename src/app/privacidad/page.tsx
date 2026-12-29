@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { button } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Privacidad · Notas' };
 
@@ -43,25 +44,23 @@ const SECTIONS: { title: string; items: string[] }[] = [
 
 export default function PrivacidadPage() {
   return (
-    <main className="flex min-h-dvh justify-center bg-sidebar p-4 sm:py-10">
-      <article className="flex h-fit w-full max-w-[640px] flex-col gap-6 rounded-dialog border border-line bg-surface p-6 sm:p-8">
-        <Link href="/login" className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-accent hover:text-accent-hover">
-          <ArrowLeft size={14} strokeWidth={2.2} aria-hidden="true" />
-          Volver a Notas
-        </Link>
-        <div>
-          <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.02em]">Política de privacidad</h1>
-          <p className="mt-1 text-body-sm text-muted">Notas es un gestor de tareas. Última actualización: 26 de diciembre de 2026.</p>
-        </div>
+    <main className="mx-auto w-full max-w-[680px] px-4 pb-20 pt-6 sm:px-6 sm:pt-12">
+      <Link href="/login" className={button('ghost', 'sm', '-ml-3')}>
+        <ArrowLeft aria-hidden="true" />
+        Volver a Notas
+      </Link>
+      <h1 className="pui-title pui-title--screen mt-6">Política de privacidad</h1>
+      <p className="mt-2 text-body-lg text-soft">Notas es un gestor de tareas. Última actualización: 26 de diciembre de 2026.</p>
+      <div className="mt-10 flex flex-col gap-10">
         {SECTIONS.map((section) => (
-          <section key={section.title} className="flex flex-col gap-2">
-            <h2 className="text-[15px] font-bold">{section.title}</h2>
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[14px] leading-[1.55] text-pretty">
-              {section.items.map((item) => <li key={item}>{item}</li>)}
+          <section key={section.title}>
+            <h2 className="text-title">{section.title}</h2>
+            <ul className="mt-3 flex list-disc flex-col gap-2.5 pl-5 text-body-lg text-pretty text-soft marker:text-accent">
+              {section.items.map((item) => <li key={item} className="pl-1">{item}</li>)}
             </ul>
           </section>
         ))}
-      </article>
+      </div>
     </main>
   );
 }

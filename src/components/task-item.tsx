@@ -1,15 +1,21 @@
 'use client';
 
-import { RotateCcw } from 'lucide-react';
+import {
+  ArrowRightLeft, Calendar, CalendarCheck, Copy, Ellipsis, Flag, ListChecks, Lock, PanelRight, Repeat, RotateCcw, Sparkles, Sun, Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { memo, useEffect, useRef, useState } from 'react';
-import type { TaskWithDetails } from '@/core/tasks';
-import { createdViaClient, formatRowDate, localTime, stepsOf, trashNote } from '@/lib/format';
-import { planTodayAction, restoreTaskAction, setParentAction, toggleTaskAction, updateTaskAction } from '@/app/app/actions';
+import { addDays } from '@/core/dates';
+import type { ListWithRole } from '@/core/lists';
+import type { TaskWithDetails, UpdateTaskInput } from '@/core/tasks';
+import type { ActionResult } from '@/lib/action-result';
+import { createdViaClient, formatDueLabel, localTime, stepsOf, trashNote } from '@/lib/format';
+import { moveTaskAction, planTodayAction, restoreTaskAction, setParentAction, toggleTaskAction, updateTaskAction } from '@/app/app/actions';
 import { Avatar } from './avatar';
-import { GLYPH_LABEL, PriorityGlyph, StateGlyph, glyphOf } from './issues/status';
+import { GLYPH_LABEL, PRIORITY, PriorityFlag, StateGlyph, glyphOf } from './issues/status';
+import { Menu, type MenuItem } from './menu';
 import { useToast } from './toast';
+import { button, iconButton } from './ui';
 import { SAVE_ERROR, useWorkspace } from './workspace-context';
 
 export type TaskItemVariant = 'default' | 'completed' | 'trash';
@@ -21,28 +27,25 @@ const KEY_PRIORITY: Record<string, number> = { 1: 5, 2: 3, 3: 1, 4: 0 };
 /** Tipo MIME de lo que se arrastra (el id de la tarea). */
 export const DRAG_TYPE = 'application/x-notas-task';
 
-/** Qué va en la columna de 128 px: la lista (vistas mixtas) o los pasos (dentro de una lista). */
-export type RowMeta = { kind: 'list'; name: string; color: string | null } | { kind: 'steps' } | { kind: 'none' };
-
 function TaskItemImpl({
-  task, selected, today, now, timezone, meta, variant, index, compact = false, currentUserId,
+  task, selected, today, now, timezone, list, variant, index, currentUserId,
 }: {
   task: TaskWithDetails; selected: boolean; today: string; now: string; timezone: string;
-  meta: RowMeta; variant: TaskItemVariant;
+  /** Su lista, si hay que decirla (vistas que mezclan varias). */
+  list?: ListWithRole;
+  variant: TaskItemVariant;
   /** Posición en la vista: escalona la entrada. */
   index: number;
-  /** Con el detalle abierto: sin columna de lista ni «espera a». */
-  compact?: boolean;
   currentUserId: string;
 }) {
-  const pathname = usePathname();
   const toast = useToast();
-  const { hidden, hide, unhide, trash, openTask, flashIds } = useWorkspace();
+  const { lists, hidden, hide, unhide, trash, openTask, taskHref, flashIds } = useWorkspace();
   const [localDone, setLocalDone] = useState<boolean | null>(null);
   const [localPriority, setLocalPriority] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [dropTarget, setDropTarget] = useState(false);
-  const [popKey, setPopKey] = useState(0);
+  const [touched, setTouched] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingDone = useRef<boolean | null>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
@@ -62,6 +65,20 @@ function TaskItemImpl({
     if (timer.current) clearTimeout(timer.current);
     if (pendingDone.current !== null) void toggleTaskAction(task.id, pendingDone.current);
   }, [task.id]);
+
+  /** Corre una acción y avisa si falla; devuelve si salió bien. */
+  async function attempt(fn: () => Promise<ActionResult<unknown>>, success?: string): Promise<boolean> {
+    let error: string | null = null;
+    try {
+      const result = await fn();
+      if (!result.ok) error = result.error;
+    } catch {
+      error = SAVE_ERROR;
+    }
+    if (error) toast({ tone: 'error', message: error });
+    else if (success) toast({ tone: 'ok', message: success });
+    return error === null;
+  }
 
   async function commit(next: boolean) {
     timer.current = null;
@@ -84,12 +101,15 @@ function TaskItemImpl({
         action: { label: 'Reintentar', onClick: () => { setLocalDone(next); void commit(next); } },
       });
     } else if (next) {
-      toast({ tone: 'trash', message: `${task.shortId} hecha`, action: { label: 'Deshacer', onClick: () => void toggleTaskAction(task.id, false) } });
+      toast({
+        tone: 'ok', message: `«${task.title}» hecha`,
+        action: { label: 'Deshacer', onClick: () => void attempt(() => toggleTaskAction(task.id, false)) },
+      });
     }
   }
 
   function toggle() {
-    setPopKey((k) => k + 1);
+    setTouched(true);
     if (timer.current) {
       // Segundo clic dentro del margen: se deshace sin tocar el servidor.
       clearTimeout(timer.current);
@@ -106,54 +126,65 @@ function TaskItemImpl({
 
   async function restore() {
     setBusy(true);
-    let error: string | null = null;
-    try {
-      const result = await restoreTaskAction(task.id);
-      if (!result.ok) error = result.error;
-    } catch {
-      error = SAVE_ERROR;
-    }
+    const ok = await attempt(() => restoreTaskAction(task.id), 'Tarea restaurada');
     setBusy(false);
-    if (error) toast({ tone: 'error', message: error });
-    else hide(task.id);
+    if (ok) hide(task.id);
   }
 
   async function changePriority(next: number) {
     if (next === priority) return;
     setLocalPriority(next);
-    let error: string | null = null;
-    try {
-      const result = await updateTaskAction(task.id, { priority: next });
-      if (!result.ok) error = result.error;
-    } catch {
-      error = SAVE_ERROR;
-    }
-    if (error) {
-      setLocalPriority(null);
-      toast({ tone: 'error', message: error });
-    }
+    if (!await attempt(() => updateTaskAction(task.id, { priority: next }))) setLocalPriority(null);
   }
 
-  async function bringToToday() {
-    const planned = task.plannedFor !== today;
-    try {
-      const result = await planTodayAction(task.id, planned);
-      if (!result.ok) toast({ tone: 'error', message: result.error });
-      else toast({ tone: 'ai', message: planned ? `${task.shortId} va para hoy` : `${task.shortId} sale de hoy` });
-    } catch {
-      toast({ tone: 'error', message: SAVE_ERROR });
-    }
+  const planned = task.plannedFor === today;
+  const bringToToday = () => attempt(() => planTodayAction(task.id, !planned), planned ? 'Ya no está en Hoy' : 'Está en Hoy');
+  const update = (input: UpdateTaskInput, success: string) => attempt(() => updateTaskAction(task.id, input), success);
+  function copyId() {
+    void navigator.clipboard?.writeText(task.shortId).then(
+      () => toast({ tone: 'ok', message: `${task.shortId} copiado` }),
+      () => toast({ tone: 'error', message: 'El navegador no dejó copiar.' }),
+    );
+  }
+  function adopt(childId: string) {
+    if (childId !== task.id) void attempt(() => setParentAction(childId, task.id), `Ahora es un paso de «${task.title}»`);
   }
 
-  async function adopt(childId: string) {
-    if (childId === task.id) return;
-    try {
-      const result = await setParentAction(childId, task.id);
-      if (!result.ok) toast({ tone: 'error', message: result.error });
-      else toast({ tone: 'ai', message: `Ahora es un paso de ${task.shortId}` });
-    } catch {
-      toast({ tone: 'error', message: SAVE_ERROR });
-    }
+  function menuItems(): MenuItem[] {
+    const dates: [string, string | null][] = [
+      ['Hoy', today], ['Mañana', addDays(today, 1)], ['En una semana', addDays(today, 7)], ['Sin fecha', null],
+    ];
+    return [
+      { key: 'open', label: 'Abrir', icon: <PanelRight size={18} />, onSelect: () => openTask(task.id) },
+      ...(done ? [] : [
+        { key: 'today', label: planned ? 'Sacar de Hoy' : 'Traer a Hoy', icon: <Sun size={18} />, hint: 'H', onSelect: () => void bringToToday() },
+        {
+          key: 'date', label: 'Fecha', icon: <Calendar size={18} />, hint: task.dueDate ? formatDueLabel(task.dueDate, today) : undefined,
+          items: dates.map(([label, value]) => ({
+            key: label, label, checked: value === task.dueDate,
+            onSelect: () => { if (value !== task.dueDate) void update({ dueDate: value }, value ? `Fecha: ${label.toLowerCase()}` : 'Quedó sin fecha'); },
+          })),
+        },
+        {
+          key: 'priority', label: 'Prioridad', icon: <Flag size={18} />, hint: PRIORITY[priority]?.label,
+          items: Object.entries(KEY_PRIORITY).map(([key, value]) => ({
+            key, label: PRIORITY[value]?.label ?? 'Sin prioridad', hint: key, checked: value === priority,
+            icon: value ? <Flag size={18} fill="currentColor" style={{ color: PRIORITY[value].color }} /> : <Flag size={18} />,
+            onSelect: () => void changePriority(value),
+          })),
+        },
+      ]),
+      ...(lists.length > 1 ? [{
+        key: 'move', label: 'Mover a', icon: <ArrowRightLeft size={18} />,
+        items: lists.map((l) => ({
+          key: l.id, label: l.isInbox ? 'Bandeja' : l.name, checked: l.id === task.listId,
+          icon: <span className="pui-swatch" style={{ backgroundColor: l.color ?? undefined }} />,
+          onSelect: () => { if (l.id !== task.listId) void attempt(() => moveTaskAction(task.id, l.id), `Movida a ${l.isInbox ? 'Bandeja' : l.name}`); },
+        })),
+      }] : []),
+      { key: 'copy', label: 'Copiar ID', icon: <Copy size={18} />, hint: task.shortId, onSelect: copyId },
+      { key: 'trash', label: 'Mandar a la papelera', icon: <Trash2 size={18} />, danger: true, separator: true, onSelect: () => trash(task) },
+    ];
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLLIElement>) {
@@ -183,26 +214,28 @@ function TaskItemImpl({
     }
   }
 
-  const overdue = !done && task.dueDate !== null && task.dueDate < today;
+  const overdue = !done && !inTrash && task.dueDate !== null && task.dueDate < today;
   const steps = stepsOf(task);
   const allTags = [...task.tags, ...task.otherTags];
-  const note = inTrash && task.deletedAt ? trashNote(task.deletedAt, new Date(now))
-    : variant === 'completed' && task.completedAt ? localTime(task.completedAt, timezone)
-    : null;
-  const waiting = !done && task.blockedBy.length > 0 ? task.blockedBy[0] : null;
+  const waiting = !done && !inTrash && task.blockedBy.length > 0 ? task.blockedBy[0] : null;
   const otherAssignee = task.assignee && task.assignee.id !== currentUserId ? task.assignee : null;
-  const flashing = flashIds.has(task.id);
   const checkboxLabel = done ? `Marcar "${task.title}" como pendiente` : `Completar "${task.title}"`;
-  const metaText = meta.kind === 'steps' ? (steps.total ? `Pasos ${steps.done}/${steps.total}` : '') : meta.kind === 'list' ? meta.name : '';
+  const note = inTrash && task.deletedAt ? trashNote(task.deletedAt, new Date(now)) : null;
+  const when = inTrash ? null
+    : variant === 'completed' && task.completedAt ? localTime(task.completedAt, timezone)
+    : task.dueDate ? `${formatDueLabel(task.dueDate, today)}${task.dueTime && !overdue ? ` ${task.dueTime}` : ''}` : null;
+  const whenTone = overdue ? 'font-semibold text-danger' : planned && !done ? 'font-medium text-fg' : 'text-muted';
+  const whenText = <>{when}{overdue && <span className="sr-only"> (vencida)</span>}</>;
+  const hasDetails = Boolean(note || waiting || list || steps.total || allTags.length || task.recurrence || aiClient);
 
   return (
     <li
       data-task-row={task.id} onKeyDown={onKeyDown} inert={leaving} aria-hidden={leaving || undefined}
-      className={`grid transition-[grid-template-rows,opacity] duration-[380ms] ease-[cubic-bezier(.76,0,.24,1)] ${leaving ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
+      className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,opacity] duration-300 ease-out ${leaving ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}
     >
-      <div className="min-h-0 overflow-hidden">
+      <div className={`min-h-0 ${leaving ? 'overflow-hidden' : ''}`}>
         <div
-          draggable={!inTrash}
+          draggable={!inTrash} data-selected={selected || undefined} data-drop={dropTarget || undefined}
           onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, task.id); e.dataTransfer.effectAllowed = 'move'; }}
           onDragOver={(e) => {
             if (inTrash || !e.dataTransfer.types.includes(DRAG_TYPE)) return;
@@ -216,74 +249,86 @@ function TaskItemImpl({
             if (!id) return;
             e.preventDefault();
             e.stopPropagation();
-            void adopt(id);
+            adopt(id);
           }}
-          className={`stagger group/row relative flex h-[var(--row,44px)] items-center gap-3 border-b border-line-soft px-2.5 text-[14px] transition-colors duration-150 has-[a:focus-visible]:shadow-[inset_0_0_0_2px_var(--fg)] max-md:h-auto max-md:min-h-14 max-md:py-2 ${selected ? 'bg-hover shadow-[inset_3px_0_0_var(--fg)]' : 'hover:bg-hover'} ${flashing ? 'animate-destello' : ''} ${localDone ? 'animate-done-flash' : ''} ${dropTarget ? 'shadow-[inset_0_0_0_2px_var(--fg)]' : ''}`}
+          onContextMenu={(e) => {
+            if (inTrash || window.matchMedia('(pointer: coarse)').matches) return;
+            e.preventDefault();
+            setMenuOpen(true);
+          }}
+          className={`row stagger group ${flashIds.has(task.id) ? 'row-flash' : ''}`}
           style={{ '--i': index } as React.CSSProperties}
         >
           {inTrash ? (
-            <span aria-hidden="true" className="st shrink-0 border-dashed opacity-60" />
+            <span aria-hidden="true" className="grid h-[22px] w-[22px] shrink-0 place-items-center text-muted"><Trash2 size={18} /></span>
           ) : (
             <button
-              type="button" role="checkbox" aria-checked={done} aria-label={checkboxLabel} onClick={toggle} disabled={busy}
-              title={GLYPH_LABEL[glyph]}
-              className="relative grid h-5 w-5 shrink-0 place-items-center transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] before:absolute before:-inset-2.5 before:content-[''] hover:scale-110 disabled:cursor-default max-md:h-6 max-md:w-6"
+              type="button" role="checkbox" aria-checked={done} aria-label={checkboxLabel} onClick={toggle} disabled={busy} title={GLYPH_LABEL[glyph]}
+              className="relative grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full transition-transform duration-150 before:absolute before:-inset-3 before:content-[''] active:scale-90"
             >
-              <span key={popKey} className={popKey ? 'animate-pop' : ''}><StateGlyph glyph={glyph} size={16} /></span>
+              <span className={touched ? 'glyph-pop' : ''}><StateGlyph glyph={glyph} size={22} /></span>
             </button>
           )}
           <Link
-            ref={linkRef} data-task-link={task.id} href={`${pathname}?t=${task.id}`} scroll={false}
-            className="flex min-w-0 flex-1 items-center gap-3 self-stretch focus-visible:outline-none max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1"
+            ref={linkRef} data-task-link={task.id} href={taskHref(task.id)} scroll={false}
+            className="flex min-w-0 flex-1 items-center gap-3 self-stretch outline-none"
           >
-            <span className={`min-w-0 flex-1 truncate leading-[1.25] max-md:basis-full ${done || inTrash ? 'text-muted' : 'text-fg'}`}>
-              <span data-done={done || undefined} className="strike-wipe">{task.title}</span>
-            </span>
-            {waiting && !compact && (
-              <span
-                title={`Espera a ${task.blockedBy.map((b) => `${b.shortId} ${b.title}`).join(', ')}`}
-                className="hidden shrink-0 border border-dashed border-danger px-1.5 py-1 font-mono text-[10px] font-medium uppercase leading-none tracking-[.08em] text-danger sm:inline"
-              >
-                Espera a {waiting.shortId}
-                <span className="sr-only">: {waiting.title}</span>
+            <span className="min-w-0 flex-1">
+              <span className={`block text-body-lg font-medium lg:truncate max-lg:line-clamp-2 ${done || inTrash ? 'text-muted' : ''}`}>
+                <span data-done={done || undefined} className="strike">{task.title}</span>
               </span>
-            )}
-            {/* Al pasar el mouse (o con el foco): etiquetas, clave e IA. */}
-            <span className="hidden shrink-0 items-center gap-2 font-mono text-[11px] text-muted opacity-0 transition-opacity duration-200 group-hover/row:opacity-100 group-focus-within/row:opacity-100 md:flex">
-              {allTags.slice(0, 3).map((t) => <span key={t}>#{t}</span>)}
-              <span>{task.shortId}</span>
-              {aiClient && <span title={`Creada por ${aiClient}`} className="bg-neon px-1 py-0.5 text-[9px] font-bold text-ink">IA</span>}
+              {(hasDetails || when) && (
+                <span className={`mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted lg:flex-nowrap lg:overflow-hidden ${hasDetails ? '' : 'sm:hidden'}`}>
+                  {note && <span>{note}</span>}
+                  {when && <span className={`shrink-0 sm:hidden ${whenTone}`}>{whenText}</span>}
+                  {waiting && (
+                    <span title={`Espera a ${task.blockedBy.map((b) => `${b.shortId} ${b.title}`).join(', ')}`} className="flex min-w-0 items-center gap-1 font-medium text-danger">
+                      <Lock size={13} aria-hidden="true" className="shrink-0" />
+                      <span className="truncate">Espera a {waiting.title}</span>
+                    </span>
+                  )}
+                  {list && (
+                    <span className="flex min-w-0 shrink-0 items-center gap-1.5">
+                      <span aria-hidden="true" className="pui-swatch size-2!" style={{ backgroundColor: list.color ?? undefined }} />
+                      <span className="max-w-40 truncate">{list.isInbox ? 'Bandeja' : list.name}</span>
+                    </span>
+                  )}
+                  {steps.total > 0 && (
+                    <span className="flex shrink-0 items-center gap-1">
+                      <ListChecks size={14} aria-hidden="true" />{steps.done}/{steps.total}<span className="sr-only"> pasos</span>
+                    </span>
+                  )}
+                  {task.recurrence && <span title="Se repite" className="flex shrink-0 items-center"><Repeat size={13} aria-hidden="true" /><span className="sr-only">Se repite</span></span>}
+                  {allTags.slice(0, 3).map((t) => <span key={t} className="shrink-0">#{t}</span>)}
+                  {allTags.length > 3 && <span className="shrink-0">+{allTags.length - 3}</span>}
+                  {aiClient && <span title={`Creada por ${aiClient}`} className="flex shrink-0 items-center gap-1"><Sparkles size={13} aria-hidden="true" /><span className="sr-only">Creada por {aiClient}</span></span>}
+                </span>
+              )}
             </span>
             {otherAssignee && (
               <span className="shrink-0">
-                <Avatar person={otherAssignee} size={20} />
+                <Avatar person={otherAssignee} size={24} />
                 <span className="sr-only">Asignada a {otherAssignee.name || otherAssignee.email}</span>
               </span>
             )}
-            {!compact && meta.kind !== 'none' && (
-              <span className={`flex w-[128px] shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-[12px] max-md:w-auto max-md:max-w-[60%] max-md:font-mono max-md:text-[10px] ${overdue ? 'text-muted max-md:text-danger' : 'text-muted'}`}>
-                {meta.kind === 'list' && <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 max-md:hidden" style={{ backgroundColor: meta.color ?? 'var(--muted)' }} />}
-                <span className="truncate">{metaText}</span>
-                {(note ?? task.dueDate) && <span aria-hidden="true" className="md:hidden">·</span>}
-              </span>
-            )}
-            <span
-              className={`w-[58px] shrink-0 text-right font-mono text-[11px] font-medium max-md:-ml-1 max-md:w-auto max-md:text-left max-md:text-[10px] ${overdue ? 'text-danger' : 'text-muted'}`}
-            >
-              {note ?? (task.dueDate ? formatRowDate(task.dueDate, today) : '')}
-              {overdue && <span className="sr-only"> (vencida)</span>}
-            </span>
-            <span className="w-6 shrink-0 text-right max-md:hidden"><PriorityGlyph priority={priority} /></span>
+            {priority > 0 && !inTrash && <PriorityFlag priority={priority} />}
+            {when && <span className={`max-sm:hidden shrink-0 text-caption ${whenTone}`}>{whenText}</span>}
+            {!when && planned && !done && !inTrash && <CalendarCheck size={16} aria-label="Planeada para hoy" className="shrink-0 text-muted" />}
           </Link>
-          <span className="shrink-0 md:hidden"><PriorityGlyph priority={priority} /></span>
-          {inTrash && (
-            <button
-              type="button" onClick={() => void restore()} disabled={busy} aria-label={`Restaurar "${task.title}"`}
-              className="patio-btn patio-btn-ghost h-[30px] shrink-0 gap-1.5 px-3"
-            >
-              <RotateCcw size={12} strokeWidth={2.4} aria-hidden="true" />
+          {inTrash ? (
+            <button type="button" onClick={() => void restore()} disabled={busy} aria-label={`Restaurar "${task.title}"`} className={button('neutral', 'sm', 'relative')}>
+              <RotateCcw size={15} aria-hidden="true" />
               Restaurar
             </button>
+          ) : (
+            <Menu
+              label={`Acciones de ${task.title}`} title={task.title} align="end" items={menuItems} open={menuOpen} onOpenChange={setMenuOpen}
+              trigger={(props) => (
+                <button {...props} type="button" aria-label={`Más acciones para "${task.title}"`} className={iconButton('sm', 'reveal relative -mr-1')}>
+                  <Ellipsis size={18} aria-hidden="true" />
+                </button>
+              )}
+            />
           )}
         </div>
       </div>
@@ -291,5 +336,5 @@ function TaskItemImpl({
   );
 }
 
-/** Fila de tarea en columnas: estado, título, (lista o pasos), fecha y prioridad, siempre en el mismo lugar. */
+/** Fila de tarea: estado, título con sus datos debajo, prioridad, fecha y el menú «⋯». */
 export const TaskItem = memo(TaskItemImpl);

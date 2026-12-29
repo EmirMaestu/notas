@@ -12,9 +12,7 @@ export function ThemeForm({ current }: { current: ThemePreference }) {
 
   function choose(next: ThemePreference) {
     setValue(next);
-    const root = document.documentElement;
-    if (next === 'system') delete root.dataset.theme;
-    else root.dataset.theme = next;
+    document.documentElement.dataset.theme = next === 'system' ? 'auto' : next;
     startTransition(async () => { await setThemeAction(next); });
   }
 

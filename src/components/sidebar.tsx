@@ -1,99 +1,117 @@
 'use client';
 
-import { Pencil, Trash2, Users, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Ellipsis, ListFilter, Pencil, Plus, Search, Settings, Trash2, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import type { Folder, ListOwner, ListWithRole } from '@/core/lists';
 import type { PublicUser } from '@/core/users';
-import { deleteFolderAction, renameFolderAction } from '@/app/app/actions';
-import { useShell } from './app-shell';
+import { deleteFolderAction } from '@/app/app/actions';
+import { openCommandPalette, useShell } from './app-shell';
 import { Avatar } from './avatar';
+import { BrandMark } from './brand';
 import { ConfirmDialog } from './confirm-dialog';
+import { FolderDialog } from './folder-dialog';
 import { ListDialog } from './list-dialog';
+import { Menu } from './menu';
+import { MAIN_NAV, MORE_NAV, countLabel, isActive, type NavCounts, type NavEntry } from './nav';
 import { useToast } from './toast';
-
-/** La paleta vive en AppShell: se abre con un evento (la barra se renderiza en el servidor). */
-export function openCommandPalette() {
-  window.dispatchEvent(new Event('notas:command'));
-}
-
-export interface SidebarCounts {
-  inbox: number;
-  today: number;
-  review: number;
-}
-
-/** Las cuatro vistas. El resto (Completadas, Novedades, Papelera, Asignadas…) vive en ⌘K. */
-const VIEWS: { href: string; label: string; count?: keyof SidebarCounts; match?: string[] }[] = [
-  { href: '/app/inbox', label: 'Bandeja', count: 'inbox' },
-  { href: '/app/today', label: 'Hoy', count: 'today' },
-  { href: '/app/plan', label: 'Plan', match: ['/app/timeline', '/app/calendar', '/app/milestones'] },
-  { href: '/app/review', label: 'Revisión', count: 'review' },
-];
+import { iconButton } from './ui';
 
 const FOLDERS_KEY = 'notas:carpetas-plegadas';
-const CREAM = 'text-cream';
-const HOVER = 'hover:bg-[rgba(244,243,235,.07)]';
-const REVEAL = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100';
+const MORE_KEY = 'notas:mas-abierto';
 
-function countLabel(n: number): string {
-  return n > 99 ? '99+' : String(n);
+/** Lee o guarda en el navegador; en modo privado simplemente no recuerda. */
+function readStored<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function store(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* modo privado */ }
+}
+
+function NavLink({ entry, pathname, count, className = '' }: { entry: NavEntry; pathname: string; count: number; className?: string }) {
+  const active = isActive(entry, pathname);
+  const id = `nav-${entry.href.split('/').pop()}`;
+  return (
+    <li className={className}>
+      <Link href={entry.href} aria-current={active ? 'page' : undefined} aria-describedby={count > 0 ? id : undefined} className="pui-navitem">
+        <entry.icon aria-hidden="true" />
+        <span className="pui-navitem__label">{entry.label}</span>
+        {count > 0 && (
+          <span aria-hidden="true" className={entry.href === '/app/notices' ? 'pui-count bg-strong! text-strong-fg!' : 'pui-navitem__end'}>{countLabel(count)}</span>
+        )}
+      </Link>
+      {count > 0 && <span id={id} className="sr-only">{count} {entry.unit?.[count === 1 ? 0 : 1]}</span>}
+    </li>
+  );
 }
 
 function ListRow({
-  list, active, count, owner, nested, onEdit, index,
+  list, active, count, owner, nested, onEdit,
 }: {
-  list: ListWithRole; active: boolean; count: number; owner?: ListOwner; nested: boolean; onEdit: () => void; index: number;
+  list: ListWithRole; active: boolean; count: number; owner?: ListOwner; nested?: boolean; onEdit: () => void;
 }) {
-  const href = `/app/list/${list.id}`;
   const isOwner = list.role === 'owner';
   return (
-    <li className="group relative stagger" style={{ '--i': index } as React.CSSProperties}>
+    <li className="group relative">
       <Link
-        href={href} aria-current={active ? 'page' : undefined} data-nav={href}
-        className={`flex h-[30px] items-center gap-2 pr-4 text-[13px] transition-colors duration-150 max-md:h-11 max-md:text-[14px] ${nested ? 'pl-[30px]' : 'pl-4'} ${active ? 'font-semibold text-ink' : `${CREAM} ${HOVER}`}`}
+        href={`/app/list/${list.id}`} aria-current={active ? 'page' : undefined}
+        className={`pui-navitem pui-navitem--sm ${nested ? 'pui-navitem--sub' : ''}`}
       >
-        <span
-          aria-hidden="true" className="h-2 w-2 shrink-0 transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] group-hover:rotate-45"
-          style={{ backgroundColor: list.color ?? 'var(--side-muted)', outline: active ? '1px solid var(--ink)' : 'none' }}
-        />
-        <span className="min-w-0 flex-1 truncate">
+        <span aria-hidden="true" className="pui-swatch mx-1.5" style={{ backgroundColor: list.color ?? undefined }} />
+        <span className="pui-navitem__label">
           {list.name}
-          {list.shared && <span aria-hidden="true"> ⚇</span>}
           {list.shared && <span className="sr-only"> (compartida)</span>}
         </span>
-        {!isOwner && owner && <span aria-hidden="true"><Avatar person={owner} size={18} /></span>}
-        <span aria-hidden="true" className="font-mono text-[10px] opacity-80 transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0">
+        {!isOwner && owner ? <span aria-hidden="true"><Avatar person={owner} size={20} /></span>
+          : list.shared && <Users size={16} aria-hidden="true" className="size-4! text-muted" />}
+        <span aria-hidden="true" className="pui-navitem__end transition-opacity duration-150 group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:mr-9 pointer-coarse:opacity-100!">
           {count > 0 ? countLabel(count) : ''}
         </span>
       </Link>
       <button
         type="button" onClick={onEdit} aria-label={isOwner ? `Editar ${list.name}` : `Miembros de ${list.name}`}
-        className={`absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center transition-opacity duration-150 ${active ? 'text-ink' : 'text-side-muted hover:text-cream'} ${REVEAL}`}
+        className={iconButton('sm', 'reveal absolute right-1.5 top-1/2 -translate-y-1/2')}
       >
-        {isOwner ? <Pencil size={12} aria-hidden="true" /> : <Users size={12} aria-hidden="true" />}
+        {isOwner ? <Pencil size={15} aria-hidden="true" /> : <Users size={15} aria-hidden="true" />}
       </button>
     </li>
   );
 }
 
+function SectionHead({ title, addLabel, onAdd, href }: { title: string; addLabel: string; onAdd?: () => void; href?: string }) {
+  const add = <Plus size={18} aria-hidden="true" />;
+  return (
+    <div className="flex h-10 shrink-0 items-center justify-between pl-3 pr-1.5">
+      <h2 className="text-label text-muted">{title}</h2>
+      {href
+        ? <Link href={href} aria-label={addLabel} title={addLabel} className={iconButton('sm')}>{add}</Link>
+        : <button type="button" onClick={onAdd} aria-label={addLabel} title={addLabel} className={iconButton('sm')}>{add}</button>}
+    </div>
+  );
+}
+
 export function Sidebar({
-  user, lists, folders, owners, counts, listCounts,
+  user, lists, folders, owners, counts, listCounts, views,
 }: {
   user: PublicUser; lists: ListWithRole[]; folders: Folder[]; owners: Record<string, ListOwner>;
-  counts: SidebarCounts; listCounts: Record<string, number>;
+  counts: NavCounts; listCounts: Record<string, number>; views: { id: string; name: string }[];
 }) {
   const { closeDrawer } = useShell();
   const pathname = usePathname();
   const toast = useToast();
   const [dialog, setDialog] = useState<{ list?: ListWithRole } | null>(null);
+  const [folderToRename, setFolderToRename] = useState<Folder | null>(null);
   const [folderToDelete, setFolderToDelete] = useState<Folder | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const inMore = MORE_NAV.some((v) => isActive(v, pathname));
+  const [moreOpen, setMoreOpen] = useState(inMore);
   const [pending, startTransition] = useTransition();
-  const navRef = useRef<HTMLElement>(null);
-  const [indicator, setIndicator] = useState<{ y: number; h: number } | null>(null);
-  const [indicatorReady, setIndicatorReady] = useState(false);
 
   // «Nueva lista» desde ⌘K.
   useEffect(() => {
@@ -107,60 +125,27 @@ export function Sidebar({
   const loose = visible.filter((l) => l.role === 'member' || !l.folderId || !known.has(l.folderId));
   const activeListId = pathname.startsWith('/app/list/') ? pathname.split('/')[3] : null;
 
-  // Carpetas plegadas: lo que el usuario eligió (guardado); si no, abierta solo la que tiene la lista activa.
+  // Lo que el usuario eligió (guardado); si no, con varias carpetas queda abierta solo la de la lista activa.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(FOLDERS_KEY);
-      if (raw) { setCollapsed(JSON.parse(raw) as Record<string, boolean>); return; }
-    } catch { /* modo privado */ }
+    if (readStored<boolean>(MORE_KEY)) setMoreOpen(true);
+    const saved = readStored<Record<string, boolean>>(FOLDERS_KEY);
+    if (saved) { setCollapsed(saved); return; }
     const activeFolder = visible.find((l) => l.id === activeListId)?.folderId;
     setCollapsed(Object.fromEntries(folders.map((f) => [f.id, folders.length > 2 && f.id !== activeFolder])));
     // Solo al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Si se llega a una de esas vistas por otro lado, el grupo se abre para mostrar dónde estás.
+  useEffect(() => { if (inMore) setMoreOpen(true); }, [inMore]);
+
   function toggleFolder(id: string) {
-    setCollapsed((c) => {
-      const next = { ...c, [id]: !c[id] };
-      try { localStorage.setItem(FOLDERS_KEY, JSON.stringify(next)); } catch { /* modo privado */ }
-      return next;
-    });
+    const next = { ...collapsed, [id]: !collapsed[id] };
+    setCollapsed(next);
+    store(FOLDERS_KEY, next);
   }
-
-  // El bloque neón del activo se desliza de un ítem al otro.
-  const activeHref = VIEWS.find((v) => pathname === v.href || v.match?.includes(pathname))?.href
-    ?? (activeListId ? `/app/list/${activeListId}` : null);
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    const el = activeHref ? nav?.querySelector<HTMLElement>(`[data-nav="${activeHref}"]`) : null;
-    if (!nav || !el || el.offsetParent === null) { setIndicator(null); return; }
-    const measure = () => {
-      const a = el.getBoundingClientRect();
-      const b = nav.getBoundingClientRect();
-      setIndicator({ y: a.top - b.top + nav.scrollTop, h: a.height });
-    };
-    measure();
-    // Las carpetas se despliegan con transición: se vuelve a medir al terminar.
-    const t = setTimeout(measure, 320);
-    return () => clearTimeout(t);
-  }, [activeHref, collapsed]);
-  useEffect(() => {
-    if (!indicator || indicatorReady) return;
-    const id = requestAnimationFrame(() => setIndicatorReady(true));
-    return () => cancelAnimationFrame(id);
-  }, [indicator, indicatorReady]);
-
-  function renameFolder(folder: Folder) {
-    const name = prompt('Nuevo nombre de la carpeta', folder.name);
-    if (name && name !== folder.name) {
-      startTransition(async () => {
-        try {
-          const result = await renameFolderAction(folder.id, name);
-          if (!result.ok) toast({ tone: 'error', message: result.error });
-        } catch {
-          toast({ tone: 'error', message: 'No se pudo renombrar la carpeta. Probá de nuevo.' });
-        }
-      });
-    }
+  function toggleMore() {
+    setMoreOpen(!moreOpen);
+    store(MORE_KEY, !moreOpen);
   }
 
   function removeFolder() {
@@ -178,152 +163,122 @@ export function Sidebar({
     });
   }
 
-  const name = user.name || user.email;
-  const settingsActive = pathname === '/app/settings';
-  let row = 0;
+  const row = (l: ListWithRole, nested?: boolean) => (
+    <ListRow
+      key={l.id} list={l} active={l.id === activeListId} count={listCounts[l.id] ?? 0} owner={owners[l.id]} nested={nested}
+      onEdit={() => setDialog({ list: l })}
+    />
+  );
 
   return (
-    <nav
-      ref={navRef}
-      className="relative isolate flex h-full flex-col overflow-y-auto overscroll-contain border-r border-side-line bg-sidebar text-cream"
-      aria-label="Navegación principal"
-    >
-      {indicator && (
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-0 -z-10 bg-neon ${indicatorReady ? 'transition-[transform,height] duration-[460ms] ease-[cubic-bezier(.3,1.2,.5,1)]' : ''}`}
-          style={{ transform: `translateY(${indicator.y}px)`, height: indicator.h }}
-        />
-      )}
-      <div className="flex h-12 shrink-0 items-stretch">
-        <Link
-          href="/app/today"
-          className="group flex flex-1 flex-col justify-center gap-[3px] bg-cream px-3.5 text-ink"
-        >
-          <span className="font-display text-[18px] font-extrabold uppercase leading-none transition-[letter-spacing] duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] group-hover:tracking-[.04em]">Notas</span>
-          <span className="font-mono text-[8px] font-medium leading-none tracking-[.14em]">[ PATIO APPS · 01 ]</span>
+    <nav className="flex min-h-0 flex-1 flex-col" aria-label="Navegación principal">
+      <div className="flex shrink-0 items-center justify-between max-lg:h-16 max-lg:pl-5 max-lg:pr-3">
+        <Link href="/app/today" aria-label="Notas, ir a Hoy" className="pui-brand max-lg:hidden">
+          <BrandMark />
+          <span className="pui-brand__name">Notas</span>
         </Link>
-        <button type="button" onClick={closeDrawer} aria-label="Cerrar menú" className="grid w-12 place-items-center bg-cream text-ink md:hidden">
-          <X size={18} aria-hidden="true" />
+        <p className="text-title lg:hidden">Menú</p>
+        <button type="button" onClick={closeDrawer} aria-label="Cerrar menú" className={iconButton('md', 'pui-iconbtn--neutral lg:hidden')}>
+          <X aria-hidden="true" />
         </button>
       </div>
 
-      <button
-        type="button" onClick={openCommandPalette} aria-label="Buscar o ir a… (⌘K)"
-        className="group mx-3 mb-2 mt-3 flex h-[34px] shrink-0 items-center justify-between border border-[rgba(244,243,235,.3)] px-2.5 text-left text-[12.5px] text-side-muted transition-colors duration-150 hover:border-cream hover:text-cream max-md:h-12 max-md:text-[14px]"
-      >
-        <span>Buscar o ir a…</span>
-        <kbd className="bg-neon px-[5px] py-1 font-mono text-[10px] font-bold leading-none text-ink transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] group-hover:-rotate-6 max-md:hidden">⌘K</kbd>
-      </button>
-
-      <ul className="flex shrink-0 flex-col">
-        {VIEWS.map(({ href, label, count, match }) => {
-          const active = pathname === href || Boolean(match?.includes(pathname));
-          const n = count ? counts[count] : 0;
-          return (
-            <li key={href}>
-              <Link
-                href={href} data-nav={href} aria-current={active ? 'page' : undefined}
-                aria-describedby={n > 0 ? `count-${count}` : undefined}
-                className={`flex h-9 items-center justify-between px-4 font-mono text-[11px] font-medium uppercase leading-none tracking-[.12em] transition-colors duration-150 max-md:h-12 max-md:text-[12px] ${active ? 'font-bold text-ink' : `${CREAM} ${HOVER}`}`}
-              >
-                <span>{label}</span>
-                {n > 0 && <span aria-hidden="true" className="tabular-nums">{countLabel(n)}</span>}
-              </Link>
-              {n > 0 && (
-                <span id={`count-${count}`} className="sr-only">
-                  {n} {count === 'review' ? (n === 1 ? 'para revisar' : 'para revisar') : n === 1 ? 'pendiente' : 'pendientes'}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="mt-3.5 flex shrink-0 items-center justify-between border-t border-side-line py-2 pl-4 pr-2">
-        <h2 className="font-mono text-[10px] font-medium uppercase leading-none tracking-[.12em] text-side-muted">[ Listas ]</h2>
-        <button
-          type="button" onClick={() => setDialog({})} aria-label="Nueva lista"
-          className="grid h-6 w-6 place-items-center font-mono text-[13px] text-side-muted transition-[color,transform] duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] hover:rotate-90 hover:text-neon"
-        >
-          +
+      <div className="pui-side__scroll max-lg:mx-0!">
+        <button type="button" onClick={openCommandPalette} aria-keyshortcuts="Meta+K Control+K" className="search-pill mb-3 mt-1 max-lg:hidden">
+          <Search size={20} aria-hidden="true" />
+          <span className="flex-1 text-left">Buscar</span>
+          <kbd aria-hidden="true" className="pui-kbd">⌘K</kbd>
         </button>
-      </div>
 
-      <div className="flex shrink-0 flex-col pb-3">
-        {folders.map((folder) => {
-          const inFolder = visible.filter((l) => l.role === 'owner' && l.folderId === folder.id);
-          const isCollapsed = Boolean(collapsed[folder.id]);
-          const total = inFolder.reduce((acc, l) => acc + (listCounts[l.id] ?? 0), 0);
-          const hasActive = inFolder.some((l) => l.id === activeListId);
-          return (
-            <div key={folder.id} className="flex flex-col">
-              <div className={`group relative flex h-[30px] items-center pr-2 text-side-muted transition-colors duration-150 max-md:h-11 ${HOVER}`}>
-                <button
-                  type="button" onClick={() => toggleFolder(folder.id)} aria-expanded={!isCollapsed}
-                  className="flex min-w-0 flex-1 items-center gap-[5px] self-stretch pl-8 text-left text-[13px] font-semibold max-md:text-[14px]"
-                >
-                  <span aria-hidden="true" className={`inline-block text-[11px] leading-none transition-transform duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] ${isCollapsed ? '' : 'rotate-90'}`}>▸</span>
-                  <span className={`truncate ${hasActive && isCollapsed ? 'text-cream' : ''}`}>{folder.name}</span>
-                </button>
-                <span className="relative grid h-6 min-w-6 place-items-center">
-                  <span aria-hidden="true" className="font-mono text-[10px] opacity-80 transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0">
-                    {total > 0 ? countLabel(total) : ''}
-                  </span>
-                </span>
-                <span className="absolute right-2 flex">
-                  <button
-                    type="button" onClick={() => renameFolder(folder)} aria-label={`Renombrar ${folder.name}`}
-                    className={`grid h-6 w-6 place-items-center hover:text-cream ${REVEAL}`}
-                  >
-                    <Pencil size={12} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button" onClick={() => setFolderToDelete(folder)} aria-label={`Borrar ${folder.name}`}
-                    className={`grid h-6 w-6 place-items-center hover:text-orange ${REVEAL}`}
-                  >
-                    <Trash2 size={12} aria-hidden="true" />
-                  </button>
-                </span>
-              </div>
-              <div
-                className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.76,0,.24,1)] ${isCollapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'}`}
-                inert={isCollapsed}
-              >
-                {/* Se remonta al abrir: las listas vuelven a entrar escalonadas (y Chrome repinta el texto). */}
-                <ul key={String(isCollapsed)} className="min-h-0 overflow-hidden">
-                  {inFolder.map((l) => (
-                    <ListRow
-                      key={l.id} list={l} active={l.id === activeListId} count={listCounts[l.id] ?? 0} nested
-                      onEdit={() => setDialog({ list: l })} index={row++}
-                    />
-                  ))}
-                </ul>
-              </div>
-            </div>
-          );
-        })}
-        <ul id="sidebar-shared" className="flex flex-col">
-          {loose.map((l) => (
-            <ListRow
-              key={l.id} list={l} active={l.id === activeListId} count={listCounts[l.id] ?? 0} owner={owners[l.id]} nested={false}
-              onEdit={() => setDialog({ list: l })} index={row++}
-            />
+        <ul className="pui-nav">
+          {/* En celular, Hoy, Bandeja y Plan ya están en la barra de abajo. */}
+          {MAIN_NAV.map((v, i) => (
+            <NavLink key={v.href} entry={v} pathname={pathname} count={v.count ? counts[v.count] : 0} className={i < 3 ? 'max-lg:hidden' : ''} />
           ))}
+          <li className="max-lg:hidden">
+            <button type="button" onClick={toggleMore} aria-expanded={moreOpen} aria-controls="nav-mas" className="pui-navitem">
+              <ChevronDown aria-hidden="true" className="pui-caret pui-caret--down size-5.5!" />
+              <span className="pui-navitem__label">{moreOpen ? 'Menos' : 'Más'}</span>
+            </button>
+          </li>
         </ul>
+        <div id="nav-mas" className="pui-fold fold-open-mobile" data-open={moreOpen}>
+          <ul className="pui-nav min-h-0">
+            {MORE_NAV.map((v) => <NavLink key={v.href} entry={v} pathname={pathname} count={v.count ? counts[v.count] : 0} />)}
+          </ul>
+        </div>
+
+        <div className="mt-4">
+          <SectionHead title="Listas" addLabel="Nueva lista" onAdd={() => setDialog({})} />
+          {visible.length === 0 && (
+            <p className="px-3 pb-2 text-caption text-pretty text-muted">Creá una lista por cada proyecto o tema.</p>
+          )}
+          {folders.map((folder) => {
+            const inFolder = visible.filter((l) => l.role === 'owner' && l.folderId === folder.id);
+            const isCollapsed = Boolean(collapsed[folder.id]);
+            const total = inFolder.reduce((acc, l) => acc + (listCounts[l.id] ?? 0), 0);
+            return (
+              <div key={folder.id}>
+                <div className="group relative">
+                  <button type="button" onClick={() => toggleFolder(folder.id)} aria-expanded={!isCollapsed} className="pui-navitem pui-navitem--sm">
+                    <ChevronRight aria-hidden="true" className="pui-caret mx-0.5 size-4.5! text-muted" />
+                    <span className="pui-navitem__label font-semibold">{folder.name}</span>
+                    {isCollapsed && total > 0 && (
+                      <span aria-hidden="true" className="pui-navitem__end transition-opacity duration-150 group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:mr-9 pointer-coarse:opacity-100!">{countLabel(total)}</span>
+                    )}
+                  </button>
+                  <Menu
+                    label={`Opciones de ${folder.name}`} title={folder.name} align="end"
+                    items={() => [
+                      { key: 'rename', label: 'Cambiar nombre', icon: <Pencil size={18} />, onSelect: () => setFolderToRename(folder) },
+                      { key: 'delete', label: 'Borrar carpeta', icon: <Trash2 size={18} />, danger: true, onSelect: () => setFolderToDelete(folder) },
+                    ]}
+                    trigger={(props) => (
+                      <button {...props} type="button" aria-label={`Opciones de ${folder.name}`} className={iconButton('sm', 'reveal absolute right-1.5 top-1/2 -translate-y-1/2')}>
+                        <Ellipsis size={18} aria-hidden="true" />
+                      </button>
+                    )}
+                  />
+                </div>
+                <div className="pui-fold" data-open={!isCollapsed} inert={isCollapsed}>
+                  <ul className="pui-nav min-h-0">{inFolder.map((l) => row(l, true))}</ul>
+                </div>
+              </div>
+            );
+          })}
+          <ul className="pui-nav">{loose.map((l) => row(l))}</ul>
+        </div>
+
+        {views.length > 0 && (
+          <div className="mt-4">
+            <SectionHead title="Vistas guardadas" addLabel="Nueva vista" href="/app/views/new" />
+            <ul className="pui-nav">
+              {views.map((v) => (
+                <li key={v.id}>
+                  <Link href={`/app/views/${v.id}`} aria-current={pathname === `/app/views/${v.id}` ? 'page' : undefined} className="pui-navitem pui-navitem--sm">
+                    <ListFilter aria-hidden="true" className="mx-0.5 size-4.5! text-muted" />
+                    <span className="pui-navitem__label">{v.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
-      <div className="min-h-2 flex-1" />
-      <Link
-        href="/app/settings" aria-current={settingsActive ? 'page' : undefined} title={user.email} aria-label="Configuración"
-        className="group sticky bottom-0 flex h-[46px] shrink-0 items-center gap-2 border-t border-side-line bg-sidebar px-3.5 text-[13px] font-medium max-md:h-[52px]"
-      >
-        <Avatar person={user} size={22} />
-        <span className="min-w-0 flex-1 truncate">{name}</span>
-        <span className={`font-mono text-[10px] font-medium uppercase tracking-[.12em] transition-colors duration-150 ${settingsActive ? 'text-neon' : 'text-side-muted group-hover:text-cream'}`}>
-          Ajustes
-        </span>
-      </Link>
+      <div className="pui-side__foot max-lg:p-3">
+        <Link
+          href="/app/settings" aria-current={pathname === '/app/settings' ? 'page' : undefined} title={user.email}
+          className="pui-navitem h-14 rounded-card!"
+        >
+          <Avatar person={user} size={36} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-label">{user.name || user.email}</span>
+            <span className="block truncate text-caption font-normal text-muted">Configuración</span>
+          </span>
+          <Settings aria-hidden="true" className="size-5! text-muted" />
+        </Link>
+      </div>
 
       {dialog && (
         <ListDialog
@@ -331,6 +286,7 @@ export function Sidebar({
           currentUserId={user.id} onClose={() => setDialog(null)}
         />
       )}
+      {folderToRename && <FolderDialog folder={folderToRename} onClose={() => setFolderToRename(null)} />}
       {folderToDelete && (
         <ConfirmDialog
           title={`¿Borrar la carpeta «${folderToDelete.name}»?`} body="Sus listas quedan sueltas: no se borran."

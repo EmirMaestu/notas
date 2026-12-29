@@ -62,7 +62,7 @@ export function MarkdownEditor({
 
   return (
     <div
-      className="w-full shrink-0 text-body leading-[1.6] text-fg"
+      className="w-full shrink-0 text-body-lg leading-[1.6] lg:text-body text-fg"
       style={minHeight ? ({ '--md-min-h': minHeight } as React.CSSProperties) : undefined}
       // El foco sale del editor (y no va a otra parte de él): se guarda. Es síncrono, así que también corre
       // cuando Esc cierra el detalle justo después.

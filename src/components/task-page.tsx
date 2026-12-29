@@ -179,7 +179,7 @@ export async function TaskPage({
     if (filter.view !== 'trash' && filter.view !== 'completed') {
       stats = [`${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`, overdue ? `${overdue} ${overdue === 1 ? 'vencida' : 'vencidas'}` : ''].filter(Boolean);
     } else {
-      stats = [`${tasks.length} ${tasks.length === 1 ? 'tarea' : 'tareas'}`];
+      stats = tasks.length ? [`${tasks.length} ${tasks.length === 1 ? 'tarea' : 'tareas'}`] : [];
     }
   }
 

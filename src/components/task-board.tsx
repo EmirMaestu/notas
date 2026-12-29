@@ -1,14 +1,14 @@
 'use client';
 
+import { ListChecks, Lock } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import type { TaskState } from '@/core/events';
 import type { TaskWithDetails } from '@/core/tasks';
-import { stepsOf } from '@/lib/format';
+import { formatDueLabel, stepsOf } from '@/lib/format';
 import { setTaskStateAction } from '@/app/app/actions';
 import { Avatar } from './avatar';
-import { GLYPH_LABEL, PriorityGlyph, glyphOf, type Glyph } from './issues/status';
+import { PriorityFlag, StateGlyph, glyphOf, type Glyph } from './issues/status';
 import { DRAG_TYPE } from './task-item';
 import { useToast } from './toast';
 import { SAVE_ERROR, useWorkspace } from './workspace-context';
@@ -20,11 +20,10 @@ const COLUMNS: { glyph: Glyph; label: string; state?: TaskState }[] = [
   { glyph: 'done', label: 'Hecha', state: 'done' },
 ];
 
-/** Tablero por estado (mismo encabezado y mismo control que la lista): arrastrar una tarjeta cambia su estado. */
-export function TaskBoard({ tasks, selectedId }: { tasks: TaskWithDetails[]; selectedId?: string; today: string }) {
+/** Tablero por estado: arrastrar una tarjeta cambia su estado. */
+export function TaskBoard({ tasks, selectedId, today }: { tasks: TaskWithDetails[]; selectedId?: string; today: string }) {
   const toast = useToast();
-  const pathname = usePathname();
-  const { flashIds } = useWorkspace();
+  const { flashIds, taskHref } = useWorkspace();
   const [local, setLocal] = useState<Record<string, Glyph>>({});
   const [over, setOver] = useState<Glyph | null>(null);
 
@@ -32,12 +31,13 @@ export function TaskBoard({ tasks, selectedId }: { tasks: TaskWithDetails[]; sel
     const g = local[t.id] ?? glyphOf(t);
     return g === 'canceled' ? 'done' : g;
   };
+  const forget = (id: string) => setLocal((prev) => { const next = { ...prev }; delete next[id]; return next; });
 
   async function move(id: string, col: (typeof COLUMNS)[number]) {
     const task = tasks.find((t) => t.id === id);
     if (!task || glyphFor(task) === col.glyph) return;
     if (!col.state) {
-      toast({ tone: 'ai', message: 'Una tarea queda bloqueada cuando espera a otra: vinculala desde su detalle (+ Más › Dependencias)' });
+      toast({ tone: 'error', message: 'Una tarea se bloquea cuando espera a otra. Abrila y elegí Más detalles › Dependencias.' });
       return;
     }
     const state = col.state;
@@ -50,16 +50,25 @@ export function TaskBoard({ tasks, selectedId }: { tasks: TaskWithDetails[]; sel
       error = SAVE_ERROR;
     }
     if (error) {
-      setLocal((prev) => { const next = { ...prev }; delete next[id]; return next; });
+      forget(id);
       toast({ tone: 'error', message: error });
     } else {
-      toast({ tone: 'trash', message: `${task.shortId} → ${col.label}`, action: { label: 'Deshacer', onClick: () => void setTaskStateAction(id, task.state) } });
+      toast({
+        tone: 'ok', message: `«${task.title}» pasó a ${col.label}`,
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            forget(id);
+            void setTaskStateAction(id, task.state).then((r) => { if (!r.ok) toast({ tone: 'error', message: r.error }); }, () => toast({ tone: 'error', message: SAVE_ERROR }));
+          },
+        },
+      });
     }
   }
 
   let n = 0;
   return (
-    <div className="grid grid-cols-[repeat(4,minmax(200px,1fr))] gap-3.5 overflow-x-auto pb-4">
+    <div className="scroll-x -mx-4 grid snap-x snap-mandatory scroll-px-4 grid-cols-[repeat(4,minmax(264px,1fr))] gap-3 px-4 pb-4 lg:mx-0 lg:snap-none lg:grid-cols-[repeat(4,minmax(216px,1fr))] lg:px-0">
       {COLUMNS.map((col) => {
         const items = tasks.filter((t) => glyphFor(t) === col.glyph);
         return (
@@ -72,38 +81,45 @@ export function TaskBoard({ tasks, selectedId }: { tasks: TaskWithDetails[]; sel
               const id = e.dataTransfer.getData(DRAG_TYPE);
               if (id) { e.preventDefault(); void move(id, col); }
             }}
-            className={`flex min-h-[50vh] flex-col transition-[outline-color] duration-200 ${over === col.glyph ? 'outline-2 outline-offset-4 outline-dashed outline-fg' : 'outline-transparent'}`}
+            className={`flex min-h-[50vh] snap-start flex-col rounded-card p-2 transition-colors duration-150 ${over === col.glyph ? 'bg-tint' : 'bg-sunken'}`}
           >
-            <h2 className="flex items-baseline gap-2 border-b border-fg pb-2">
-              <span className="font-display text-[16px] font-bold uppercase leading-none">{col.label}</span>
-              <span className="meta-10 text-muted">{items.length}</span>
+            <h2 className="flex min-h-10 items-center gap-2 px-2">
+              <StateGlyph glyph={col.glyph} size={18} />
+              <span className="text-label">{col.label}</span>
+              <span className="ml-auto text-caption text-muted">{items.length}</span>
             </h2>
-            <div className="mt-2.5 flex flex-col gap-2">
+            <div className="mt-1 flex flex-col gap-2">
               {items.map((t) => {
                 const g = glyphFor(t);
                 const steps = stepsOf(t);
-                const sub = [t.shortId, g === 'blocked' && t.blockedBy[0] ? `espera a ${t.blockedBy[0].shortId}` : steps.total ? `Pasos ${steps.done}/${steps.total}` : '']
-                  .filter(Boolean).join(' · ');
+                const waiting = g === 'blocked' ? t.blockedBy[0] : undefined;
+                const overdue = g !== 'done' && t.dueDate !== null && t.dueDate < today;
                 return (
                   <Link
-                    key={t.id} href={`${pathname}?m=board&t=${t.id}`} scroll={false} draggable data-task-link={t.id}
+                    key={t.id} href={taskHref(t.id)} scroll={false} draggable data-task-link={t.id}
                     onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, t.id); e.dataTransfer.effectAllowed = 'move'; }}
-                    title={GLYPH_LABEL[g]}
-                    className={`stagger block border bg-surface px-3 py-2.5 transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(.3,1.4,.5,1)] hover:-translate-y-0.5 hover:-rotate-[.6deg] hover:border-fg hover:shadow-[3px_3px_0_var(--shadow-color)] focus-visible:outline-2 focus-visible:outline-fg ${t.id === selectedId ? 'border-fg shadow-[3px_3px_0_var(--shadow-color)]' : 'border-line'} ${flashIds.has(t.id) ? 'animate-destello' : ''}`}
+                    className={`board-card stagger ${flashIds.has(t.id) ? 'row-flash' : ''}`} data-selected={t.id === selectedId || undefined}
                     style={{ '--i': n++ } as React.CSSProperties}
                   >
-                    <span className={`block text-[13px] leading-[1.35] ${g === 'done' ? 'text-muted' : ''}`}><span data-done={g === 'done' || undefined} className="strike-wipe">{t.title}</span></span>
-                    <span className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[10px] font-medium text-muted">
-                      <span className="min-w-0 truncate">{sub}</span>
-                      <span className="flex items-center gap-1.5">
-                        {t.assignee && <Avatar person={t.assignee} size={18} />}
-                        <PriorityGlyph priority={t.priority} />
+                    <span className={`block text-body-lg font-medium [overflow-wrap:anywhere] ${g === 'done' ? 'text-muted line-through' : ''}`}>{t.title}</span>
+                    {waiting && (
+                      <span className="mt-1.5 flex items-center gap-1 text-caption font-medium text-danger">
+                        <Lock size={13} aria-hidden="true" className="shrink-0" /><span className="truncate">Espera a {waiting.title}</span>
+                      </span>
+                    )}
+                    <span className="mt-2.5 flex min-h-5 items-center gap-2.5 text-caption text-muted">
+                      <span className="shrink-0">{t.shortId}</span>
+                      {steps.total > 0 && <span className="flex items-center gap-1"><ListChecks size={14} aria-hidden="true" />{steps.done}/{steps.total}<span className="sr-only"> pasos</span></span>}
+                      {t.dueDate && g !== 'done' && <span className={overdue ? 'font-semibold text-danger' : ''}>{formatDueLabel(t.dueDate, today)}</span>}
+                      <span className="ml-auto flex items-center gap-2">
+                        <PriorityFlag priority={t.priority} size={14} />
+                        {t.assignee && <Avatar person={t.assignee} size={20} />}
                       </span>
                     </span>
                   </Link>
                 );
               })}
-              {items.length === 0 && <p className="meta-10 border border-dashed border-line px-2 py-6 text-center text-muted">Soltá acá</p>}
+              {items.length === 0 && <p className="px-2 py-6 text-center text-caption text-muted">{col.state ? 'Arrastrá una tarea acá' : 'Nada bloqueado'}</p>}
             </div>
           </section>
         );

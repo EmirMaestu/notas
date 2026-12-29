@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition } from 'react';
 import {
   checkPushSubscriptionAction, deletePushSubscriptionAction, savePushSubscriptionAction, sendTestNotificationAction,
 } from '@/app/app/actions';
+import { SaveStatus, type SaveMessage } from './setting-row';
+import { button } from './ui';
 
 type Support = 'checking' | 'unsupported' | 'ios-install' | 'denied' | 'ready';
 
@@ -46,7 +48,7 @@ export function PushDevice({ publicKey, devices: initialDevices }: { publicKey: 
   const [support, setSupport] = useState<Support>('checking');
   const [subscribed, setSubscribed] = useState(false);
   const [devices, setDevices] = useState(initialDevices);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<SaveMessage>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => setDevices(initialDevices), [initialDevices]);
@@ -146,10 +148,10 @@ export function PushDevice({ publicKey, devices: initialDevices }: { publicKey: 
     });
   }
 
-  const short = !publicKey ? 'no configurados'
-    : support === 'checking' ? 'revisando…'
-    : support === 'ready' ? (subscribed ? 'activados' : 'desactivados')
-    : support === 'denied' ? 'bloqueados' : 'no disponibles';
+  const short = !publicKey ? 'Sin configurar'
+    : support === 'checking' ? 'Revisando'
+    : support === 'ready' ? (subscribed ? 'Activados' : 'Desactivados')
+    : support === 'denied' ? 'Bloqueados' : 'No disponibles';
   const help = !publicKey
     ? 'Las notificaciones no están configuradas en este servidor: faltan las claves VAPID.'
     : support === 'ios-install' ? 'En iPhone y iPad, primero agregá Notas a la pantalla de inicio (Compartir → «Agregar a inicio») y abrila desde ese ícono.'
@@ -158,35 +160,36 @@ export function PushDevice({ publicKey, devices: initialDevices }: { publicKey: 
     : null;
 
   return (
-    <div className="flex flex-col gap-1 pb-2">
-      <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="min-w-0 flex-1 text-[15px]">
-          Este dispositivo: <span className={subscribed ? 'font-semibold' : ''}>{short}</span>
-          {devices > 0 && <span className="meta-10 ml-2 text-muted">[ {devices === 1 ? '1 dispositivo' : `${devices} dispositivos`} ]</span>}
-        </p>
-        <button
-          type="button" onClick={sendTest} disabled={!publicKey || devices === 0 || pending} aria-label="Enviar prueba"
-          className="patio-btn patio-btn-ghost h-8 px-3.5"
-        >
-          Probar
-        </button>
-        {subscribed ? (
-          <button type="button" onClick={disable} disabled={pending} aria-label="Desactivar en este dispositivo" className="patio-btn h-8 px-4">
-            Desactivar
+    <div>
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <p className="flex flex-wrap items-center gap-2 text-body-lg font-medium">
+            En este dispositivo
+            <span className={`pui-badge ${subscribed ? 'pui-badge--ok' : ''}`}>{short}</span>
+          </p>
+          <p className="text-body text-pretty text-muted">
+            {help ?? (devices === 0 ? 'Todavía no hay dispositivos con avisos.' : devices === 1 ? 'Hay 1 dispositivo con avisos.' : `Hay ${devices} dispositivos con avisos.`)}
+          </p>
+        </div>
+        <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+          <button type="button" onClick={sendTest} disabled={!publicKey || devices === 0 || pending} aria-label="Enviar prueba" className={button('ghost')}>
+            Enviar prueba
           </button>
-        ) : (
-          <button
-            type="button" onClick={enable} disabled={!publicKey || support !== 'ready' || pending} aria-label="Activar en este dispositivo"
-            className="patio-btn patio-btn-solid h-8 px-4"
-          >
-            Activar
-          </button>
-        )}
+          {subscribed ? (
+            <button type="button" onClick={disable} disabled={pending} aria-label="Desactivar en este dispositivo" className={button('neutral')}>
+              Desactivar
+            </button>
+          ) : (
+            <button
+              type="button" onClick={enable} disabled={!publicKey || support !== 'ready' || pending} aria-label="Activar en este dispositivo"
+              className={button('secondary')}
+            >
+              Activar
+            </button>
+          )}
+        </div>
       </div>
-      {help && <p className="max-w-[52ch] text-[13px] text-pretty text-muted">{help}</p>}
-      <span role="status" className={`meta-10 ${message?.ok === false ? 'text-danger' : 'text-muted'} ${pending || message ? '' : 'hidden'}`}>
-        {pending ? 'Un momento…' : message?.text}
-      </span>
+      <SaveStatus pending={pending} message={message} busyText="Un momento…" />
     </div>
   );
 }

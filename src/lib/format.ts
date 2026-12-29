@@ -15,41 +15,37 @@ function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 }
 
-function dayMonth(iso: string): string {
-  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-}
-
 const dayNumber = (iso: string) => Number(iso.slice(8, 10));
 const monthIndex = (iso: string) => Number(iso.slice(5, 7)) - 1;
 
-/** "Hoy", "Mañana", "Ayer" o "Jueves 08/10" (con año si no es el actual). Para encabezados de grupo. */
+/** El año solo hace falta si la fecha está a más de medio año: «10 ene» en diciembre no se confunde. */
+const farYear = (diff: number, iso: string) => (Math.abs(diff) > 180 ? ` ${iso.slice(0, 4)}` : '');
+
+/** "Hoy", "Mañana", "Ayer" o "Jueves 8 oct" (con año si está lejos). Para encabezados de grupo. */
 function relativeDayLabel(day: string, today: string): string {
   const diff = daysBetween(today, day);
   if (diff === 0) return 'Hoy';
   if (diff === 1) return 'Mañana';
   if (diff === -1) return 'Ayer';
-  const year = day.slice(0, 4) !== today.slice(0, 4) ? `/${day.slice(0, 4)}` : '';
-  return `${LONG_DAYS[dayOfWeek(day)]} ${dayMonth(day)}${year}`;
+  return `${LONG_DAYS[dayOfWeek(day)]} ${formatDayMonth(day)}${farYear(diff, day)}`;
 }
 
-/** "Hoy", "Mañana", "Ayer", día corto si cae en los próximos 6 días, o dd/mm[/aaaa]. Fecha de la fila. */
+/** "Hoy", "Mañana", "Ayer", día corto si cae en los próximos 6 días, o "20 oct" (con año si está lejos). Fecha de la fila. */
 export function formatDueLabel(dueDate: string, today: string): string {
   const diff = daysBetween(today, dueDate);
   if (diff === 0) return 'Hoy';
   if (diff === 1) return 'Mañana';
   if (diff === -1) return 'Ayer';
   if (diff > 1 && diff < 7) return SHORT_DAYS[dayOfWeek(dueDate)];
-  if (dueDate.slice(0, 4) !== today.slice(0, 4)) return `${dayMonth(dueDate)}/${dueDate.slice(0, 4)}`;
-  return dayMonth(dueDate);
+  return `${formatDayMonth(dueDate)}${farYear(diff, dueDate)}`;
 }
 
-/** Chip del agregado rápido: "Hoy", "Mañana" o "Lun 12/10" (con año si no es el actual). */
+/** Chip del agregado rápido: "Hoy", "Mañana" o "Lun 12 oct" (con año si está lejos). */
 export function formatChipDate(dueDate: string, today: string): string {
   const diff = daysBetween(today, dueDate);
   if (diff === 0) return 'Hoy';
   if (diff === 1) return 'Mañana';
-  const year = dueDate.slice(0, 4) !== today.slice(0, 4) ? `/${dueDate.slice(0, 4)}` : '';
-  return `${SHORT_DAYS[dayOfWeek(dueDate)]} ${dayMonth(dueDate)}${year}`;
+  return `${SHORT_DAYS[dayOfWeek(dueDate)]} ${formatDayMonth(dueDate)}${farYear(diff, dueDate)}`;
 }
 
 /** Píldora de fecha del detalle: "Hoy, 10 oct", "Jue, 15 oct", "Mar, 5 ene 2027". */
@@ -99,10 +95,10 @@ export function localTime(date: Date, timeZone: string): string {
 
 /** "02/10" en la zona del usuario. */
 export function formatShortDate(date: Date, timeZone: string): string {
-  return dayMonth(localDate(date, timeZone));
+  return formatDayMonth(localDate(date, timeZone));
 }
 
-/** "hace un momento", "hace 5 min", "hace 2 h", "hace 3 días" (hasta 29); después "el 31/08". */
+/** "hace un momento", "hace 5 min", "hace 2 h", "hace 3 días" (hasta 29); después "el 31 ago". */
 export function formatAgo(date: Date, now: Date, timeZone: string): string {
   const ms = Math.max(0, now.getTime() - date.getTime());
   if (ms < MINUTE) return 'hace un momento';
@@ -172,20 +168,16 @@ export function createdViaClient(createdVia: string | null): string | null {
   return createdVia?.startsWith('mcp:') ? createdVia.slice(4) : null;
 }
 
-/** Fecha de la columna de la fila: «HOY», «AYER», «MAÑANA», «LUN 07» en la semana, o «07/12». */
-export function formatRowDate(dueDate: string, today: string): string {
-  const diff = daysBetween(today, dueDate);
-  if (diff === 0) return 'HOY';
-  if (diff === -1) return 'AYER';
-  if (diff === 1) return 'MAÑANA';
-  if (Math.abs(diff) < 7) return `${SHORT_DAYS[dayOfWeek(dueDate)].toUpperCase().slice(0, 3)} ${dueDate.slice(8, 10)}`;
-  if (dueDate.slice(0, 4) !== today.slice(0, 4)) return `${dayMonth(dueDate)}/${dueDate.slice(2, 4)}`;
-  return dayMonth(dueDate);
+/** «28 dic». */
+export function formatDayMonth(iso: string): string {
+  return `${dayNumber(iso)} ${SHORT_MONTHS[monthIndex(iso)]}`;
 }
 
-/** «miércoles 09/12» para el encabezado de Hoy. */
-export function formatHeaderDay(iso: string): string {
-  return `${LONG_DAYS[dayOfWeek(iso)].toLowerCase()} ${dayMonth(iso)}`;
+/** «4 al 10 ene», «28 dic al 24 ene»; con el año del final si no es el actual. */
+export function formatRange(from: string, to: string, today: string): string {
+  const start = from.slice(0, 7) === to.slice(0, 7) ? String(dayNumber(from)) : formatDayMonth(from);
+  const year = to.slice(0, 4) !== today.slice(0, 4) ? ` ${to.slice(0, 4)}` : '';
+  return `${start} al ${formatDayMonth(to)}${year}`;
 }
 
 /** Pasos de una tarea: checklist + hijas. */

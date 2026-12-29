@@ -16,8 +16,8 @@ test('notificaciones: /sw.js, recordatorio en el detalle y preferencias en Confi
   await page.getByLabel('Nueva tarea').fill('Pagar la luz');
   await page.getByLabel('Nueva tarea').press('Enter');
   await page.getByRole('link', { name: /Pagar la luz/ }).click();
-  // El recordatorio está en «+ Más» hasta que tiene valor.
-  await page.getByRole('button', { name: '+ Más' }).click();
+  // El recordatorio está en «Más detalles» hasta que tiene valor.
+  await page.getByRole('button', { name: 'Más detalles' }).click();
   await page.getByRole('menuitem', { name: 'Recordatorio' }).click();
   const reminder = page.getByLabel('Recordatorio', { exact: true });
   await expect(reminder).toBeEnabled();

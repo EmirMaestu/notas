@@ -4,7 +4,7 @@ import { listTasks } from '@/core/tasks';
 import { getDb } from '@/db';
 import { requireUser } from '@/lib/auth';
 import { PageFrame } from '@/components/pages/page-frame';
-import { MilestoneBoard } from '@/components/pages/milestone-board';
+import { MilestoneBoard, NewMilestoneButton } from '@/components/pages/milestone-board';
 
 export default async function MilestonesPage() {
   const user = await requireUser();
@@ -19,8 +19,9 @@ export default async function MilestonesPage() {
   const late = milestones.filter((m) => m.dueDate && m.dueDate < today && m.progress < 100).length;
   return (
     <PageFrame
-      title="Hitos" meta="Entregas con fecha que agrupan tareas de cualquier lista"
-      stats={[{ label: `${milestones.length} hitos` }, ...(late ? [{ label: `${late} atrasados`, late: true }] : [])]}
+      title="Hitos" meta="Entregas con fecha que juntan tareas de cualquier lista"
+      actions={<NewMilestoneButton />}
+      stats={late ? [{ label: late === 1 ? '1 atrasado' : `${late} atrasados`, late: true }] : []}
     >
       <MilestoneBoard milestones={withTasks} today={today} />
     </PageFrame>

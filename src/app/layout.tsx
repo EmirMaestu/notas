@@ -1,21 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import localFont from 'next/font/local';
 import { cookies } from 'next/headers';
 import { THEME_COOKIE, parseTheme } from '@/lib/theme';
+// Inter va en el repo (OFL, variable): el build no depende de Google Fonts. Se importa desde acá para que se resuelvan sus rutas.
+import '../patio-ui/css/fonts.css';
 import './globals.css';
-
-// Tipografías de Patio Apps: Phudu (títulos), Geist (lectura) y Geist Mono (metadatos, IDs, fechas).
-// Van en el repo (OFL, subset latino, variables): el build no depende de Google Fonts, que desde el servidor
-// puede devolver URLs sin extensión y romper next/font/google.
-const phudu = localFont({ src: './fonts/phudu-latin.woff2', variable: '--font-phudu', weight: '600 800', display: 'swap' });
-const geist = localFont({
-  src: './fonts/geist-latin.woff2', variable: '--font-geist', weight: '400 700', display: 'swap',
-  fallback: ['system-ui', 'sans-serif'],
-});
-const geistMono = localFont({
-  src: './fonts/geist-mono-latin.woff2', variable: '--font-geist-mono', weight: '400 700', display: 'swap',
-  fallback: ['ui-monospace', 'monospace'],
-});
 
 // Los íconos (favicon.ico, icon.svg, apple-icon.png) y el manifest salen de los archivos de src/app.
 export const metadata: Metadata = {
@@ -27,9 +15,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // Usa toda la pantalla en iPhone; las barras respetan env(safe-area-inset-*).
+  viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F4F3EB' },
-    { media: '(prefers-color-scheme: dark)', color: '#0F1513' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#11140f' },
   ],
 };
 
@@ -37,11 +27,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // El tema manual llega en la cookie: se resuelve en el servidor para no parpadear al cargar.
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
-    <html
-      lang="es" data-theme={theme === 'system' ? undefined : theme}
-      className={`${phudu.variable} ${geist.variable} ${geistMono.variable}`}
-    >
-      <body className="font-sans antialiased">{children}</body>
+    <html lang="es" data-theme={theme === 'system' ? 'auto' : theme}>
+      <body>{children}</body>
     </html>
   );
 }

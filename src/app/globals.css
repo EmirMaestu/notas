@@ -1,546 +1,197 @@
 @import "tailwindcss";
+/* La base visual común de Patio (tokens y componentes .pui-*). No se edita: se reemplaza entera. Ver src/patio-ui/GUIA.md. */
+@import "../patio-ui/css/tailwind.css";
 
-/* ---------- Tokens del diseño Patio Apps (claro = crema por defecto) ---------- */
-:root {
-  color-scheme: light;
-  --bg: #F4F3EB;
-  --surface: #FFFEF8;
-  --ficha: #F5F0E3;
-  --ficha-2: #E9E2C8;
-  --sidebar: #0F1513;
-  --side-line: rgba(244, 243, 235, .14);
-  --side-muted: #A4AEA8;
-  --fg: #0F1513;
-  --muted: #56605B;
-  --border: rgba(15, 21, 19, .15);
-  --border-soft: rgba(15, 21, 19, .08);
-  --hover: rgba(15, 21, 19, .05);
-  --selected: #E9E2C8;
-  --accent: #245535;
-  --accent-hover: #1B4229;
-  --accent-fg: #FFFEF8;
-  --ink: #0F1513;
-  --cream: #F4F3EB;
-  --neon: #68F12B;
-  --lime: #C4FF6B;
-  --amber: #FAB700;
-  --orange: #F65500;
-  --danger: #B92B1B;
-  --danger-bg: #F6E1DC;
-  --p-high: #B03E00;
-  --p-med: #8A6400;
-  --p-low: #245535;
-  --p-none: #56605B;
-  --st-prog: #9A6F00;
-  --st-rev: #236C3C;
-  --done-bg: #245535;
-  --done-fg: #FFFEF8;
-  --skeleton: #E9E2C8;
-  --scrim: rgba(15, 21, 19, .5);
-  --av-1: #C4FF6B;
-  --av-2: #FAB700;
-  --av-3: #9CC2FF;
-  --av-4: #FFB59C;
-  --av-5: #B79CFF;
-  --av-6: #7FE3C4;
-  --av-fg: #0F1513;
-  --toast-bg: #0F1513;
-  --toast-fg: #F4F3EB;
-  --toast-accent: #68F12B;
-  --toast-danger: #FF8A73;
-  --shadow-color: #0F1513;
-  --shadow: 3px 3px 0 var(--shadow-color);
-  --shadow-lg: 5px 5px 0 var(--shadow-color);
-}
+/* Lo que sigue es solo lo propio de Notas, siempre sobre los tokens del kit: ningún color suelto en el código. */
 
-/* Oscuro = la versión tinta de Patio. Sigue al sistema salvo que se haya elegido "claro". */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #0F1513;
-    --surface: #1B2625;
-    --ficha: #1B2625;
-    --ficha-2: #263331;
-    --sidebar: #0A0F0D;
-    --fg: #F4F3EB;
-    --muted: #A4AEA8;
-    --border: rgba(244, 243, 235, .16);
-    --border-soft: rgba(244, 243, 235, .09);
-    --hover: rgba(244, 243, 235, .06);
-    --selected: #263331;
-    --accent: #C4FF6B;
-    --accent-hover: #D6FF96;
-    --accent-fg: #0F1513;
-    --danger: #FF7A66;
-    --danger-bg: #3A1E19;
-    --p-high: #FF8A4C;
-    --p-med: #FAB700;
-    --p-low: #C4FF6B;
-    --p-none: #A4AEA8;
-    --st-prog: #FAB700;
-    --st-rev: #C4FF6B;
-    --done-bg: #68F12B;
-    --done-fg: #0F1513;
-    --skeleton: #263331;
-    --scrim: rgba(0, 0, 0, .65);
-    --toast-bg: #F4F3EB;
-    --toast-fg: #0F1513;
-    --toast-accent: #245535;
-    --toast-danger: #B92B1B;
-    --shadow-color: #000;
-  }
-}
-
-/* Oscuro elegido a mano en Configuración (cookie notas-theme → data-theme en <html>). */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0F1513;
-  --surface: #1B2625;
-  --ficha: #1B2625;
-  --ficha-2: #263331;
-  --sidebar: #0A0F0D;
-  --fg: #F4F3EB;
-  --muted: #A4AEA8;
-  --border: rgba(244, 243, 235, .16);
-  --border-soft: rgba(244, 243, 235, .09);
-  --hover: rgba(244, 243, 235, .06);
-  --selected: #263331;
-  --accent: #C4FF6B;
-  --accent-hover: #D6FF96;
-  --accent-fg: #0F1513;
-  --danger: #FF7A66;
-  --danger-bg: #3A1E19;
-  --p-high: #FF8A4C;
-  --p-med: #FAB700;
-  --p-low: #C4FF6B;
-  --p-none: #A4AEA8;
-  --st-prog: #FAB700;
-  --st-rev: #C4FF6B;
-  --done-bg: #68F12B;
-  --done-fg: #0F1513;
-  --skeleton: #263331;
-  --scrim: rgba(0, 0, 0, .65);
-  --toast-bg: #F4F3EB;
-  --toast-fg: #0F1513;
-  --toast-accent: #245535;
-  --toast-danger: #B92B1B;
-  --shadow-color: #000;
-}
-
-/* ---------- Tokens → utilidades de Tailwind ---------- */
+/* ---------- Roles → utilidades de Tailwind ----------
+   Apuntan directo a los tokens del kit para que también cambien adentro de una tarjeta bosque. */
 @theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-sidebar: var(--sidebar);
-  --color-fg: var(--fg);
-  --color-muted: var(--muted);
-  --color-line: var(--border);
-  --color-hover: var(--hover);
-  --color-selected: var(--selected);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-fg: var(--accent-fg);
-  --color-danger: var(--danger);
-  --color-danger-bg: var(--danger-bg);
-  --color-p-high: var(--p-high);
-  --color-p-med: var(--p-med);
-  --color-p-low: var(--p-low);
-  --color-p-none: var(--p-none);
-  --color-skeleton: var(--skeleton);
-  --color-scrim: var(--scrim);
-  --color-av-fg: var(--av-fg);
-  --color-toast-bg: var(--toast-bg);
-  --color-toast-fg: var(--toast-fg);
-  --color-toast-accent: var(--toast-accent);
-  --color-toast-danger: var(--toast-danger);
-  --color-ficha: var(--ficha);
-  --color-ficha-2: var(--ficha-2);
-  --color-line-soft: var(--border-soft);
-  --color-ink: var(--ink);
-  --color-cream: var(--cream);
-  --color-neon: var(--neon);
-  --color-lime: var(--lime);
-  --color-amber: var(--amber);
-  --color-orange: var(--orange);
-  --color-st-prog: var(--st-prog);
-  --color-st-rev: var(--st-rev);
-  --color-done: var(--done-bg);
-  --color-done-fg: var(--done-fg);
-  --color-side-line: var(--side-line);
-  --color-side-muted: var(--side-muted);
-  --shadow-card: var(--shadow);
-  --shadow-pop: var(--shadow-lg);
-  --font-sans: var(--font-geist), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-phudu), var(--font-geist), sans-serif;
-}
+  --color-bg: var(--pui-bg);
+  --color-surface: var(--pui-surface);
+  --color-sunken: var(--pui-bg-soft);
+  --color-fog: var(--pui-fog);
+  --color-hover: var(--pui-hover);
+  --color-active: var(--pui-press);
+  --color-fg: var(--pui-fg);
+  --color-soft: var(--pui-fg-2);
+  --color-muted: var(--pui-fg-3);
+  --color-line: var(--pui-line);
+  --color-line-strong: var(--pui-line-strong);
+  --color-accent: var(--pui-ink);
+  --color-strong: var(--pui-ink);
+  --color-strong-fg: var(--pui-on-ink);
+  --color-tint: var(--pui-mist);
+  --color-tint-fg: var(--pui-on-mist);
+  --color-danger: var(--pui-danger);
+  --color-danger-bg: var(--pui-danger-soft);
+  --color-danger-fg: var(--pui-on-danger-soft);
+  --color-warn-bg: var(--pui-warn-soft);
+  --color-warn-fg: var(--pui-on-warn-soft);
+  --font-sans: var(--pui-font);
+  --radius-field: var(--pui-r-sm);
+  --radius-card: var(--pui-r-md);
+  --radius-panel: var(--pui-r-lg);
 
-@theme {
-  /* Radios: 5 chip · 6 etiqueta · 7 píldora · 8 nav/botón chico · 9 input/botón · 10 fila · 12 tarjeta · 16 diálogo */
-  /* Patio: esquinas rectas (0–2 px) en paneles y filas; píldoras de verdad en botones y selectores. */
-  --radius-chip: 999px;
-  --radius-tag: 999px;
-  --radius-pill: 999px;
-  --radius-nav: 0px;
-  --radius-input: 2px;
-  --radius-row: 0px;
-  --radius-card: 2px;
-  --radius-dialog: 2px;
-
-  /* Escala tipográfica: Phudu (títulos), Geist (lectura), Geist Mono (meta). */
-  --text-poster: 76px;
-  --text-poster--line-height: .82;
-  --text-poster--font-weight: 800;
-  --text-display: 30px;
-  --text-display--line-height: .95;
-  --text-display--font-weight: 700;
-  --text-h3: 18px;
-  --text-h3--line-height: 1;
-  --text-h3--font-weight: 700;
-  --text-title: 20px;
-  --text-title--line-height: 1.3;
-  --text-title--letter-spacing: -0.01em;
+  /* Escala del kit con el nombre del rol. */
+  --text-title: var(--pui-text-xl);
+  --text-title--line-height: var(--pui-lead-xl);
+  --text-title--letter-spacing: -.018em;
   --text-title--font-weight: 600;
-  --text-mono-meta: 10px;
-  --text-mono-meta--line-height: 1;
-  --text-mono-meta--letter-spacing: .12em;
-  --text-mono-meta--font-weight: 500;
-  --text-mono-id: 11px;
-  --text-mono-id--line-height: 1;
-  --text-mono-id--font-weight: 500;
-  --text-heading: 18px;
-  --text-heading--line-height: 1.3;
-  --text-heading--letter-spacing: -0.02em;
-  --text-heading--font-weight: 800;
-  --text-body: 14px;
-  --text-body--line-height: 1.45;
-  --text-body-sm: 13.5px;
-  --text-body-sm--line-height: 1.55;
-  --text-caption: 12.5px;
-  --text-caption--line-height: 1.4;
-  --text-meta: 12px;
-  --text-meta--line-height: 1.4;
-  --text-overline: 11.5px;
-  --text-overline--line-height: 1.4;
-  --text-overline--letter-spacing: .08em;
-  --text-overline--font-weight: 700;
+  --text-heading: var(--pui-text-lg);
+  --text-heading--line-height: var(--pui-lead-lg);
+  --text-heading--letter-spacing: -.014em;
+  --text-heading--font-weight: 600;
+  --text-body-lg: var(--pui-text-md);
+  --text-body-lg--line-height: var(--pui-lead-md);
+  --text-body-lg--letter-spacing: -.011em;
+  --text-body: var(--pui-text-sm);
+  --text-body--line-height: var(--pui-lead-sm);
+  --text-body--letter-spacing: -.006em;
+  --text-label: var(--pui-text-sm);
+  --text-label--line-height: var(--pui-lead-sm);
+  --text-label--letter-spacing: -.006em;
+  --text-label--font-weight: 600;
+  --text-caption: var(--pui-text-sm);
+  --text-caption--line-height: var(--pui-lead-sm);
+  --text-caption--letter-spacing: -.006em;
+  --text-tiny: var(--pui-text-xs);
+  --text-tiny--line-height: var(--pui-lead-xs);
 
-  /* Curvas de Patio: cortina (paneles, títulos), barrido (subrayados, tachado), rebote (stickers, botones, check). */
-  --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --ease-spring: cubic-bezier(.3, 1.4, .5, 1);
-  --ease-curtain: cubic-bezier(.76, 0, .24, 1);
-  --ease-wipe: cubic-bezier(.65, 0, .35, 1);
-
-  /* Animaciones (curvas escritas a mano: las variables de @theme sin usar pueden no emitirse). */
-  --animate-fade-in: notas-fade-in 220ms cubic-bezier(.2, .8, .2, 1) both;
-  --animate-rise: notas-rise 420ms cubic-bezier(.2, .8, .2, 1) both;
-  --animate-title: notas-title 640ms cubic-bezier(.76, 0, .24, 1) both;
-  --animate-panel-in: notas-panel-in 420ms cubic-bezier(.76, 0, .24, 1) both;
-  --animate-screen-in: notas-screen-in 380ms cubic-bezier(.76, 0, .24, 1) both;
-  --animate-toast-in: notas-toast-in 380ms cubic-bezier(.3, 1.4, .5, 1) both;
-  --animate-sticker: notas-sticker 520ms cubic-bezier(.3, 1.4, .5, 1) both;
-  --animate-pop: notas-pop 420ms cubic-bezier(.3, 1.4, .5, 1) both;
-  --animate-pop-in: notas-pop-in 300ms cubic-bezier(.3, 1.4, .5, 1) both;
-  --animate-curtain: notas-curtain 380ms cubic-bezier(.76, 0, .24, 1) both;
-  --animate-skeleton: notas-pulse 1.4s ease-in-out infinite alternate;
+  --ease-out: var(--pui-ease);
+  --animate-fade-in: pui-fade var(--pui-t-2) both;
+  --animate-rise: pui-rise var(--pui-t-3) var(--pui-ease) both;
+  --animate-panel-in: notas-panel-in var(--pui-t-3) var(--pui-ease) both;
+  --animate-screen-in: pui-side-in var(--pui-t-3) var(--pui-ease) both;
 }
 
-/* ---------- Keyframes (sin capa: las de movimiento reducido, más abajo, ganan) ---------- */
-@keyframes notas-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-/* Entrada escalonada: cada elemento pone su índice en --i (tope de 14 para que una lista larga no tarde). */
-@keyframes notas-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-/* Titulares: entran con una cortina de abajo hacia arriba. */
-@keyframes notas-title {
-  from { clip-path: inset(100% 0 0 0); transform: translateY(.18em); }
-  to { clip-path: inset(-10% 0 -10% 0); transform: none; }
-}
-@keyframes notas-panel-in {
-  from { opacity: 0; transform: translateX(48px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes notas-screen-in {
-  from { transform: translateX(100%); }
-  to { transform: none; }
-}
-@keyframes notas-toast-in {
-  from { opacity: 0; transform: translateY(18px) rotate(-1.5deg) scale(.96); }
-  to { opacity: 1; transform: none; }
-}
-/* Sticker: aparece con escala y giro, y rebota hasta su inclinación. */
-@keyframes notas-sticker {
-  0% { opacity: 0; transform: scale(.6) rotate(-14deg); }
-  60% { opacity: 1; }
-  100% { opacity: 1; transform: scale(1) rotate(var(--tilt, -4deg)); }
-}
-/* El círculo de estado al cambiar: se hunde y rebota. */
-@keyframes notas-pop {
-  0% { transform: scale(1); }
-  30% { transform: scale(.7) rotate(-8deg); }
-  70% { transform: scale(1.18) rotate(4deg); }
-  100% { transform: scale(1) rotate(0); }
-}
-@keyframes notas-pop-in {
-  from { opacity: 0; transform: scale(.85) translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes notas-curtain {
-  from { clip-path: inset(0 0 100% 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-@keyframes notas-pulse {
-  from { opacity: .6; }
-  to { opacity: 1; }
-}
-@keyframes notas-toast-bar {
-  from { transform: scaleX(1); }
-  to { transform: scaleX(0); }
-}
-@keyframes notas-fill {
-  from { transform: scaleX(0); }
-}
-@keyframes notas-drop {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
-}
-@keyframes notas-destello {
-  0% { background-color: color-mix(in oklab, var(--neon) 45%, transparent); }
-  100% { background-color: transparent; }
-}
-/* Fila que se completa: un destello neón que se apaga. */
-@keyframes notas-done-flash {
-  0% { background-color: color-mix(in oklab, var(--neon) 0%, transparent); }
-  25% { background-color: color-mix(in oklab, var(--neon) 28%, transparent); }
-  100% { background-color: transparent; }
-}
-/* Sello de «hecha»: cae girado y se asienta. */
-@keyframes notas-stamp {
-  0% { opacity: 0; transform: scale(1.8) rotate(-22deg); }
-  55% { opacity: 1; transform: scale(.92) rotate(-6deg); }
-  100% { opacity: 1; transform: scale(1) rotate(-8deg); }
-}
-/* Punto de «hoy» que respira. */
-@keyframes notas-breathe {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .45; }
+/* Nombres cortos para estilos en línea y para el editor de Markdown (src/lib/markdown-live.ts). */
+:root {
+  --bg: var(--pui-bg);
+  --fg: var(--pui-fg);
+  --muted: var(--pui-fg-3);
+  --border: var(--pui-line);
+  --hover: var(--pui-hover);
+  --accent: var(--pui-ink);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Con prefers-reduced-motion: nada se desplaza, escala ni gira; quedan fundidos cortos. */
+@keyframes notas-panel-in { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes notas-draw { from { stroke-dashoffset: 1; } }
+@keyframes notas-flash { from { background-color: var(--pui-mist); } }
+
+/* Con «reducir movimiento», lo propio de la app también aparece en su lugar. */
 @media (prefers-reduced-motion: reduce) {
-  @keyframes notas-rise { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-title { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-panel-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-screen-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-toast-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-sticker { from { opacity: 0; transform: rotate(var(--tilt, -4deg)); } to { opacity: 1; transform: rotate(var(--tilt, -4deg)); } }
-  @keyframes notas-pop { from { opacity: .4; } to { opacity: 1; } }
-  @keyframes notas-pop-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-curtain { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-fill { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-drop { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes notas-stamp { from { opacity: 0; transform: rotate(-8deg); } to { opacity: 1; transform: rotate(-8deg); } }
   *, *::before, *::after {
-    animation-duration: 120ms !important;
     animation-delay: 0ms !important;
-    transition-duration: 120ms !important;
     transition-delay: 0ms !important;
+    transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-skeleton, [data-breathe] { animation: none !important; }
-  [data-toast-bar] { display: none; }
-  /* Sin hover que salte ni gire. */
-  .patio-btn:hover, .patio-btn:active { transform: none !important; }
+  .stagger, .row-flash { animation: none !important; }
 }
 
-/* ---------- Base ---------- */
 @layer base {
-  html {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  body {
-    background: var(--bg);
-    color: var(--fg);
-    font-size: 14px;
-    line-height: 1.45;
-    font-variant-numeric: tabular-nums;
-  }
-  /* Anillo de foco: 2 px de acento con 2 px de separación, en todo lo enfocable. */
-  :focus-visible {
-    outline: 2px solid var(--fg);
-    outline-offset: 2px;
-  }
-  ::placeholder {
-    color: var(--muted);
-    opacity: 1;
-  }
-  ::selection {
-    background: var(--selected);
+  button, [role="button"], select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  :disabled { cursor: default; }
+  @media (pointer: coarse) {
+    /* Safari de iPhone agranda la página si el campo tiene menos de 16 px. */
+    input:not([type="checkbox"], [type="radio"]), textarea, select { font-size: 16px; }
   }
 }
 
-/* ---------- Recursos gráficos de Patio ---------- */
 @layer components {
-  /* Textura de grano sutil sobre el fondo. */
-  .patio-grain {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-  /* Ficha de papel: borde tinta y sombra dura. */
-  .patio-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    transition: border-color 200ms;
-  }
-  .patio-card:hover { border-color: var(--fg); }
-  .patio-ficha {
-    background: var(--surface);
-    border: 1px solid var(--fg);
-  }
-  /* Metadatos en mono: mayúsculas con tracking amplio. */
-  .patio-meta {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1;
-    font-weight: 500;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-  }
-  .patio-id {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1;
-    font-weight: 500;
-  }
-  .patio-h {
-    font-family: var(--font-display);
-    text-transform: uppercase;
-  }
-  /* Banda tipo código de barras al pie de una ficha. */
-  .patio-barcode {
-    height: 10px;
-    opacity: .8;
-    background: repeating-linear-gradient(90deg, var(--fg) 0 2px, transparent 2px 5px, var(--fg) 5px 6px, transparent 6px 10px);
-  }
-  /* Sticker neón levemente rotado (nunca en filas). */
-  .patio-sticker {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: var(--neon);
-    color: var(--ink);
-    font: 700 10px/1 var(--font-mono);
-    letter-spacing: .1em;
-    padding: 5px 7px;
-    transform: rotate(-4deg);
-  }
-  /* Sello circular de borde punteado. */
-  .patio-stamp {
-    display: inline-grid;
-    place-items: center;
-    border: 2px dashed currentColor;
-    border-radius: 999px;
-    font: 700 11px/1 var(--font-mono);
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    transform: rotate(-8deg);
-  }
-  /* Barra de bloqueadas: rayado. */
-  .patio-hatch {
-    background: repeating-linear-gradient(135deg, var(--fg) 0 2px, transparent 2px 5px);
-    border: 1px solid var(--fg);
-  }
+  /* ---------- Ajustes sobre el kit ---------- */
+  /* Ficha que es un enlace: la vista elegida se marca igual que un filtro apretado. */
+  .pui-chip:is([aria-current="page"], [data-on]) { border-color: var(--pui-ink); background: var(--pui-ink); color: var(--pui-on-ink); }
+  @media (hover: hover) { .pui-chip:is([aria-current="page"], [data-on]):hover { background: var(--pui-ink-hover); } }
+  .pui-iconbtn[aria-expanded="true"] { background: var(--pui-press); }
+  /* Dentro del aviso oscuro, el hover del kit no se ve. */
+  .toast-close { --_bg-hover: color-mix(in srgb, currentColor 16%, transparent); --_bg-press: color-mix(in srgb, currentColor 24%, transparent); --_fg: currentColor; }
+  /* El menú flotante lo ubica components/menu.tsx. */
+  .menu-float { position: fixed; min-width: 14.5rem; max-width: 20rem; }
+  .menu-icon { display: grid; place-items: center; width: 1.25rem; flex: none; color: var(--pui-fg-2); }
+  .pui-option--danger .menu-icon { color: inherit; }
 
-  /* Botón píldora de Patio: al pasar sube 2 px y se inclina con rebote; al apretar se achica. */
-  .patio-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    border: 1px solid var(--fg);
-    border-radius: 999px;
-    font: 700 10px/1 var(--font-mono);
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    transition: transform 350ms var(--ease-spring), background-color 150ms, color 150ms, border-color 150ms, opacity 150ms;
-    will-change: transform;
-  }
-  .patio-btn:hover:not(:disabled) { transform: translateY(-2px) rotate(-1.5deg); }
-  .patio-btn:active:not(:disabled) { transform: scale(.96); transition-duration: 120ms; }
-  .patio-btn:disabled { opacity: .45; cursor: default; }
-  .patio-btn-solid { background: var(--fg); color: var(--bg); }
-  .patio-btn-solid:hover:not(:disabled) { background: var(--neon); border-color: var(--neon); color: var(--ink); }
-  .patio-btn-ghost { background: transparent; color: var(--fg); }
-  .patio-btn-ghost:hover:not(:disabled) { background: var(--hover); }
-  .patio-btn-neon { background: var(--neon); border-color: var(--neon); color: var(--ink); }
-  .patio-btn-dashed { border-style: dashed; border-color: var(--muted); color: var(--muted); }
-  .patio-btn-dashed:hover:not(:disabled) { border-color: var(--fg); color: var(--fg); }
+  /* Cada diálogo es su propia capa: uno abierto encima de otro tapa al de abajo con su velo. */
+  .layer { position: relative; z-index: var(--pui-z-modal); isolation: isolate; }
 
-  /* Subrayado que barre de izquierda a derecha. */
-  .link-wipe {
-    background: linear-gradient(currentColor 0 0) 0 100% / 0 1px no-repeat;
-    transition: background-size 450ms var(--ease-wipe), color 150ms;
-  }
-  .link-wipe:hover, .link-wipe:focus-visible { background-size: 100% 1px; }
+  /* Acción que aparece al pasar por la fila (padre .group). En pantallas táctiles está siempre. */
+  .reveal { opacity: 0; transition: opacity var(--pui-t-1), background-color var(--pui-t-1); }
+  .group:hover > .reveal, .group:focus-within > .reveal, .reveal[aria-expanded="true"] { opacity: 1; }
+  @media (pointer: coarse) { .reveal { opacity: 1; } }
 
-  /* Tachado que barre (tareas hechas): una línea de 1.5 px crece sobre el texto. */
-  .strike-wipe {
-    background: linear-gradient(currentColor 0 0) 0 55% / 0 1.5px no-repeat;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    transition: background-size 450ms var(--ease-wipe), color 250ms;
-  }
-  .strike-wipe[data-done="true"] { background-size: 100% 1.5px; }
+  /* Un control nativo (fecha, select) invisible sobre un botón propio. */
+  .overlay-control { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  *:has(> .overlay-control:focus-visible) { outline: 2px solid var(--pui-ink); outline-offset: 2px; }
 
-  /* Entrada escalonada: style={{ '--i': n }} en cada hijo. */
-  .stagger {
-    animation: notas-rise 420ms var(--ease-out) both;
-    animation-delay: calc(min(var(--i, 0), 14) * 26ms);
-  }
-  .animate-destello { animation: notas-destello 1.6s ease-out both; }
-  .animate-done-flash { animation: notas-done-flash 700ms ease-out both; }
-  .animate-stamp { animation: notas-stamp 520ms var(--ease-spring) both; }
-  .animate-fill { transform-origin: left; animation: notas-fill 800ms var(--ease-curtain) both; }
+  /* Lo que el agregado rápido reconoce: sin padding lateral, porque el texto tiene que caer justo sobre el del campo. */
+  .token { border-radius: 4px; background: var(--pui-mist); color: var(--pui-on-mist); box-shadow: 0 0 0 2px var(--pui-mist); }
 
-  /* Plan: las barras se despliegan de izquierda a derecha, se llenan después y la línea de hoy baja como cortina. */
-  .plan-bar { transform-origin: left; animation: notas-fill 700ms var(--ease-curtain) both; transition: box-shadow 200ms, translate 200ms var(--ease-spring); }
-  .plan-bar:hover { translate: 0 -2px; box-shadow: 3px 3px 0 var(--shadow-color); }
-  .plan-fill { transform-origin: left; animation: notas-fill 900ms var(--ease-curtain) both; }
-  .plan-today { transform-origin: top; animation: notas-drop 800ms var(--ease-curtain) 200ms both; box-shadow: 0 0 10px color-mix(in srgb, var(--neon) 55%, transparent); }
-  .patio-hatch-danger { background: repeating-linear-gradient(135deg, var(--danger) 0 2px, transparent 2px 7px); }
-
-  /* Rótulo mono de 10 px (meta de vistas, grupos y columnas). */
-  .meta-10 {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 1;
-    font-weight: 500;
-    letter-spacing: .12em;
-    text-transform: uppercase;
+  /* ---------- Navegación ---------- */
+  /* Desde 1024 es la barra lateral del kit; en celular y tablet, la misma lista en una hoja sobre la barra inferior. */
+  @media (max-width: 1023.98px) {
+    .drawer {
+      display: flex; position: fixed; inset: 8dvh 0 0; z-index: 40; width: auto; height: auto; padding: 0; border: 0;
+      border-radius: var(--pui-r-lg) var(--pui-r-lg) 0 0; background: var(--pui-surface);
+      padding-bottom: calc(var(--pui-tab-h) + env(safe-area-inset-bottom));
+      visibility: hidden; transform: translateY(100%);
+      transition: transform var(--pui-t-3) var(--pui-ease), visibility 0s var(--pui-t-3);
+    }
+    .drawer[data-open] { visibility: visible; transform: none; transition-delay: 0s; }
+    .fold-open-mobile { grid-template-rows: 1fr; }
+    .fold-open-mobile > * { visibility: visible; }
   }
-
-  /* Glifo de estado (el círculo): mismo dibujo en filas, tablero, plan y detalle. */
-  .st {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    width: var(--st-size, 16px);
-    height: var(--st-size, 16px);
-    border-radius: 999px;
-    box-sizing: border-box;
-    border: 1.5px solid var(--fg);
-    font: 700 calc(var(--st-size, 16px) * .62)/1 var(--font-sans);
-    transition: background-color 250ms, border-color 250ms, transform 350ms var(--ease-spring);
+  @media (min-width: 640px) and (max-width: 1023.98px) { .drawer { max-width: 36rem; margin-inline: auto; } }
+  .search-pill {
+    display: flex; width: 100%; align-items: center; gap: .625rem; min-height: 2.75rem; padding: 0 .75rem;
+    border-radius: var(--pui-r-full); background: var(--pui-fog); color: var(--pui-fg-2); font-weight: 500;
+    transition: background-color var(--pui-t-1);
   }
-  .st-prog { border-color: var(--st-prog); background: linear-gradient(90deg, var(--st-prog) 50%, transparent 50%); }
-  .st-blocked { border-color: var(--danger); background: repeating-linear-gradient(135deg, var(--danger) 0 2px, transparent 2px 4px); }
-  .st-done { border-color: var(--done-bg); background: var(--done-bg); color: var(--done-fg); }
-  .st-canceled { border-color: var(--muted); color: var(--muted); }
+  .search-pill:hover { background: var(--pui-fog-2); }
+
+  /* ---------- Estado de una tarea ----------
+     El mismo dibujo que .pui-st del kit, en SVG: acá además hay «cancelada» y la tilde se dibuja al completar. */
+  .glyph { flex-shrink: 0; overflow: visible; }
+  .glyph-ring { stroke: var(--pui-st-todo); stroke-width: 2; transition: stroke var(--pui-t-1); }
+  .glyph-mark { stroke: var(--pui-on-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+  .glyph-prog .glyph-ring { stroke: var(--pui-st-doing); }
+  .glyph-prog .glyph-fill { fill: var(--pui-st-doing); }
+  .glyph-blocked .glyph-ring, .glyph-blocked .glyph-mark { stroke: var(--pui-st-blocked); }
+  .glyph-done .glyph-fill { fill: var(--pui-st-done); }
+  .glyph-canceled .glyph-fill { fill: var(--pui-line-strong); }
+  .glyph-canceled .glyph-mark { stroke: var(--pui-bg); }
+  .glyph-pop .glyph-done .glyph-mark { animation: notas-draw 220ms ease-out 60ms both; }
+  button:hover > * > .glyph-todo .glyph-ring, button:hover > .glyph-todo .glyph-ring { stroke: var(--pui-ink); }
+
+  /* ---------- Contenido ---------- */
+  .quick-add { border-radius: var(--pui-r-md); background: var(--pui-fog); box-shadow: inset 0 0 0 1px transparent; transition: background-color var(--pui-t-1), box-shadow var(--pui-t-1); }
+  .quick-add:hover { background: var(--pui-fog-2); }
+  .quick-add:focus-within { background: var(--pui-surface); box-shadow: inset 0 0 0 2px var(--pui-ink); }
+
+  /* Fila de tarea: como .pui-row, más lo que hace al arrastrar y soltar. */
+  .row { position: relative; display: flex; align-items: center; gap: .875rem; min-height: 3.5rem; padding: .5rem .75rem; border-radius: var(--pui-r-md); transition: background-color var(--pui-t-1); }
+  @media (hover: hover) { .row:hover { background: var(--pui-hover); } }
+  .row[data-selected] { background: var(--pui-mist); }
+  .row:has([data-task-link]:focus-visible) { box-shadow: inset 0 0 0 2px var(--pui-ink); }
+  .row[data-drop] { background: var(--pui-mist); box-shadow: inset 0 0 0 2px var(--pui-ink); }
+  .row-flash { animation: notas-flash 1.6s ease-out both; }
+
+  /* Propiedad del detalle: toda la fila abre el selector del sistema. */
+  .prop { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .25rem .5rem .25rem .75rem; border-radius: var(--pui-r-sm); transition: background-color var(--pui-t-1); }
+  @media (hover: hover) { .prop:hover { background: var(--pui-hover); } }
+  .prop-more { flex-shrink: 0; margin-right: .375rem; color: var(--pui-fg-3); opacity: 0; transition: opacity var(--pui-t-1); }
+  .prop:hover .prop-more, .prop:focus-within .prop-more { opacity: 1; }
+  @media (pointer: coarse) { .prop-more { opacity: .7; } }
+
+  .board-card { display: block; padding: .75rem; border: 1px solid var(--pui-line); border-radius: var(--pui-r-md); background: var(--pui-surface); color: var(--pui-fg); transition: border-color var(--pui-t-1), box-shadow var(--pui-t-1); }
+  @media (hover: hover) { .board-card:hover { border-color: var(--pui-line-strong); } }
+  .board-card[data-selected] { border-color: var(--pui-ink); box-shadow: inset 0 0 0 1px var(--pui-ink); }
+
+  .strike { text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: 1px; transition: text-decoration-color 220ms, color 220ms; }
+  .strike[data-done] { text-decoration-color: currentColor; }
+  .stagger { --pui-rise: .5rem; animation: pui-rise var(--pui-t-3) var(--pui-ease) backwards; animation-delay: calc(min(var(--i, 0), 10) * 18ms); }
+
+  .scroll-x { overflow-x: auto; scrollbar-width: none; }
+  .scroll-x::-webkit-scrollbar { display: none; }
 }
-
-
