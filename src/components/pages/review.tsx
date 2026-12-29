@@ -78,21 +78,21 @@ function Row({ task, today, index, onDone }: { task: ReviewTask; today: string; 
           </Link>
           <span className="flex shrink-0 gap-2 max-sm:*:flex-1">
             <button
-              type="button" disabled={pending} className={button('neutral', 'sm')} aria-label={`Pasar «${task.title}» a hoy`}
+              type="button" disabled={pending} className={button('neutral', 'sm')} aria-label={`Hoy: «${task.title}»`}
               onClick={() => run('quedó para hoy', () => planTodayAction(task.id, true))}
             >
               <Sun aria-hidden="true" />
               Hoy
             </button>
             <button
-              type="button" disabled={pending} className={button('neutral', 'sm')} aria-label={`Mover «${task.title}» una semana`}
+              type="button" disabled={pending} className={button('neutral', 'sm')} aria-label={`1 semana más para «${task.title}»`}
               onClick={() => run('pasó una semana', () => updateTaskAction(task.id, { dueDate: addDays(task.dueDate && task.dueDate > today ? task.dueDate : today, 7) }))}
             >
               <CalendarPlus aria-hidden="true" />
               1 semana
             </button>
             <button
-              type="button" disabled={pending} className={button('secondary', 'sm')} aria-label={`Marcar «${task.title}» como hecha`}
+              type="button" disabled={pending} className={button('secondary', 'sm')} aria-label={`Hecha: «${task.title}»`}
               onClick={() => run('quedó hecha', () => setTaskStateAction(task.id, 'done'))}
             >
               <Check aria-hidden="true" />

@@ -121,7 +121,8 @@ export function AppShell({
 
   useEffect(() => {
     if (!open) return;
-    asideRef.current?.querySelector<HTMLElement>('button, a')?.focus();
+    // El primero que se vea: el buscador de arriba solo está en escritorio.
+    [...(asideRef.current?.querySelectorAll<HTMLElement>('button, a') ?? [])].find((el) => el.offsetParent !== null)?.focus();
     const onKey = (e: KeyboardEvent) => {
       // El diálogo abierto atiende su propio Escape.
       if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;

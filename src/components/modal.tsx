@@ -7,6 +7,25 @@ import { iconButton } from './ui';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Tab da la vuelta adentro de `dialog`: el foco nunca pasa a lo que quedó tapado. */
+export function trapTab(e: { key: string; shiftKey: boolean; preventDefault: () => void }, dialog: HTMLElement) {
+  if (e.key !== 'Tab') return;
+  const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  if (items.length === 0) return e.preventDefault();
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (!dialog.contains(document.activeElement)) {
+    e.preventDefault();
+    first.focus();
+  } else if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 /** Diálogos abiertos, del más viejo al más nuevo: solo el de arriba atiende Escape y Tab. */
 const openDialogs: symbol[] = [];
 
@@ -52,8 +71,18 @@ export function Modal({
     } else {
       // Primero lo que hay para completar o decidir; la X queda última aunque esté arriba.
       const body = dialog.querySelector<HTMLElement>('[data-dialog-body]');
-      (body?.querySelector<HTMLElement>(FOCUSABLE) ?? dialog.querySelector<HTMLElement>('[data-dialog-footer]')?.querySelector<HTMLElement>(FOCUSABLE)
-        ?? dialog.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+      // Un texto largo sin nada para tocar: se enfoca el contenido, así las flechas lo recorren.
+      const scroller = body?.parentElement;
+      if (body && scroller && !body.querySelector(FOCUSABLE) && scroller.scrollHeight > scroller.clientHeight) {
+        scroller.tabIndex = 0;
+        scroller.setAttribute('role', 'region');
+        scroller.setAttribute('aria-labelledby', titleId);
+        initialFocus.current = scroller;
+        scroller.focus();
+      } else {
+        (body?.querySelector<HTMLElement>(FOCUSABLE) ?? dialog.querySelector<HTMLElement>('[data-dialog-footer]')?.querySelector<HTMLElement>(FOCUSABLE)
+          ?? dialog.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+      }
     }
     const onKey = (e: KeyboardEvent) => {
       if (!isTop()) return; // hay otro diálogo encima: que lo atienda él
@@ -61,21 +90,7 @@ export function Modal({
         e.preventDefault();
         return onCloseRef.current();
       }
-      if (e.key !== 'Tab') return;
-      const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      if (items.length === 0) return e.preventDefault();
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!dialog.contains(document.activeElement)) {
-        e.preventDefault();
-        first.focus();
-      } else if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
+      trapTab(e, dialog);
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -83,7 +98,7 @@ export function Modal({
       openDialogs.splice(openDialogs.indexOf(token), 1);
       if (previous?.isConnected) previous.focus();
     };
-  }, [previous]);
+  }, [previous, titleId]);
 
   // Bloquea el scroll del fondo mientras el diálogo está abierto.
   useEffect(() => {

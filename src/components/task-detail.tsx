@@ -365,6 +365,8 @@ export function TaskDetail({
   return (
     <div ref={rootRef} className="flex h-full flex-col">
       {header}
+      {/* En el celular el detalle tapa la vista y su título: este es el encabezado de la página. */}
+      <h1 className="sr-only lg:hidden">{task.title}</h1>
 
       <div className="relative min-h-0 flex-1 overflow-y-auto">
         <div className={`mx-auto flex w-full flex-col gap-6 px-4 pb-10 pt-1 lg:px-6 ${expanded ? 'max-w-[820px] lg:pt-6' : ''}`}>

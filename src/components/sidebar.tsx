@@ -184,10 +184,10 @@ export function Sidebar({
       </div>
 
       <div className="pui-side__scroll max-lg:mx-0!">
-        <button type="button" onClick={openCommandPalette} aria-label="Buscar o ir a… (⌘K)" className="search-pill mb-3 mt-1 max-lg:hidden">
+        <button type="button" onClick={openCommandPalette} aria-keyshortcuts="Meta+K Control+K" className="search-pill mb-3 mt-1 max-lg:hidden">
           <Search size={20} aria-hidden="true" />
           <span className="flex-1 text-left">Buscar</span>
-          <kbd className="pui-kbd">⌘K</kbd>
+          <kbd aria-hidden="true" className="pui-kbd">⌘K</kbd>
         </button>
 
         <ul className="pui-nav">
@@ -268,7 +268,7 @@ export function Sidebar({
 
       <div className="pui-side__foot max-lg:p-3">
         <Link
-          href="/app/settings" aria-current={pathname === '/app/settings' ? 'page' : undefined} title={user.email} aria-label="Configuración"
+          href="/app/settings" aria-current={pathname === '/app/settings' ? 'page' : undefined} title={user.email}
           className="pui-navitem h-14 rounded-card!"
         >
           <Avatar person={user} size={36} />

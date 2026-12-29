@@ -193,7 +193,8 @@ function MenuPanel({
     ) : (
       <div
         ref={panel} role="menu" aria-label={name} onKeyDown={onKeyDown} className="pui-menu menu-float"
-        style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? undefined : 'hidden' }}
+        // Mientras se mide va transparente, no con visibility: lo oculto no puede recibir el foco.
+        style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, opacity: pos ? undefined : 0 }}
       >
         {options}
       </div>

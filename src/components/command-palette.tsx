@@ -11,6 +11,7 @@ import {
 import { setThemeAction } from '@/app/theme-actions';
 import { useShell } from './app-shell';
 import { STATE_LABEL, StateIcon } from './issues/status';
+import { trapTab } from './modal';
 import { MAIN_NAV, MORE_NAV } from './nav';
 import { useToast } from './toast';
 import { button } from './ui';
@@ -92,7 +93,7 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const [, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -256,12 +257,23 @@ export function CommandPalette({
     listRef.current?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
+  // Al cerrar, el foco vuelve a donde estaba (salvo que la acción lo haya llevado a otro lado).
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    return () => {
+      setTimeout(() => { if (opener?.isConnected && document.activeElement === document.body) opener.focus(); }, 0);
+    };
+  }, [open]);
+
   if (!open || typeof document === 'undefined') return null;
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, items.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-    else if (e.key === 'Enter') { e.preventDefault(); items[active]?.run(); }
+    // En un botón (Cerrar, una etiqueta), Enter lo aprieta a él.
+    else if (e.key === 'Enter' && e.target === inputRef.current) { e.preventDefault(); items[active]?.run(); }
+    else if (e.key === 'Tab') trapTab(e, e.currentTarget as HTMLElement);
     else if (e.key === 'Escape') {
       e.preventDefault();
       if (mode.kind !== 'root') setMode({ kind: 'root' });
@@ -269,7 +281,11 @@ export function CommandPalette({
     }
   }
 
-  let lastGroup = '';
+  const groups: { name: string; items: { item: (typeof items)[number]; i: number }[] }[] = [];
+  items.forEach((item, i) => {
+    if (groups[groups.length - 1]?.name !== item.group) groups.push({ name: item.group, items: [] });
+    groups[groups.length - 1].items.push({ item, i });
+  });
   const showTags = !query.trim() && mode.kind === 'root' && extras.tags.length > 0;
   return createPortal(
     <div className="layer">
@@ -280,40 +296,41 @@ export function CommandPalette({
           {mode.kind !== 'root' && mode.kind !== 'views' && <span className="pui-badge pui-badge--ok">{mode.kind === 'parent' ? 'Paso de' : 'Vincular'}</span>}
           <input
             ref={inputRef} value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar comandos o tareas"
-            role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={items[active] ? `pal-${active}` : undefined}
+            role="combobox" aria-expanded={items.length > 0} aria-controls={items.length > 0 ? 'palette-list' : undefined} aria-activedescendant={items[active] ? `pal-${active}` : undefined}
             placeholder={mode.kind === 'root' ? 'Tareas, listas o acciones' : mode.kind === 'views' ? 'Buscar en tus vistas guardadas' : 'Buscar la tarea por título o ID'}
             autoComplete="off"
           />
           <button type="button" onClick={onClose} className={button('neutral', 'sm')}>Cerrar</button>
         </div>
-        <ul id="palette-list" ref={listRef} role="listbox" aria-label="Resultados" className="pui-cmd__list relative">
+        <div ref={listRef} className="pui-cmd__list relative">
           {items.length === 0 && (
-            <li className="px-4 py-10 text-center text-body text-muted">
+            <p role="status" className="px-4 py-10 text-center text-body text-muted">
               {query.trim().length < 2 ? 'Escribí al menos 2 letras para buscar tareas.' : `No encontré nada con «${query.trim()}».`}
-            </li>
+            </p>
           )}
-          {items.map((item, i) => {
-            const header = item.group !== lastGroup ? item.group : null;
-            lastGroup = item.group;
-            const on = i === active;
-            return (
-              <li key={item.id} role="presentation">
-                {header && <div className="pui-menu__label">{header}</div>}
-                <div
-                  id={`pal-${i}`} data-idx={i} role="option" aria-selected={on} data-active={on}
-                  onMouseMove={() => { if (!on) setActive(i); }} onClick={() => item.run()}
-                  className="pui-option font-normal! text-fg! after:hidden!"
-                >
-                  <span aria-hidden="true" className="menu-icon">{item.icon ?? <Check size={18} />}</span>
-                  <span className="pui-option__body truncate">{item.label}</span>
-                  {item.hint && <span className="pui-option__end">{item.hint}</span>}
+          {items.length > 0 && (
+            <div id="palette-list" role="listbox" aria-label="Resultados">
+              {groups.map((g) => (
+                <div key={g.name} role="group" aria-label={g.name}>
+                  <div aria-hidden="true" className="pui-menu__label">{g.name}</div>
+                  {g.items.map(({ item, i }) => (
+                    <div
+                      key={item.id} id={`pal-${i}`} data-idx={i} role="option" aria-selected={i === active} data-active={i === active}
+                      onMouseMove={() => { if (i !== active) setActive(i); }} onClick={() => item.run()}
+                      className="pui-option font-normal! text-fg! after:hidden!"
+                    >
+                      <span aria-hidden="true" className="menu-icon">{item.icon ?? <Check size={18} />}</span>
+                      <span className="pui-option__body truncate">{item.label}</span>
+                      {item.hint && <span className="pui-option__end">{item.hint}</span>}
+                    </div>
+                  ))}
                 </div>
-              </li>
-            );
-          })}
+              ))}
+            </div>
+          )}
           {showTags && (
-            <li role="presentation">
-              <div className="pui-menu__label mb-1">Etiquetas</div>
+            <div role="group" aria-label="Etiquetas">
+              <div aria-hidden="true" className="pui-menu__label mb-1">Etiquetas</div>
               <div className="flex flex-wrap gap-2 px-3 pb-3">
                 {extras.tags.map((tag) => (
                   <button key={tag} type="button" onClick={() => { onClose(); router.push(`/app/tag/${encodeURIComponent(tag)}`); }} className="pui-chip">
@@ -321,9 +338,9 @@ export function CommandPalette({
                   </button>
                 ))}
               </div>
-            </li>
+            </div>
           )}
-        </ul>
+        </div>
       </div>
     </div>,
     document.body,
