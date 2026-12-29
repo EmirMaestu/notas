@@ -50,6 +50,9 @@ services:
       # Ingreso con Google: sin las dos no se pueden crear cuentas nuevas. Ver deploy/.env.production.example.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Ingreso con la cuenta Patio: sin las dos queda apagado. Ver deploy/.env.production.example.
+      PATIO_URL: ${PATIO_URL:-}
+      PATIO_CLIENT_SECRET: ${PATIO_CLIENT_SECRET:-}
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
       NOTAS_DISABLE_MAINTENANCE: ${NOTAS_DISABLE_MAINTENANCE:-}
       # Notificaciones push (opcionales: sin las tres quedan apagadas). Ver deploy/.env.production.example.

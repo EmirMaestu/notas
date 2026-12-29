@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { LoginForm } from '@/components/login-form';
 import { getCurrentUser } from '@/lib/auth';
 import { googleConfig, googleErrorMessage } from '@/lib/google-oauth';
+import { patioConfig, patioErrorMessage } from '@/lib/patio';
 import { safeRedirect } from '@/lib/safe-redirect';
 import { loginAction } from '../actions';
 
@@ -13,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   return (
     <LoginForm
       action={loginAction} next={next ? safeRedirect(next) : undefined}
-      googleEnabled={googleConfig() !== null} initialError={googleErrorMessage(error)}
+      patioEnabled={patioConfig() !== null} googleEnabled={googleConfig() !== null} initialError={patioErrorMessage(error) ?? googleErrorMessage(error)}
     />
   );
 }

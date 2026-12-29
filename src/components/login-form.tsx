@@ -24,8 +24,8 @@ function GoogleLogo() {
   );
 }
 
-export function LoginForm({ action, next, googleEnabled, initialError }: {
-  action: Action; next?: string; googleEnabled: boolean; initialError?: string;
+export function LoginForm({ action, next, patioEnabled, googleEnabled, initialError }: {
+  action: Action; next?: string; patioEnabled: boolean; googleEnabled: boolean; initialError?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const [visible, setVisible] = useState(false);
@@ -39,7 +39,7 @@ export function LoginForm({ action, next, googleEnabled, initialError }: {
         <BrandMark size={56} />
         <h1 className="pui-title pui-title--screen">Entrá a Notas</h1>
         <p className="text-body-lg text-soft">
-          {googleEnabled ? 'Si es tu primera vez, tu cuenta se crea sola al entrar con Google.' : 'Usá tu email y tu contraseña.'}
+          {patioEnabled ? 'Con tu cuenta Patio, la misma de todas las apps. Si es tu primera vez, se crea sola.' : googleEnabled ? 'Si es tu primera vez, tu cuenta se crea sola al entrar con Google.' : 'Usá tu email y tu contraseña.'}
         </p>
       </div>
       {error && (
@@ -48,7 +48,17 @@ export function LoginForm({ action, next, googleEnabled, initialError }: {
           <div className="pui-alert__body">{error}</div>
         </div>
       )}
-      {googleEnabled && (
+      {patioEnabled && (
+        <>
+          {/* <a> y no <Link>: es una ruta del servidor que redirige a la cuenta Patio, no se puede precargar. */}
+          <a href={`/auth/patio${next ? `?next=${encodeURIComponent(next)}` : ''}`} className={button('primary', 'lg', 'pui-btn--block')}>
+            Entrar con Patio
+          </a>
+          <div className="pui-auth__or">o con tu contraseña de Notas</div>
+        </>
+      )}
+      {/* Con Patio encendido, a Google se entra desde ahí: así todas las cuentas quedan unidas. */}
+      {googleEnabled && !patioEnabled && (
         <>
           {/* <a> y no <Link>: es una ruta del servidor que redirige a Google, no se puede precargar. */}
           <a href={`/auth/google${next ? `?next=${encodeURIComponent(next)}` : ''}`} className={button('outline', 'lg', 'pui-btn--block')}>
@@ -79,7 +89,7 @@ export function LoginForm({ action, next, googleEnabled, initialError }: {
             </button>
           </div>
         </div>
-        <button type="submit" disabled={pending} aria-busy={pending} className={button('primary', 'lg', `pui-btn--block ${pending ? 'pui-btn--busy' : ''}`)}>
+        <button type="submit" disabled={pending} aria-busy={pending} className={button(patioEnabled ? 'outline' : 'primary', 'lg', `pui-btn--block ${pending ? 'pui-btn--busy' : ''}`)}>
           Entrar
         </button>
       </form>
